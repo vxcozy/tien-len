@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/tests/browser/test-results/
+/tests/browser/playwright-report/
 
 # next.js
 /.next/

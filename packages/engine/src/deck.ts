@@ -1,4 +1,4 @@
-import type { Card, Rank, Suit } from '@tienlen/shared';
+import type { Card } from '@tienlen/shared';
 import { RANKS, SUITS, SUIT_SHORT } from '@tienlen/shared';
 
 /** Create a standard 52-card deck */
@@ -26,13 +26,13 @@ export function shuffle(deck: Card[]): Card[] {
   return shuffled;
 }
 
-/**
- * Deal cards evenly to players.
- * With 4 players: 13 cards each (standard).
- * With other counts: deal evenly, remainder goes undealt.
- */
-export function deal(deck: Card[], playerCount: number): { hands: Card[][]; undealt: Card[] } {
-  const cardsPerPlayer = Math.floor(deck.length / playerCount);
+/** Deal evenly up to the optional hand size and leave the rest undealt. */
+export function deal(
+  deck: Card[],
+  playerCount: number,
+  maxHandSize = deck.length,
+): { hands: Card[][]; undealt: Card[] } {
+  const cardsPerPlayer = Math.min(maxHandSize, Math.floor(deck.length / playerCount));
   const hands: Card[][] = [];
 
   for (let i = 0; i < playerCount; i++) {

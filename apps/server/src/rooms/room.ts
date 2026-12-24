@@ -1,18 +1,20 @@
-import { TienLenGame, SimpleAI } from '@tienlen/engine';
+import { TienLenGame } from '@tienlen/engine';
 import type { GameSettings, ClientGameState, RoomState, RoomPlayer } from '@tienlen/shared';
-import { DEFAULT_GAME_SETTINGS } from '@tienlen/shared';
+import { DEFAULT_GAME_SETTINGS, RECONNECT_TIMEOUT_MS } from '@tienlen/shared';
 
-const DISCONNECT_GRACE_MS = 30_000;
+type SettingsUpdate = Partial<Omit<GameSettings, 'instantWins'>> & {
+  instantWins?: Partial<GameSettings['instantWins']>;
+};
 
 export class Room {
   readonly code: string;
-  readonly hostId: string;
+  hostId: string;
   readonly createdAt: number;
 
   private players: Map<string, RoomPlayer> = new Map();
   private game: TienLenGame | null = null;
   private settings: GameSettings;
-  private isFirstGame = true;
+  private previousWinner?: string;
   private disconnectTimers: Map<string, NodeJS.Timeout> = new Map();
 
   constructor(code: string, hostId: string, hostName: string) {
@@ -48,20 +50,25 @@ export class Room {
   }
 
   removePlayer(id: string): void {
+    if (!this.players.has(id)) return;
+    this.game?.forfeit(id);
     this.clearDisconnectTimer(id);
     this.players.delete(id);
+    if (id === this.hostId && !this.isEmpty()) {
+      const remaining = [...this.players.values()];
+      const host = remaining.find(player => player.isConnected) ?? remaining[0];
+      this.hostId = host.id;
+      host.isHost = true;
+      host.isReady = false;
+    }
   }
 
   markDisconnected(id: string, onTimeout: () => void): void {
     const player = this.players.get(id);
-    if (!player) return;
+    if (!player?.isConnected) return;
 
     player.isConnected = false;
-    this.clearDisconnectTimer(id);
-
-    const timer = setTimeout(() => {
-      onTimeout();
-    }, DISCONNECT_GRACE_MS);
+    const timer = setTimeout(onTimeout, RECONNECT_TIMEOUT_MS);
     this.disconnectTimers.set(id, timer);
   }
 
@@ -77,11 +84,6 @@ export class Room {
   setReady(id: string, ready: boolean): void {
     const player = this.players.get(id);
     if (player) player.isReady = ready;
-  }
-
-  kickPlayer(id: string): void {
-    if (id === this.hostId) throw new Error('Cannot kick the host');
-    this.removePlayer(id);
   }
 
   hasPlayer(id: string): boolean {
@@ -106,8 +108,16 @@ export class Room {
 
   // --- Settings ---
 
-  updateSettings(updates: Partial<GameSettings>): void {
-    this.settings = { ...this.settings, ...updates };
+  updateSettings(updates: SettingsUpdate): void {
+    if (this.game) throw new Error('Cannot change settings during a game');
+    if (updates.maxPlayers !== undefined && updates.maxPlayers < this.players.size) {
+      throw new Error('Too many players for this room size');
+    }
+    this.settings = {
+      ...this.settings,
+      ...updates,
+      instantWins: { ...this.settings.instantWins, ...updates.instantWins },
+    };
   }
 
   getSettings(): GameSettings {
@@ -121,7 +131,7 @@ export class Room {
     if (this.players.size < 2) return false;
     // All non-host players must be ready
     for (const [id, player] of this.players) {
-      if (id !== this.hostId && !player.isReady) return false;
+      if (!player.isConnected || (id !== this.hostId && !player.isReady)) return false;
     }
     return true;
   }
@@ -129,18 +139,27 @@ export class Room {
   startGame(): void {
     if (!this.canStart()) throw new Error('Cannot start game');
 
-    const playerIds = [...this.players.keys()];
+    const seats = this.getPlayerIds();
+    const winnerIndex = this.previousWinner ? seats.indexOf(this.previousWinner) : -1;
+    // The engine starts a rematch at seat zero. Preserve the circular turn order.
+    const playerIds = !this.settings.winnerLeads || winnerIndex <= 0
+      ? seats
+      : seats.slice(winnerIndex).concat(seats.slice(0, winnerIndex));
     const playerNames = new Map(
       [...this.players.entries()].map(([id, p]) => [id, p.name]),
     );
 
-    this.game = new TienLenGame(playerIds, playerNames, this.settings, this.isFirstGame);
+    this.game = new TienLenGame(playerIds, playerNames, this.settings, winnerIndex < 0);
     this.game.start();
-    this.isFirstGame = false;
   }
 
   getGameStateForPlayer(playerId: string): ClientGameState | null {
+    if (!this.hasPlayer(playerId)) return null;
     return this.game?.getStateForPlayer(playerId) ?? null;
+  }
+
+  getFinishOrder(): string[] {
+    return this.game?.getFinishOrder() ?? [];
   }
 
   playCards(playerId: string, cardIds: string[]): void {
@@ -161,7 +180,10 @@ export class Room {
     return this.game !== null && this.game.getPhase() === 'playing';
   }
 
-  endGame(): void {
+  endGame(requesterId: string): void {
+    if (requesterId !== this.hostId) throw new Error('Only the host can request a rematch');
+    if (!this.isGameOver()) throw new Error('Game is not over');
+    this.previousWinner = this.getFinishOrder()[0];
     this.game = null;
     // Reset ready states
     for (const player of this.players.values()) {

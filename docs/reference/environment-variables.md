@@ -34,33 +34,9 @@ NEXT_PUBLIC_SOCKET_URL=http://localhost:3001
 - Changes require application restart
 - Must match the server's listening address and CORS configuration
 
-### NEXT_PUBLIC_JWT_SECRET
+### JWT_SECRET
 
-**Type:** String
-
-**Default:** `dev-secret-change-in-production`
-
-**Description:** Secret key for JWT token generation and validation. Used for player authentication.
-
-**Requirements:**
-- Minimum length: 16 characters (recommended: 32+ characters)
-- Should be cryptographically random in production
-- Must match server's `JWT_SECRET`
-
-**Security:**
-- Change default value in production
-- Use strong random string (e.g., output of `openssl rand -base64 32`)
-- Keep secret in version control (use `.env.local`, not committed)
-
-**Configuration:**
-
-```bash
-NEXT_PUBLIC_JWT_SECRET=your-32-character-minimum-secret
-```
-
-**Notes:**
-- Despite `NEXT_PUBLIC_` prefix, treat as sensitive
-- Rotating this value invalidates all existing sessions
+The Next.js session route signs anonymous sessions. Use the same private key as the game server. Remove any legacy NEXT_PUBLIC_JWT_SECRET and rotate that exposed key before deploying.
 
 ### TURSO_DATABASE_URL
 
@@ -140,36 +116,7 @@ PORT=3001
 
 ### JWT_SECRET
 
-**Type:** String
-
-**Default:** `dev-secret-change-in-production`
-
-**Description:** Secret key for JWT token generation and validation. Used for player authentication.
-
-**Requirements:**
-- Minimum length: 16 characters (enforced by validation)
-- Recommended: 32+ characters
-- Should be cryptographically random in production
-
-**Security:**
-- MUST change default value in production
-- Use strong random string: `openssl rand -base64 32`
-- Keep secret (never commit to version control)
-- Must match web application's `NEXT_PUBLIC_JWT_SECRET`
-
-**Configuration:**
-
-```bash
-JWT_SECRET=change-me-to-a-32-character-minimum-secret
-```
-
-**Validation:**
-- Server exits with error if shorter than 16 characters (in production)
-- Error message: "Invalid environment variables: JWT_SECRET"
-
-**Notes:**
-- Rotating this value invalidates all existing client sessions
-- Server restart required after changes
+Set a private key of at least 32 characters on both servers. Generate it with `openssl rand -hex 32` and use the hosting provider's secret storage. Leave this variable unset in local development to use the development default. Rotating the key invalidates cached sessions.
 
 ### CORS_ORIGIN
 
@@ -249,7 +196,7 @@ NODE_ENV=production
 **Production Mode:**
 - Generic error messages to clients
 - Minimal logging (errors and warnings only)
-- Requires strong JWT_SECRET (16+ characters)
+- Requires strong JWT_SECRET (32+ characters)
 - Strict rate limiting
 - Sanitized error responses
 
@@ -287,13 +234,11 @@ NODE_ENV=production
 `/apps/web/.env.local`:
 ```bash
 NEXT_PUBLIC_SOCKET_URL=http://localhost:3001
-NEXT_PUBLIC_JWT_SECRET=dev-secret-change-in-production
 ```
 
 `/apps/server/.env`:
 ```bash
 PORT=3001
-JWT_SECRET=dev-secret-change-in-production
 CORS_ORIGIN=http://localhost:3000
 NODE_ENV=development
 ```
@@ -303,13 +248,11 @@ NODE_ENV=development
 `/apps/web/.env.production.local` (or hosting provider):
 ```bash
 NEXT_PUBLIC_SOCKET_URL=https://api.tienlen.com
-NEXT_PUBLIC_JWT_SECRET=Kn9mT2pL8xQ4vR7yW3sF6uZ1nB5hD0jG
 ```
 
 `/apps/server/.env` (or hosting provider):
 ```bash
 PORT=3001
-JWT_SECRET=Kn9mT2pL8xQ4vR7yW3sF6uZ1nB5hD0jG
 CORS_ORIGIN=https://tienlen.com,https://www.tienlen.com
 NODE_ENV=production
 ```
@@ -318,7 +261,7 @@ NODE_ENV=production
 
 Before deploying to production:
 
-1. Change all default secrets (`JWT_SECRET`, `NEXT_PUBLIC_JWT_SECRET`)
+1. Generate a fresh private JWT_SECRET
 2. Use strong random strings (32+ characters)
 3. Verify JWT secrets match between web and server
 4. Restrict `CORS_ORIGIN` to actual production domains
@@ -346,7 +289,7 @@ Before deploying to production:
 
 **Solutions:**
 1. Verify `JWT_SECRET` matches between web and server
-2. Ensure secret is at least 16 characters
+2. Ensure secret is at least 32 characters
 3. Check for whitespace or encoding issues in secret
 4. Clear browser storage and reconnect
 
@@ -356,7 +299,7 @@ Before deploying to production:
 
 **Solutions:**
 1. Check `PORT` is not already in use
-2. Verify `JWT_SECRET` meets minimum length (16 chars)
+2. Verify `JWT_SECRET` meets minimum length (32 chars)
 3. Ensure `NODE_ENV` is valid (`development` or `production`)
 4. Check server logs for validation errors
 

@@ -4,12 +4,15 @@ import { generateRoomCode } from './code-generator.js';
 const MAX_ROOMS = 100;
 const ROOM_IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
 
+type RemovalReason = 'leave' | 'kick' | 'timeout' | 'expired';
+type OnRemoval = (room: Room, playerId: string, reason: RemovalReason, wasPlaying: boolean) => void;
+
 export class RoomManager {
   private rooms: Map<string, Room> = new Map();
   private playerRoomMap: Map<string, string> = new Map(); // playerId -> roomCode
   private cleanupInterval: NodeJS.Timeout;
 
-  constructor() {
+  constructor(private readonly onRemoval?: OnRemoval) {
     // Cleanup stale rooms every 5 minutes
     this.cleanupInterval = setInterval(() => this.cleanupStaleRooms(), 5 * 60 * 1000);
   }
@@ -18,9 +21,6 @@ export class RoomManager {
     if (this.rooms.size >= MAX_ROOMS) {
       throw new Error('Maximum room limit reached');
     }
-
-    // Remove player from any existing room first
-    this.removePlayerFromCurrentRoom(hostId);
 
     let code: string;
     let attempts = 0;
@@ -31,6 +31,7 @@ export class RoomManager {
     } while (this.rooms.has(code));
 
     const room = new Room(code, hostId, hostName);
+    this.removePlayerFromCurrentRoom(hostId);
     this.rooms.set(code, room);
     this.playerRoomMap.set(hostId, code);
 
@@ -41,11 +42,12 @@ export class RoomManager {
     const room = this.rooms.get(code.toUpperCase());
     if (!room) throw new Error('Room not found');
 
-    // Remove player from any existing room first
-    this.removePlayerFromCurrentRoom(playerId);
+    if (room.hasPlayer(playerId)) return room;
 
+    // A rejected join must leave the player's current seat intact.
     room.addPlayer(playerId, playerName);
-    this.playerRoomMap.set(playerId, code);
+    this.removePlayerFromCurrentRoom(playerId);
+    this.playerRoomMap.set(playerId, room.code);
 
     return room;
   }
@@ -57,34 +59,40 @@ export class RoomManager {
   getRoomForPlayer(playerId: string): Room | undefined {
     const code = this.playerRoomMap.get(playerId);
     if (!code) return undefined;
-    return this.rooms.get(code);
-  }
-
-  removePlayerFromCurrentRoom(playerId: string): void {
-    const code = this.playerRoomMap.get(playerId);
-    if (!code) return;
-
     const room = this.rooms.get(code);
-    if (room) {
-      room.removePlayer(playerId);
-      if (room.isEmpty()) {
-        room.destroy();
-        this.rooms.delete(code);
-      }
-    }
-
-    this.playerRoomMap.delete(playerId);
+    return room?.hasPlayer(playerId) ? room : undefined;
   }
 
-  handlePlayerDisconnect(playerId: string, onTimeout: () => void): void {
+  kickPlayer(hostId: string, playerId: string): void {
+    const room = this.getRoomForPlayer(hostId);
+    if (!room || room.hostId !== hostId) throw new Error('Only the host can kick players');
+    if (hostId === playerId) throw new Error('Cannot kick the host');
+    if (!room.hasPlayer(playerId)) throw new Error('Player not found');
+    this.removePlayerFromCurrentRoom(playerId, 'kick');
+  }
+
+  removePlayerFromCurrentRoom(playerId: string, reason: RemovalReason = 'leave'): void {
     const room = this.getRoomForPlayer(playerId);
     if (!room) return;
 
-    if (room.isGameInProgress()) {
-      // Grace period during game
+    const wasPlaying = room.isGameInProgress();
+    room.removePlayer(playerId);
+    this.playerRoomMap.delete(playerId);
+    if (room.isEmpty()) {
+      room.destroy();
+      this.rooms.delete(room.code);
+    }
+    this.onRemoval?.(room, playerId, reason, wasPlaying);
+  }
+
+  handlePlayerDisconnect(playerId: string): void {
+    const room = this.getRoomForPlayer(playerId);
+    if (!room) return;
+
+    if (room.isGameInProgress() || room.isGameOver()) {
+      // Keep a results-screen seat if the host starts a rematch during reconnect.
       room.markDisconnected(playerId, () => {
-        onTimeout();
-        this.removePlayerFromCurrentRoom(playerId);
+        this.removePlayerFromCurrentRoom(playerId, 'timeout');
       });
     } else {
       // Immediate removal in lobby
@@ -106,16 +114,10 @@ export class RoomManager {
 
   private cleanupStaleRooms(): void {
     const now = Date.now();
-    for (const [code, room] of this.rooms) {
-      if (room.isEmpty()) {
-        room.destroy();
-        this.rooms.delete(code);
-      } else if (!room.isGameInProgress() && now - room.createdAt > ROOM_IDLE_TIMEOUT_MS) {
-        room.destroy();
-        this.rooms.delete(code);
-        // Clean up player mappings
-        for (const [pid, rcode] of this.playerRoomMap) {
-          if (rcode === code) this.playerRoomMap.delete(pid);
+    for (const room of this.rooms.values()) {
+      if (!room.isGameInProgress() && now - room.createdAt > ROOM_IDLE_TIMEOUT_MS) {
+        for (const id of room.getPlayerIds()) {
+          this.removePlayerFromCurrentRoom(id, 'expired');
         }
       }
     }

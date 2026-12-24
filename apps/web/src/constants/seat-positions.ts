@@ -1,58 +1,24 @@
 export interface SeatPosition {
   x: number;
   y: number;
-  labelAnchor: 'top' | 'bottom' | 'left' | 'right';
 }
 
-/** Percentage-based positions for each seat around the elliptical table */
-export const SEAT_POSITIONS: Record<number, SeatPosition[]> = {
-  2: [
-    { x: 50, y: 88, labelAnchor: 'bottom' },
-    { x: 50, y: 10, labelAnchor: 'top' },
-  ],
-  3: [
-    { x: 50, y: 88, labelAnchor: 'bottom' },
-    { x: 12, y: 30, labelAnchor: 'left' },
-    { x: 88, y: 30, labelAnchor: 'right' },
-  ],
-  4: [
-    { x: 50, y: 88, labelAnchor: 'bottom' },
-    { x: 8, y: 50, labelAnchor: 'left' },
-    { x: 50, y: 8, labelAnchor: 'top' },
-    { x: 92, y: 50, labelAnchor: 'right' },
-  ],
-  5: [
-    { x: 50, y: 88, labelAnchor: 'bottom' },
-    { x: 8, y: 55, labelAnchor: 'left' },
-    { x: 22, y: 10, labelAnchor: 'top' },
-    { x: 78, y: 10, labelAnchor: 'top' },
-    { x: 92, y: 55, labelAnchor: 'right' },
-  ],
-  6: [
-    { x: 50, y: 88, labelAnchor: 'bottom' },
-    { x: 8, y: 55, labelAnchor: 'left' },
-    { x: 20, y: 10, labelAnchor: 'top' },
-    { x: 50, y: 5, labelAnchor: 'top' },
-    { x: 80, y: 10, labelAnchor: 'top' },
-    { x: 92, y: 55, labelAnchor: 'right' },
-  ],
-  7: [
-    { x: 50, y: 88, labelAnchor: 'bottom' },
-    { x: 12, y: 72, labelAnchor: 'left' },
-    { x: 5, y: 38, labelAnchor: 'left' },
-    { x: 22, y: 8, labelAnchor: 'top' },
-    { x: 50, y: 5, labelAnchor: 'top' },
-    { x: 78, y: 8, labelAnchor: 'top' },
-    { x: 95, y: 38, labelAnchor: 'right' },
-  ],
-  8: [
-    { x: 50, y: 88, labelAnchor: 'bottom' },
-    { x: 12, y: 72, labelAnchor: 'left' },
-    { x: 5, y: 38, labelAnchor: 'left' },
-    { x: 22, y: 8, labelAnchor: 'top' },
-    { x: 50, y: 5, labelAnchor: 'top' },
-    { x: 78, y: 8, labelAnchor: 'top' },
-    { x: 95, y: 38, labelAnchor: 'right' },
-    { x: 88, y: 72, labelAnchor: 'right' },
-  ],
+// Percentages inside the padded seat area. Start on the left and walk
+// clockwise, skipping the local player whose hand is below the table.
+const left = { x: 0, y: 50 };
+const top = { x: 50, y: 0 };
+const right = { x: 100, y: 50 };
+const twoAcross = [{ x: 25, y: 0 }, { x: 75, y: 0 }];
+const threeAcross = [{ x: 12, y: 0 }, top, { x: 88, y: 0 }];
+const lowerLeft = { x: 0, y: 100 };
+const lowerRight = { x: 100, y: 100 };
+
+export const OPPONENT_SEATS: Record<number, SeatPosition[]> = {
+  2: [top],
+  3: twoAcross,
+  4: [left, top, right],
+  5: [left, ...twoAcross, right],
+  6: [left, ...threeAcross, right],
+  7: [lowerLeft, left, ...twoAcross, right, lowerRight],
+  8: [lowerLeft, left, ...threeAcross, right, lowerRight],
 };

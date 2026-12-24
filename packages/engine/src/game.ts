@@ -1,5 +1,4 @@
 import type {
-  Card,
   GamePhase,
   GameEvent,
   GameSettings,
@@ -7,8 +6,6 @@ import type {
   InternalGameState,
   PlayerState,
   TurnHistoryEntry,
-  Combination,
-  InstantWinType,
 } from '@tienlen/shared';
 import { DEFAULT_GAME_SETTINGS } from '@tienlen/shared';
 import { createDeck, shuffle, deal } from './deck';
@@ -19,6 +16,7 @@ import { checkInstantWin } from './instant-wins';
 
 export class TienLenGame {
   private state: InternalGameState;
+  private readonly forfeits: string[] = [];
 
   constructor(
     playerIds: string[],
@@ -57,7 +55,7 @@ export class TienLenGame {
   start(): GameEvent[] {
     const events: GameEvent[] = [];
     const deck = shuffle(createDeck());
-    const { hands } = deal(deck, this.state.playerIds.length);
+    const { hands } = deal(deck, this.state.playerIds.length, 13);
 
     // Assign and sort hands
     for (let i = 0; i < this.state.playerIds.length; i++) {
@@ -82,37 +80,21 @@ export class TienLenGame {
         this.state.hands.set(playerId, []);
         this.state.activePlayers = this.state.activePlayers.filter(id => id !== playerId);
 
-        if (this.state.activePlayers.length <= 1) {
-          // If only 0-1 players remain, game is over
-          for (const remaining of this.state.activePlayers) {
-            this.state.finishOrder.push(remaining);
-          }
-          this.state.phase = 'gameEnd';
-          events.push({ type: 'game_over', data: { finishOrder: this.state.finishOrder } });
-          return events;
-        }
+        if (this.endGameIfNeeded(events)) return events;
       }
     }
 
-    // Determine first player
-    if (this.state.isFirstGame) {
-      const threeOfSpadesHolder = findThreeOfSpades(
-        this.state.playerIds.map(id => this.state.hands.get(id)!),
-      );
-      if (threeOfSpadesHolder >= 0) {
-        this.state.currentPlayerIndex = threeOfSpadesHolder;
-        this.state.isFirstTurnOfGame = true;
-      } else {
-        // With fewer than 4 players, 3♠ might not be dealt to anyone
-        // Pick a random starting player and skip 3♠ requirement
-        this.state.currentPlayerIndex = Math.floor(Math.random() * this.state.activePlayers.length);
-        this.state.isFirstTurnOfGame = false;
-      }
-    } else {
-      // Winner of previous game leads (caller should set this via constructor)
-      this.state.currentPlayerIndex = 0;
-      this.state.isFirstTurnOfGame = false;
+    // On a rematch the caller seats the previous winner first.
+    const { activePlayers, playerIds, settings, isFirstGame } = this.state;
+    let firstPlayer = activePlayers[0];
+    this.state.isFirstTurnOfGame = false;
+    if (isFirstGame || !settings.winnerLeads) {
+      const holder = findThreeOfSpades(activePlayers.map(id => this.state.hands.get(id)!));
+      // The 3 may be undealt or in an instant winner's hand.
+      this.state.isFirstTurnOfGame = holder >= 0;
+      firstPlayer = activePlayers[holder] ?? activePlayers[Math.floor(Math.random() * activePlayers.length)];
     }
+    this.state.currentPlayerIndex = playerIds.indexOf(firstPlayer);
 
     this.state.phase = 'playing';
 
@@ -153,8 +135,7 @@ export class TienLenGame {
     const combination = detectCombination(cards);
     if (!combination) throw new Error('Invalid card combination');
 
-    // Validate first play of first game includes 3 of spades
-    if (this.state.isFirstTurnOfGame && !isValidFirstPlay(cards, this.state.isFirstGame)) {
+    if (!isValidFirstPlay(cards, this.state.isFirstTurnOfGame)) {
       throw new Error('First play of the game must include the 3 of Spades');
     }
 
@@ -204,26 +185,10 @@ export class TienLenGame {
         data: { position: this.state.finishOrder.length },
       });
 
-      // Check if game is over (1 or fewer active players)
-      if (this.state.activePlayers.length <= 1) {
-        for (const remaining of this.state.activePlayers) {
-          this.state.finishOrder.push(remaining);
-        }
-        this.state.phase = 'gameEnd';
-        events.push({ type: 'game_over', data: { finishOrder: [...this.state.finishOrder] } });
-        return events;
-      }
+      if (this.endGameIfNeeded(events)) return events;
     }
 
-    // Advance to next player
-    this.advanceToNextPlayer();
-    this.checkRoundEnd(events);
-
-    events.push({
-      type: 'turn_changed',
-      playerId: this.getCurrentPlayerId(),
-    });
-
+    this.advanceTurn(events);
     return events;
   }
 
@@ -256,16 +221,24 @@ export class TienLenGame {
 
     events.push({ type: 'player_passed', playerId });
 
-    // Advance to next player
-    this.advanceToNextPlayer();
-    this.checkRoundEnd(events);
-
-    events.push({
-      type: 'turn_changed',
-      playerId: this.getCurrentPlayerId(),
-    });
-
+    this.advanceTurn(events);
     return events;
+  }
+
+  /** Remove a player from play. The first player to forfeit places last. */
+  forfeit(playerId: string): void {
+    const { phase, activePlayers, passedPlayerIds } = this.state;
+    if (phase !== 'playing' || !activePlayers.includes(playerId)) return;
+
+    this.state.activePlayers = activePlayers.filter(id => id !== playerId);
+    passedPlayerIds.delete(playerId);
+    this.forfeits.unshift(playerId);
+    if (this.endGameIfNeeded()) return;
+
+    if (this.getCurrentPlayerId() === playerId) {
+      this.state.isFirstTurnOfGame = false;
+      this.advanceTurn();
+    }
   }
 
   /** Get game state redacted for a specific player */
@@ -305,7 +278,7 @@ export class TienLenGame {
 
   /** Get the current player's ID */
   getCurrentPlayerId(): string {
-    return this.state.activePlayers[this.state.currentPlayerIndex % this.state.activePlayers.length];
+    return this.state.playerIds[this.state.currentPlayerIndex];
   }
 
   /** Get the game phase */
@@ -325,7 +298,7 @@ export class TienLenGame {
 
   /** Check if it's a specific player's turn */
   isPlayerTurn(playerId: string): boolean {
-    return this.getCurrentPlayerId() === playerId;
+    return this.state.phase === 'playing' && this.getCurrentPlayerId() === playerId;
   }
 
   /** Check if the current player must play (leading the round) */
@@ -335,48 +308,48 @@ export class TienLenGame {
 
   // --- Private methods ---
 
-  private advanceToNextPlayer(): void {
-    if (this.state.activePlayers.length === 0) return;
+  private endGameIfNeeded(events?: GameEvent[]): boolean {
+    const { activePlayers, finishOrder, playerIds } = this.state;
+    if (activePlayers.length > 1) return false;
 
-    let next = (this.state.currentPlayerIndex + 1) % this.state.activePlayers.length;
-    let attempts = 0;
-
-    // Skip passed players
-    while (
-      this.state.passedPlayerIds.has(this.state.activePlayers[next]) &&
-      attempts < this.state.activePlayers.length
-    ) {
-      next = (next + 1) % this.state.activePlayers.length;
-      attempts++;
-    }
-
-    this.state.currentPlayerIndex = next;
+    finishOrder.push(...activePlayers, ...this.forfeits);
+    this.state.phase = 'gameEnd';
+    this.state.currentPlayerIndex = playerIds.indexOf(activePlayers[0]);
+    events?.push({ type: 'game_over', data: { finishOrder: [...finishOrder] } });
+    return true;
   }
 
-  private checkRoundEnd(events: GameEvent[]): void {
-    // Round ends when all active players except the last to play have passed
-    const activeNotPassed = this.state.activePlayers.filter(
-      id => !this.state.passedPlayerIds.has(id),
-    );
+  private advanceTurn(events?: GameEvent[]): void {
+    const { activePlayers, passedPlayerIds, lastPlayedBy, playerIds } = this.state;
+    const canRespond = activePlayers.some(id => id !== lastPlayedBy && !passedPlayerIds.has(id));
 
-    if (activeNotPassed.length <= 1 && this.state.lastPlayedBy !== null) {
-      // Round won by last player who played
-      events.push({
-        type: 'round_won',
-        playerId: this.state.lastPlayedBy,
-      });
-
-      // Reset for new round
+    if (lastPlayedBy !== null && !canRespond) {
+      events?.push({ type: 'round_won', playerId: lastPlayedBy });
       this.state.currentCombination = null;
-      this.state.passedPlayerIds.clear();
       this.state.lastPlayedBy = null;
+      passedPlayerIds.clear();
 
-      // The winner of the round leads next
-      const winnerIndex = this.state.activePlayers.indexOf(activeNotPassed[0] ?? this.state.activePlayers[0]);
-      if (winnerIndex >= 0) {
-        this.state.currentPlayerIndex = winnerIndex;
+      // If the winner left play, the next active seat inherits the lead.
+      this.state.currentPlayerIndex = playerIds.indexOf(lastPlayedBy);
+      if (!activePlayers.includes(lastPlayedBy)) this.advanceSeat();
+    } else {
+      this.advanceSeat();
+    }
+
+    events?.push({ type: 'turn_changed', playerId: this.getCurrentPlayerId() });
+  }
+
+  private advanceSeat(): void {
+    const { playerIds, activePlayers, passedPlayerIds, currentPlayerIndex } = this.state;
+    for (let offset = 1; offset <= playerIds.length; offset++) {
+      const seat = (currentPlayerIndex + offset) % playerIds.length;
+      const id = playerIds[seat];
+      if (activePlayers.includes(id) && !passedPlayerIds.has(id)) {
+        this.state.currentPlayerIndex = seat;
+        return;
       }
     }
+    throw new Error('No eligible player for the next turn');
   }
 
   /** Detect players who are "locked" - haven't played any cards when someone finishes */

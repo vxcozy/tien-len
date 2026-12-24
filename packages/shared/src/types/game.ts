@@ -77,6 +77,7 @@ export interface ClientGameState {
   players: PlayerState[];
   myHand: Card[];
   myPlayerId: string;
+  /** Seat in the full players array, including inactive players. */
   currentPlayerIndex: number;
   currentCombination: Combination | null;
   lastPlayedBy: string | null;
@@ -95,6 +96,7 @@ export interface InternalGameState {
   playerIds: string[];
   playerNames: Map<string, string>;
   hands: Map<string, Card[]>;
+  /** Seat in playerIds. Removing an active player never renumbers seats. */
   currentPlayerIndex: number;
   currentCombination: Combination | null;
   lastPlayedBy: string | null;

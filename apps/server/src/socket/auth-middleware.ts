@@ -21,11 +21,13 @@ export async function authMiddleware(
       return next(new Error('Authentication token required'));
     }
 
-    const { payload } = await jwtVerify(token, secret);
-    const userId = payload.userId as string;
-    const name = payload.name as string;
-
-    if (!userId || !name) {
+    const { payload } = await jwtVerify(token, secret, {
+      algorithms: ['HS256'],
+      issuer: 'tienlen',
+      requiredClaims: ['exp'],
+    });
+    const { userId, name } = payload;
+    if (typeof userId !== 'string' || !userId || typeof name !== 'string' || !name) {
       return next(new Error('Invalid token payload'));
     }
 

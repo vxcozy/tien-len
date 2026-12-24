@@ -1,18 +1,39 @@
 # How to Run and Write Tests
 
-This guide covers running the existing test suite and adding new tests to the Tien Len game engine.
+Use the same command locally and in the Gameplay workflow. It runs the engine, server and client tests, type-checks the web app, builds both apps and plays a match over local sockets. The integration test starts Next.js and the game server on free local ports with a temporary signing key. It checks the home, lobby and solo routes and signs in through the HTTP session endpoint.
 
 ## Running Tests
 
-### Run all tests
+### Verify gameplay
 
 From the project root:
 
 ```bash
-npx pnpm --filter @tienlen/engine test
+pnpm install --frozen-lockfile
+pnpm verify:gameplay
 ```
 
-This runs all 66 tests in the engine package using Vitest.
+For a focused run, use `pnpm --filter @tienlen/engine test`, `pnpm --filter @tienlen/server test`, `pnpm --filter web test` or `pnpm test:multiplayer`.
+
+### Preview the game and design together
+
+Run `pnpm --filter web preview` from the project root. Open `http://127.0.0.1:3021/` for the game. The web app and Socket.IO share this address. Use separate browser profiles for two players. Restarting the preview clears rooms and rotates the local signing key.
+
+Choose **Design demo** on the home screen to open `/design/`. It uses sample moves and rooms. **Play the real game** returns to the game. The demo, app map and sketches are only served by the preview command.
+
+### Play through the browser
+
+Use Node 22 LTS for the browser tests. Install the optional test package from the project root and run the suite.
+
+```bash
+npm --prefix apps/web/tests/browser ci
+npm --prefix apps/web/tests/browser run install:browsers
+pnpm --filter web test:browser
+```
+
+Playwright builds the production web app and starts it locally on port 3400. The game server runs on port 3401 with a temporary key shared by both processes. The tests open separate host and guest browser contexts. Screenshots go to `apps/web/tests/browser/test-results/`.
+
+The desktop and Pixel profiles use Chromium. Set `PLAYWRIGHT_CHROMIUM_CHANNEL=chrome` to use an installed Google Chrome. The iPhone profiles use WebKit. The mobile profiles emulate touch and viewport size. A connected phone is still needed to check the software keyboard, safe areas and native browser controls.
 
 ### Run tests in watch mode
 
@@ -46,20 +67,12 @@ npx pnpm --filter @tienlen/engine test -- --coverage
 
 ## Test Suite Structure
 
-### Test files location
+### Test locations
 
-All tests live in `packages/engine/src/__tests__/`:
-
-```
-packages/engine/src/__tests__/
-├── combination.test.ts    (19 tests)
-├── deck.test.ts           (11 tests)
-├── game.test.ts           (10 tests)
-├── instant-wins.test.ts    (6 tests)
-└── validator.test.ts      (20 tests)
-```
-
-Total: 66 tests across 5 files.
+- Engine rules and simulations live in `packages/engine/src/__tests__/`.
+- Room lifecycle tests live in `apps/server/src/__tests__/`.
+- Client store tests live in `apps/web/src/stores/__tests__/`.
+- Card spacing and multiplayer integration tests live in `apps/web/tests/`.
 
 ### Test configuration
 
@@ -78,7 +91,7 @@ No custom vitest.config.ts file exists. Vitest uses its defaults:
 
 - Test files: `**/*.{test,spec}.{js,ts}`
 - Test environment: Node.js
-- Type checking: Enabled via TypeScript
+- Type checking runs separately from Vitest.
 
 ## Writing New Tests
 
@@ -323,8 +336,7 @@ Edit the test file and see results immediately.
 ### What not to test
 
 - Third-party libraries (Socket.io, Next.js)
-- UI components (test engine only)
-- Integration between frontend and server (use manual testing)
+- Internal implementation details that the player cannot observe
 
 ### Write clear test descriptions
 
@@ -375,6 +387,6 @@ After writing tests:
 
 2. Check test coverage to find untested code paths
 
-3. Add integration tests by manually testing game scenarios
+3. Check browser navigation and touch interactions on a real device
 
 4. Document any new test utilities or helpers

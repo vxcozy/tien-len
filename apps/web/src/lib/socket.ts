@@ -1,36 +1,16 @@
-import { io, Socket } from 'socket.io-client';
+import { io, type Socket } from 'socket.io-client';
 
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? 'http://localhost:3001';
 
-let socket: Socket | null = null;
-
-/** Get or create the socket singleton */
-export function getSocket(token: string): Socket {
-  if (socket?.connected) return socket;
-
-  socket = io(SOCKET_URL, {
+// The multiplayer store owns this socket and attaches its listeners before connecting.
+export function createSocket(token: string): Socket {
+  return io(SOCKET_URL, {
+    autoConnect: false,
     auth: { token },
     transports: ['polling', 'websocket'],
-    upgrade: true,
-    reconnection: true,
-    reconnectionAttempts: 10,
+    timeout: 8000,
+    reconnectionAttempts: 5,
     reconnectionDelay: 1000,
     reconnectionDelayMax: 5000,
-    withCredentials: false,
   });
-
-  return socket;
-}
-
-/** Disconnect and clean up the socket */
-export function disconnectSocket(): void {
-  if (socket) {
-    socket.disconnect();
-    socket = null;
-  }
-}
-
-/** Get the current socket instance (may be null) */
-export function getCurrentSocket(): Socket | null {
-  return socket;
 }

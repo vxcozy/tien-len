@@ -1,16 +1,21 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { cardSpacing } from './card-spacing';
 import { PlayingCard } from './playing-card';
 import type { Card } from '@tienlen/shared';
 
-interface CardFanProps {
+export interface HandProps {
   cards: Card[];
   selectedCardIds: Set<string>;
   onToggleSelect?: (cardId: string) => void;
+  disabled?: boolean;
+}
+
+interface CardFanProps extends HandProps {
   maxFanAngle?: number;
   size?: 'sm' | 'md' | 'lg';
-  disabled?: boolean;
 }
 
 export function CardFan({
@@ -22,10 +27,24 @@ export function CardFan({
   disabled = false,
 }: CardFanProps) {
   const n = cards.length;
+  const container = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(container.current!);
+    return () => observer.disconnect();
+  }, []);
+
+  const angleStep = Math.min(maxFanAngle / Math.max(n - 1, 1), 5);
+  const totalAngle = angleStep * (n - 1);
+  const spacing = cardSpacing(width, n, size, totalAngle);
 
   return (
     <div
-      className="relative flex items-end justify-center"
+      ref={container}
+      role="group"
+      aria-label="Hand cards"
+      className="relative isolate mb-5 flex items-end justify-center"
       style={{ height: size === 'lg' ? 140 : size === 'md' ? 100 : 70 }}
     >
       <AnimatePresence>
@@ -33,16 +52,8 @@ export function CardFan({
           const isSelected = selectedCardIds.has(card.id);
 
           // Fan geometry
-          const angleStep = Math.min(maxFanAngle / Math.max(n - 1, 1), 5);
-          const totalAngle = angleStep * (n - 1);
           const angle = -totalAngle / 2 + i * angleStep;
-
-          // Card overlap — tighter on mobile to fit more cards
-          const overlapOffset = Math.min(
-            size === 'lg' ? 44 : size === 'md' ? 28 : 20,
-            500 / n,
-          );
-          const xOffset = (i - (n - 1) / 2) * overlapOffset;
+          const xOffset = (i - (n - 1) / 2) * spacing;
 
           // Subtle arc
           const normalizedPos = n > 1 ? (i - (n - 1) / 2) / ((n - 1) / 2) : 0;
@@ -53,10 +64,10 @@ export function CardFan({
               key={card.id}
               className="absolute origin-bottom"
               style={{ zIndex: i }}
-              initial={{ y: 80, opacity: 0, rotate: 0 }}
+              initial={{ y: -30, opacity: 0, rotate: -8, x: 0 }}
               animate={{
                 x: xOffset,
-                y: isSelected ? yOffset - 16 : yOffset,
+                y: isSelected ? yOffset - 21 : yOffset,
                 rotate: angle,
                 opacity: 1,
               }}
@@ -65,7 +76,7 @@ export function CardFan({
                 type: 'spring',
                 stiffness: 350,
                 damping: 28,
-                delay: i * 0.02,
+                opacity: { duration: .14, delay: i * .015 },
               }}
             >
               <PlayingCard

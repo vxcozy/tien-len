@@ -1,62 +1,43 @@
-import { SignJWT } from 'jose';
+import { decodeJwt } from 'jose';
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.NEXT_PUBLIC_JWT_SECRET ?? 'dev-secret-change-in-production',
-);
+type Session = { token: string; userId: string; name: string };
+const storageKey = 'tienlen_session';
 
-/** Generate an anonymous JWT for the current user */
-export async function generateAnonymousToken(name: string): Promise<string> {
-  const userId = `anon_${crypto.randomUUID().slice(0, 8)}`;
-
-  return new SignJWT({ userId, name })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime('24h')
-    .sign(JWT_SECRET);
-}
-
-/** Get or create a stored auth token */
-export async function getOrCreateToken(name?: string): Promise<{ token: string; userId: string; name: string }> {
-  // Check localStorage for existing token
-  if (typeof window !== 'undefined') {
-    const stored = localStorage.getItem('tienlen_auth');
+export async function getOrCreateToken(name?: string): Promise<Session> {
+  const requestedName = name?.trim();
+  try {
+    const stored = typeof window !== 'undefined' && localStorage.getItem(storageKey);
     if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        // Decode JWT payload to check expiry
-        const payload = JSON.parse(atob(parsed.token.split('.')[1]));
-        if (payload.exp * 1000 > Date.now()) {
-          return parsed;
-        }
-      } catch {
-        // Invalid stored token, generate new one
+      const session: Session = JSON.parse(stored);
+      const { exp } = decodeJwt(session.token);
+      if (exp && exp * 1000 > Date.now() && (!requestedName || requestedName === session.name)) {
+        return session;
       }
     }
+  } catch {
+    // Storage can be unavailable in private browsing. A fresh session still works.
   }
 
-  // Generate new anonymous token
-  const playerName = name ?? `Player${Math.floor(Math.random() * 9999)}`;
-  const token = await generateAnonymousToken(playerName);
-
-  // Decode to get userId
-  const payload = JSON.parse(atob(token.split('.')[1]));
-
-  const authData = {
-    token,
-    userId: payload.userId,
-    name: playerName,
-  };
-
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('tienlen_auth', JSON.stringify(authData));
+  const response = await fetch('/api/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: requestedName || `Player${Math.floor(Math.random() * 9999)}` }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error('Could not start a multiplayer session. Please try again.');
+  const session: Session = await response.json();
+  try {
+    if (typeof window !== 'undefined') localStorage.setItem(storageKey, JSON.stringify(session));
+  } catch {
+    // The active socket retains its token for reconnects until the page reloads.
   }
-
-  return authData;
+  return session;
 }
 
-/** Clear stored auth */
 export function clearAuth(): void {
-  if (typeof window !== 'undefined') {
-    localStorage.removeItem('tienlen_auth');
+  try {
+    if (typeof window !== 'undefined') localStorage.removeItem(storageKey);
+  } catch {
+    // Storage is disabled.
   }
 }

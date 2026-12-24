@@ -10,6 +10,8 @@ Tien Len is a climbing game where players try to empty their hand by playing inc
 
 Standard 52-card deck (no jokers).
 
+Two to four players receive 13 cards each. At larger tables, split the deck evenly and set any remainder aside. When nobody still playing holds the 3 of Spades, a randomly selected player opens with any legal play.
+
 ### Rank Order (Low to High)
 
 ```
@@ -208,7 +210,11 @@ This rule ensures the weakest card gets played early, preventing someone from ho
 
 ### Subsequent Games
 
-After the first game, the winner of the previous game leads first. They can play any combination (no 3 of Spades requirement).
+By default, the previous winner leads the rematch with any legal combination. If the winner has left or the host disables this rule, use the first-game opening rules.
+
+### Leaving a game
+
+Players have 30 seconds to reconnect during a hand. After that they forfeit. Leaving explicitly forfeits immediately. Players who already finished retain their positions. The first player to forfeit places last.
 
 ## Winning and Finishing
 

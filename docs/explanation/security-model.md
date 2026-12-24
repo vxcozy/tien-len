@@ -294,46 +294,9 @@ JWTs (JSON Web Tokens) provide stateless authentication. The token itself contai
 
 ### How It Works
 
-**Token Generation** (happens outside the game server, e.g., in an auth service):
+The browser posts a display name to `/api/session`. The Next.js server chooses a random ID and issues a signed token valid for 24 hours. The browser stores the token in localStorage to reclaim the same seat after a refresh. Scripts running on the page can read it, so preventing XSS matters.
 
-```typescript
-const payload = {
-  userId: 'unique-player-id',
-  name: 'PlayerName',
-};
-
-const token = await new SignJWT(payload)
-  .setProtectedHeader({ alg: 'HS256' })
-  .setExpirationTime('24h')
-  .sign(secret);
-```
-
-**Client Stores Token**: The client receives the token and stores it (in memory, not localStorage to avoid XSS).
-
-**Authentication on Connect**:
-
-```typescript
-// Client sends token in handshake
-const socket = io('ws://server', {
-  auth: { token: userToken }
-});
-
-// Server middleware verifies token
-io.use(async (socket, next) => {
-  const token = socket.handshake.auth.token;
-
-  try {
-    const { payload } = await jwtVerify(token, secret);
-    socket.data.userId = payload.userId;
-    socket.data.name = payload.name;
-    next();  // Allow connection
-  } catch {
-    next(new Error('Invalid token'));  // Reject connection
-  }
-});
-```
-
-If the token is invalid (expired, wrong signature, tampered), the connection is rejected before any game logic runs.
+The game server checks the token's signature, issuer and expiry during the Socket.IO handshake. Both servers need the same private `JWT_SECRET`.
 
 ### JWT Security Properties
 

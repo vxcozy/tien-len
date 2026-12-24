@@ -1,70 +1,50 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
-import dynamic from 'next/dynamic';
-
-const FloatingCardsScene = dynamic(
-  () => import('@/components/three/floating-cards-scene').then(m => ({ default: m.FloatingCardsScene })),
-  { ssr: false },
-);
+import { Dealer } from '@/components/dealer';
+import { Harbor } from '@/components/harbor';
+import { Panel } from '@/components/game/panel';
 
 export default function HomePage() {
   const router = useRouter();
 
   return (
-    <div className="h-dvh flex flex-col items-center justify-center bg-background p-6 overflow-hidden">
-      {/* 3D Floating cards background */}
-      <FloatingCardsScene />
-
-      {/* Decorative felt circle */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="w-[600px] h-[400px] rounded-[50%] felt-texture opacity-30 blur-sm" />
-      </div>
-
-      <motion.div
-        className="relative z-10 flex flex-col items-center gap-10 max-w-md w-full"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        {/* Title */}
-        <div className="text-center">
-          <h1 className="text-7xl font-brush tracking-wide bg-gradient-to-r from-yellow-300 via-yellow-400 to-amber-500 bg-clip-text text-transparent drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
-            Tien Len
-          </h1>
-          <p className="mt-3 text-sm text-text-muted tracking-wide font-brush">
-            Vietnamese Card Game
-          </p>
-        </div>
-
-        {/* Action buttons */}
-        <div className="flex flex-col gap-4 w-full max-w-xs">
-          <motion.button
-            onClick={() => router.push('/game/solo')}
-            className="btn-home-solo w-full py-4 text-lg font-brush"
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.96 }}
-          >
+    <main className="home-screen home-port">
+      <Harbor showBoats />
+      {process.env.NEXT_PUBLIC_DESIGN_PREVIEW === '1' && (
+        <a className="absolute top-2 right-2 z-10 grid min-h-11 place-items-center rounded-xl bg-background/90 px-3 text-sm font-bold text-gold" href="/design/">
+          Design demo
+        </a>
+      )}
+      <div className="home-menu">
+        <header className="home-brand">
+          <Dealer />
+          <h1 className="sr-only" aria-label="Tien Len" lang="vi">Tiến Lên</h1>
+          <p className="sr-only">Vietnamese card game</p>
+        </header>
+        <div className="home-modes">
+          <button type="button" className="btn-primary mode" onClick={() => router.push('/game/solo')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 4Q5 1 8 3L21 11Q23 12 21 14L8 22Q5 23 5 20Z"/></svg>
             Solo
-          </motion.button>
-
-          <motion.button
-            onClick={() => router.push('/lobby')}
-            className="btn-home-multi w-full py-4 text-lg font-brush"
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.96 }}
-          >
+          </button>
+          <button type="button" className="btn-secondary mode" onClick={() => router.push('/lobby')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <circle cx="9" cy="8" r="4"/><path d="M1 21a8 8 0 0 1 16 0ZM15 5a4 4 0 1 1 0 7q2-4 0-7M16 14q7 0 7 7h-4q0-4-3-7"/>
+            </svg>
             Multiplayer
-          </motion.button>
+          </button>
         </div>
-
-        {/* Rules hint */}
-        <p className="text-sm text-text-muted text-center max-w-xs leading-relaxed font-brush">
-          Play with 2-8 players. First to empty your hand wins.
-          Twos are the highest card. Bombs beat twos.
-        </p>
-      </motion.div>
-    </div>
+        <Panel title="How to play" trigger={<><span aria-hidden="true" className="help-mark">?</span>How to play</>}>
+          <div className="space-y-4 text-base leading-relaxed">
+            <p>Empty your hand first. Play solo against three opponents or invite friends to a room for 2–8 players.</p>
+            <p><strong>Opening move.</strong> If you hold the 3♠, include it in the first play of a new game. Follow the turn indicator when it wasn’t dealt.</p>
+            <p><strong>Beat the table.</strong> Match the type and length with a higher single, pair, triple or straight. Straights need at least three consecutive ranks and can’t include a 2.</p>
+            <p><strong>Card order.</strong> From low to high, 3 through ace, then 2. Suits break ties in this order — ♠, ♣, ♦, ♥.</p>
+            <p><strong>Pass.</strong> Sit out until the table clears. When everyone else passes, the last player to play leads again.</p>
+            <p><strong>Bombs.</strong> Four of a kind or three consecutive pairs beat a single 2. Four consecutive pairs beat a pair of 2s.</p>
+          </div>
+        </Panel>
+      </div>
+    </main>
   );
 }
