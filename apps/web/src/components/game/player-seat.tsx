@@ -1,22 +1,38 @@
 import type { PlayerState } from '@tienlen/shared';
 import type { SeatPosition } from '@/constants/seat-positions';
-import { Avatar } from './avatar';
+import { Avatar, type AvatarMood } from './avatar';
 
 interface PlayerSeatProps {
   player: PlayerState;
   position: SeatPosition;
   isCurrentTurn: boolean;
+  isLeading?: boolean;
+  facingBomb?: boolean;
+  facingLastCard?: boolean;
 }
 
-export function PlayerSeat({ player, position, isCurrentTurn }: PlayerSeatProps) {
+function seatMood({ player, isLeading, facingBomb, facingLastCard }: PlayerSeatProps): AvatarMood {
+  if (player.finishPosition !== null) return 'happy';
+  if (!player.isActive) return 'idle';
+  if (player.hasPassed || player.isLocked) return 'passed';
+  if (facingBomb) return 'shocked';
+  if (player.handSize === 1) return 'last-card';
+  if (facingLastCard) return 'worried';
+  if (isLeading) return 'leading';
+  return 'idle';
+}
+
+export function PlayerSeat(props: PlayerSeatProps) {
+  const { player, position, isCurrentTurn } = props;
   const finished = player.finishPosition !== null;
   const status = finished ? `#${player.finishPosition}` : player.hasPassed ? 'Passed' : player.isLocked ? 'Locked' : null;
 
   return (
-    <div className="seat" aria-current={isCurrentTurn ? 'true' : undefined}
+    <div className="seat" data-seat={player.id} aria-current={isCurrentTurn ? 'true' : undefined}
       style={{ left: `${position.x}%`, top: `${position.y}%` }}>
       <div className="relative">
-        <Avatar name={player.name} size="sm" className={status ? 'opacity-65' : ''} />
+        <span aria-hidden="true" className="deal-back" />
+        <Avatar name={player.name} size="sm" mood={seatMood(props)} className={status ? 'opacity-65' : ''} />
         {!finished && (
           <span className="card-count" aria-label={`${player.handSize} cards left`}>{player.handSize}</span>
         )}

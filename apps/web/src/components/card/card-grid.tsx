@@ -12,7 +12,7 @@ export function CardGrid({ cards, selectedCardIds, onToggleSelect, disabled }: H
           aria-pressed={selectedCardIds.has(id)}
           onClick={() => onToggleSelect?.(id)}
           className={`${SUIT_COLORS[suit]} ${disabled ? 'cursor-not-allowed' : ''}`}>
-          <span className="grid-face">
+          <span className="grid-face" data-hand-card={id}>
             <span data-rank className="text-lg font-extrabold leading-none">{rank}</span>
             <span className="text-xl leading-none">{SUIT_SYMBOLS[suit]}</span>
           </span>

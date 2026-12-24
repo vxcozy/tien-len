@@ -11,13 +11,17 @@ export default function GamePage() {
   const { clientState, startSinglePlayer } = game;
 
   useEffect(() => {
-    if (useGameStore.getState().mode === 'idle') startSinglePlayer(4);
+    const session = useGameStore.getState();
+    if (session.mode === 'idle' || session.clientState?.phase === 'gameEnd') startSinglePlayer(4);
   }, [startSinglePlayer]);
 
   if (!clientState) return <p role="status" className="grid h-dvh place-items-center">Dealing cards…</p>;
 
   return (
     <GameScreen state={clientState} actions={game}
-      onReplay={() => startSinglePlayer(4)} onExit={() => router.push('/')} />
+      onReplay={() => startSinglePlayer(4)} onExit={() => {
+        game.exitSinglePlayer();
+        router.push('/');
+      }} />
   );
 }

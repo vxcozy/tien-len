@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { cardSpacing } from './card-spacing';
 import { PlayingCard } from './playing-card';
 import type { Card } from '@tienlen/shared';
@@ -47,50 +47,46 @@ export function CardFan({
       className="relative isolate mb-5 flex items-end justify-center"
       style={{ height: size === 'lg' ? 140 : size === 'md' ? 100 : 70 }}
     >
-      <AnimatePresence>
-        {cards.map((card, i) => {
-          const isSelected = selectedCardIds.has(card.id);
+      {cards.map((card, i) => {
+        const isSelected = selectedCardIds.has(card.id);
 
-          // Fan geometry
-          const angle = -totalAngle / 2 + i * angleStep;
-          const xOffset = (i - (n - 1) / 2) * spacing;
+        // Fan geometry
+        const angle = -totalAngle / 2 + i * angleStep;
+        const xOffset = (i - (n - 1) / 2) * spacing;
 
-          // Subtle arc
-          const normalizedPos = n > 1 ? (i - (n - 1) / 2) / ((n - 1) / 2) : 0;
-          const yOffset = normalizedPos * normalizedPos * 15;
+        // Subtle arc
+        const normalizedPos = n > 1 ? (i - (n - 1) / 2) / ((n - 1) / 2) : 0;
+        const yOffset = normalizedPos * normalizedPos * 15;
 
-          return (
-            <motion.div
-              key={card.id}
-              className="absolute origin-bottom"
-              style={{ zIndex: i }}
-              initial={{ y: -30, opacity: 0, rotate: -8, x: 0 }}
-              animate={{
-                x: xOffset,
-                y: isSelected ? yOffset - 21 : yOffset,
-                rotate: angle,
-                opacity: 1,
-              }}
-              exit={{ y: 80, opacity: 0, scale: 0.8 }}
-              transition={{
-                type: 'spring',
-                stiffness: 350,
-                damping: 28,
-                opacity: { duration: .14, delay: i * .015 },
-              }}
-            >
-              <PlayingCard
-                rank={card.rank}
-                suit={card.suit}
-                selected={isSelected}
-                disabled={disabled}
-                onClick={() => onToggleSelect?.(card.id)}
-                size={size}
-              />
-            </motion.div>
-          );
-        })}
-      </AnimatePresence>
+        return (
+          <motion.div
+            key={card.id}
+            className="absolute origin-bottom"
+            style={{ zIndex: i }}
+            initial={false}
+            animate={{
+              x: xOffset,
+              y: isSelected ? yOffset - 21 : yOffset,
+              rotate: angle,
+            }}
+            transition={{
+              type: 'spring',
+              stiffness: 350,
+              damping: 28,
+            }}
+          >
+            <PlayingCard
+              handCardId={card.id}
+              rank={card.rank}
+              suit={card.suit}
+              selected={isSelected}
+              disabled={disabled}
+              onClick={() => onToggleSelect?.(card.id)}
+              size={size}
+            />
+          </motion.div>
+        );
+      })}
     </div>
   );
 }

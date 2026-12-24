@@ -16,8 +16,9 @@ export class Room {
   private settings: GameSettings;
   private previousWinner?: string;
   private disconnectTimers: Map<string, NodeJS.Timeout> = new Map();
+  private turn?: { playerId: string; deadline: number; timer: NodeJS.Timeout };
 
-  constructor(code: string, hostId: string, hostName: string) {
+  constructor(code: string, hostId: string, hostName: string, private readonly onAutoMove?: (room: Room) => void) {
     this.code = code;
     this.hostId = hostId;
     this.createdAt = Date.now();
@@ -52,6 +53,7 @@ export class Room {
   removePlayer(id: string): void {
     if (!this.players.has(id)) return;
     this.game?.forfeit(id);
+    if (!this.isGameInProgress() || this.turn?.playerId === id) this.startTurnClock();
     this.clearDisconnectTimer(id);
     this.players.delete(id);
     if (id === this.hostId && !this.isEmpty()) {
@@ -78,6 +80,7 @@ export class Room {
 
     player.isConnected = true;
     this.clearDisconnectTimer(id);
+    if (this.turn?.playerId === id && Date.now() >= this.turn.deadline) this.expireTurn();
     return true;
   }
 
@@ -151,11 +154,14 @@ export class Room {
 
     this.game = new TienLenGame(playerIds, playerNames, this.settings, winnerIndex < 0);
     this.game.start();
+    this.startTurnClock();
   }
 
   getGameStateForPlayer(playerId: string): ClientGameState | null {
-    if (!this.hasPlayer(playerId)) return null;
-    return this.game?.getStateForPlayer(playerId) ?? null;
+    if (!this.game || !this.hasPlayer(playerId)) return null;
+    const state = this.game.getStateForPlayer(playerId);
+    if (this.turn) state.turnDeadline = this.turn.deadline;
+    return state;
   }
 
   getFinishOrder(): string[] {
@@ -164,12 +170,16 @@ export class Room {
 
   playCards(playerId: string, cardIds: string[]): void {
     if (!this.game) throw new Error('No game in progress');
+    this.checkDeadline(playerId);
     this.game.playCards(playerId, cardIds);
+    this.startTurnClock();
   }
 
   pass(playerId: string): void {
     if (!this.game) throw new Error('No game in progress');
+    this.checkDeadline(playerId);
     this.game.pass(playerId);
+    this.startTurnClock();
   }
 
   isGameOver(): boolean {
@@ -205,6 +215,38 @@ export class Room {
 
   // --- Private ---
 
+  private startTurnClock(): void {
+    clearTimeout(this.turn?.timer);
+    this.turn = undefined;
+    if (!this.game || !this.isGameInProgress()) return;
+    const playerId = this.game.getCurrentPlayerId();
+    const duration = this.settings.turnTimeoutSeconds * 1000;
+    const timer = setTimeout(() => {
+      if (this.turn?.timer === timer) this.expireTurn();
+    }, duration);
+    this.turn = { playerId, deadline: Date.now() + duration, timer };
+  }
+
+  private checkDeadline(playerId: string): void {
+    if (this.turn?.playerId === playerId && Date.now() >= this.turn.deadline) {
+      this.expireTurn();
+      throw new Error('Turn expired');
+    }
+  }
+
+  private expireTurn(): void {
+    if (!this.turn || !this.game) return;
+    const { playerId } = this.turn;
+    // A disconnected player retains their seat through the reconnect grace
+    // period. Returning after the deadline resolves the move before input.
+    if (!this.players.get(playerId)?.isConnected) return;
+    const { currentCombination, myHand } = this.game.getStateForPlayer(playerId);
+    if (currentCombination) this.game.pass(playerId);
+    else this.game.playCards(playerId, [myHand[0].id]); // Sorted, including a mandatory 3♠.
+    this.startTurnClock();
+    this.onAutoMove?.(this);
+  }
+
   private clearDisconnectTimer(id: string): void {
     const timer = this.disconnectTimers.get(id);
     if (timer) {
@@ -214,6 +256,8 @@ export class Room {
   }
 
   destroy(): void {
+    clearTimeout(this.turn?.timer);
+    this.turn = undefined;
     for (const timer of this.disconnectTimers.values()) {
       clearTimeout(timer);
     }

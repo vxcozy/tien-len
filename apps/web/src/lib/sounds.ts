@@ -1,6 +1,6 @@
 'use client';
 
-type SoundName =
+export type SoundName =
   | 'card-play'
   | 'card-deal'
   | 'pass'
@@ -15,27 +15,50 @@ type SoundName =
 
 // Web Audio API-based sound synthesizer (no external audio files needed)
 let audioContext: AudioContext | null = null;
+let enabled: boolean | undefined;
+const preference = 'tien-len:sound';
 
-function getAudioContext(): AudioContext {
-  if (!audioContext) {
-    audioContext = new AudioContext();
+export function soundEnabled(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    enabled ??= window.localStorage.getItem(preference) !== 'off';
+  } catch {
+    // Private browsing may block storage. Keep the preference for this tab.
+    enabled ??= true;
   }
-  return audioContext;
+  return enabled;
+}
+
+/** Call from an actual player gesture. Browsers may suspend audio between turns. */
+export function unlockSound(): void {
+  if (!soundEnabled() || typeof AudioContext === 'undefined') return;
+  try {
+    audioContext ??= new AudioContext();
+    if (audioContext.state !== 'running') void audioContext.resume().catch(() => {});
+  } catch {
+    // Audio may be unavailable in an embedded browser.
+  }
+}
+
+export function setSoundEnabled(value: boolean): void {
+  enabled = value;
+  try {
+    window.localStorage.setItem(preference, value ? 'on' : 'off');
+  } catch {
+    // The in-memory setting still applies.
+  }
+  if (value) unlockSound();
+  else if (audioContext) {
+    void audioContext.close().catch(() => {});
+    audioContext = null;
+  }
 }
 
 /** Play a synthesized sound effect */
 export function playSound(name: SoundName): void {
-  // Respect user preference
-  if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return;
-  }
-
+  const ctx = audioContext;
+  if (!enabled || !ctx || ctx.state !== 'running' || document.hidden) return;
   try {
-    const ctx = getAudioContext();
-    if (ctx.state === 'suspended') {
-      ctx.resume();
-    }
-
     switch (name) {
       case 'card-play':
         playCardSound(ctx);

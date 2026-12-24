@@ -6,6 +6,12 @@ This document provides a complete explanation of Vietnamese Tien Len (also calle
 
 Tien Len is a climbing game where players try to empty their hand by playing increasingly powerful card combinations. The last player with cards loses.
 
+## Multiplayer turns
+
+The server gives each player 30 seconds by default. The host can set the limit to 10–120 seconds in the lobby. On expiry the server passes if there are cards to beat, or leads the lowest single in the hand. A solo game has no deadline.
+
+A disconnected player has 30 seconds to return before forfeiting. Reconnecting keeps the original turn deadline. If it elapsed while the player was offline, the server resolves the move on their return. Hosts can remove players only in the lobby.
+
 ## The Deck
 
 Standard 52-card deck (no jokers).

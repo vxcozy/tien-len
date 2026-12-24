@@ -51,6 +51,9 @@ export function createGameServer(handleWeb?: http.RequestListener) {
     if (room.isEmpty() || reason === 'expired') return;
     io.to(room.code).emit('room_updated', room.getState());
     if (wasPlaying) broadcastGameState(io, room);
+  }, room => {
+    broadcastGameState(io, room);
+    if (room.isGameOver()) io.to(room.code).emit('room_updated', room.getState());
   });
 
   // Authentication middleware

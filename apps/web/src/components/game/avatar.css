@@ -1,0 +1,46 @@
+.harbor-avatar {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.harbor-avatar .harbor-avatar-head {
+  transform-origin: 50% 82%;
+}
+
+.harbor-avatar[data-mood="passed"] .harbor-avatar-head {
+  transform: translateY(3px) rotate(-6deg);
+}
+
+.harbor-avatar[data-mood="leading"] .harbor-avatar-head {
+  transform: rotate(6deg);
+}
+
+.harbor-avatar[data-mood="worried"] .harbor-avatar-head {
+  transform: rotate(-5deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .harbor-avatar .harbor-avatar-head {
+    transition: transform 180ms ease-in-out;
+  }
+
+  .harbor-avatar:is([data-mood="happy"], [data-mood="last-card"]) .harbor-avatar-head {
+    animation: harbor-avatar-hop 300ms ease-in-out;
+  }
+
+  .harbor-avatar[data-mood="shocked"] .harbor-avatar-head {
+    animation: harbor-avatar-startle 260ms ease-out;
+  }
+}
+
+@keyframes harbor-avatar-hop {
+  20% { transform: scale(1.04, .93); }
+  53% { transform: translateY(-3px) rotate(-6deg); }
+  82% { transform: scale(1.02, .97); }
+}
+
+@keyframes harbor-avatar-startle {
+  28% { transform: translateY(-2px) scale(1.08) rotate(4deg); }
+  55% { transform: rotate(-4deg); }
+  78% { transform: rotate(2deg); }
+}

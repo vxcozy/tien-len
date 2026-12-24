@@ -384,7 +384,7 @@ describe('Seat order', () => {
 });
 
 describe('Full game simulation with AI', () => {
-  it.each([2, 4])('completes a %i-player game', (count) => {
+  it.each([2, 4, 8])('completes a %i-player game', (count) => {
     const playerIds = Array.from({ length: count }, (_, i) => `p${i}`);
     const playerNames = new Map(playerIds.map(id => [id, id]));
     const game = new TienLenGame(playerIds, playerNames, {
@@ -409,23 +409,10 @@ describe('Full game simulation with AI', () => {
       const play = ai.selectPlay(state.myHand, currentCombo, isFirstPlay);
 
       if (play === null) {
-        if (currentCombo === null) {
-          // Leading - must play something. Play lowest card.
-          game.playCards(currentId, [state.myHand[0].id]);
-        } else {
-          game.pass(currentId);
-        }
+        expect(currentCombo).not.toBeNull();
+        game.pass(currentId);
       } else {
-        try {
-          game.playCards(currentId, play);
-        } catch {
-          // If AI's selection is invalid, pass instead
-          if (currentCombo !== null) {
-            game.pass(currentId);
-          } else {
-            game.playCards(currentId, [state.myHand[0].id]);
-          }
-        }
+        game.playCards(currentId, play);
       }
 
       turnCount++;

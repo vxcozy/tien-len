@@ -312,8 +312,31 @@ button { -webkit-tap-highlight-color: transparent; }
   60% { transform: translateX(2px); }
 }
 
-.animate-bomb-shake {
-  animation: bomb-shake 0.5s ease-in-out;
+.deal-back {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -22px -16px;
+  width: 32px;
+  height: 44px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 2;
+  border: 2px solid #fff2ca;
+  border-radius: 5px;
+  box-shadow: 0 3px 6px #00121b66, inset 0 0 0 2px #922239, inset 0 0 0 3px #ffce7d;
+  background: repeating-linear-gradient(45deg, #be3744 0 3px, #a7243d 3px 5px);
+}
+.deal-back::after {
+  content: '♦';
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: #ffe4a2;
+  font-size: 20px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .played-cards.impact { animation: bomb-shake .38s ease-out; }
 }
 
 /* Diamond pattern for card backs */
@@ -355,6 +378,10 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .match header { margin-inline: auto; width: min(100%, 960px); }
 .match header .panel-trigger { background: #ffffff0d; }
+@media (max-width: 400px) {
+  .match header { gap: 4px; padding-inline: 4px; }
+  .match header h1 { font-size: 12px; }
+}
 .table-stage {
   flex: 1 0 292px;
   position: relative;
@@ -488,6 +515,5 @@ button { -webkit-tap-highlight-color: transparent; }
   .grid-face { transition: transform 120ms ease-out; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-bomb-shake { animation: none; }
   .celebration { display: none; }
 }
