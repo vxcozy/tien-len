@@ -1,10 +1,12 @@
 'use client';
 
 import { create } from 'zustand';
-import { TienLenGame, SimpleAI, sortHand, detectCombination, isValidPlay } from '@tienlen/engine';
-import type { Card, ClientGameState, GameEvent, Combination } from '@tienlen/shared';
+import { TienLenGame, SimpleAI, detectCombination } from '@tienlen/engine';
+import type { ClientGameState, Combination } from '@tienlen/shared';
+import { canPlayCards, orderHand } from './hand';
 
 interface GameStore {
+  descending: boolean;
   game: TienLenGame | null;
   clientState: ClientGameState | null;
   selectedCardIds: Set<string>;
@@ -29,13 +31,17 @@ interface GameStore {
 
 const AI_NAMES = ['Minh', 'Linh', 'Duc', 'Hoa', 'Tuan', 'Mai', 'Nam'];
 
+let aiTimer: ReturnType<typeof setTimeout> | undefined;
+
 export const useGameStore = create<GameStore>((set, get) => ({
+  descending: false,
   game: null,
   clientState: null,
   selectedCardIds: new Set(),
   mode: 'idle',
 
   startSinglePlayer: (playerCount = 4) => {
+    clearTimeout(aiTimer);
     const playerIds = ['human', ...Array.from({ length: playerCount - 1 }, (_, i) => `ai${i}`)];
     const shuffledNames = [...AI_NAMES].sort(() => Math.random() - 0.5);
     const playerNames = new Map<string, string>([
@@ -54,6 +60,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     set({
       game,
+      descending: false,
       clientState: game.getStateForPlayer('human'),
       selectedCardIds: new Set(),
       mode: 'singleplayer',
@@ -62,11 +69,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     // If it's not the human's turn, trigger AI
     const state = get();
     if (state.game && !state.isMyTurn()) {
-      setTimeout(() => processAITurns(get, set), 800);
+      aiTimer = setTimeout(() => processAITurns(game, get, set), 800);
     }
   },
 
   selectCard: (cardId) => {
+    if (!get().isMyTurn() || !get().clientState?.myHand.some(card => card.id === cardId)) return;
     set(state => {
       const newSet = new Set(state.selectedCardIds);
       newSet.add(cardId);
@@ -95,21 +103,18 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   playSelected: () => {
     const { game, selectedCardIds } = get();
-    if (!game) return;
-
-    const cardIds = [...selectedCardIds];
-    if (cardIds.length === 0) return;
+    if (!game || !get().canPlaySelection()) return;
 
     try {
-      game.playCards('human', cardIds);
+      game.playCards('human', [...selectedCardIds]);
       set({
-        clientState: game.getStateForPlayer('human'),
+        clientState: orderHand(game.getStateForPlayer('human'), get().descending),
         selectedCardIds: new Set(),
       });
 
       // Process AI turns after a delay
       if (game.getPhase() === 'playing') {
-        setTimeout(() => processAITurns(get, set), 800);
+        aiTimer = setTimeout(() => processAITurns(game, get, set), 800);
       }
     } catch (e) {
       // Invalid play - don't clear selection
@@ -119,18 +124,18 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   pass: () => {
     const { game } = get();
-    if (!game) return;
+    if (!game || !get().canPass()) return;
 
     try {
       game.pass('human');
       set({
-        clientState: game.getStateForPlayer('human'),
+        clientState: orderHand(game.getStateForPlayer('human'), get().descending),
         selectedCardIds: new Set(),
       });
 
       // Process AI turns
       if (game.getPhase() === 'playing') {
-        setTimeout(() => processAITurns(get, set), 800);
+        aiTimer = setTimeout(() => processAITurns(game, get, set), 800);
       }
     } catch (e) {
       console.warn('Cannot pass:', e);
@@ -138,8 +143,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   sortMyHand: () => {
-    // Hand is already sorted from the engine; this is a no-op for now
-    // Could toggle sort order in future
+    const { clientState, descending } = get();
+    if (clientState?.phase !== 'playing') return;
+    set({ descending: !descending, clientState: orderHand(clientState, !descending) });
   },
 
   getSelectedCombination: () => {
@@ -152,12 +158,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   canPlaySelection: () => {
     const { clientState, selectedCardIds } = get();
-    if (!clientState || selectedCardIds.size === 0) return false;
-    if (!get().isMyTurn()) return false;
-
-    const cards = clientState.myHand.filter(c => selectedCardIds.has(c.id));
-    const result = isValidPlay(cards, clientState.currentCombination);
-    return result.valid;
+    return !!clientState && get().isMyTurn() && canPlayCards(clientState, selectedCardIds);
   },
 
   canPass: () => {
@@ -170,7 +171,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   isMyTurn: () => {
     const { clientState } = get();
-    if (!clientState) return false;
+    if (clientState?.phase !== 'playing') return false;
     const currentPlayer = clientState.players[clientState.currentPlayerIndex];
     return currentPlayer?.id === 'human';
   },
@@ -178,18 +179,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
 /** Process AI turns sequentially with delays */
 function processAITurns(
+  game: TienLenGame,
   get: () => GameStore,
   set: (partial: Partial<GameStore>) => void,
 ) {
-  const { game } = get();
-  if (!game || game.getPhase() !== 'playing') return;
+  if (get().game !== game || game.getPhase() !== 'playing') return;
 
   const currentId = game.getCurrentPlayerId();
-  if (currentId === 'human') {
-    // Human's turn - stop processing
-    set({ clientState: game.getStateForPlayer('human') });
-    return;
-  }
+  if (currentId === 'human') return;
 
   // AI's turn
   const ai = new SimpleAI();
@@ -223,11 +220,11 @@ function processAITurns(
   }
 
   // Update client state
-  set({ clientState: game.getStateForPlayer('human') });
+  set({ clientState: orderHand(game.getStateForPlayer('human'), get().descending) });
 
   // Continue processing if not human's turn and game not over
   if (game.getPhase() === 'playing' && game.getCurrentPlayerId() !== 'human') {
     const delay = 500 + Math.random() * 700;
-    setTimeout(() => processAITurns(get, set), delay);
+    aiTimer = setTimeout(() => processAITurns(game, get, set), delay);
   }
 }

@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { TienLenGame } from '../game';
 import { SimpleAI } from '../ai';
-import type { Card } from '@tienlen/shared';
+import * as deck from '../deck';
 
 const noInstantWins = {
   dragon: false,
@@ -11,6 +11,19 @@ const noInstantWins = {
   threeConsecutiveTriples: false,
   twoPlusBombs: false,
 };
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function expectTurn(game: TienLenGame, id: string) {
+  const state = game.getStateForPlayer(id);
+  expect(state.players[state.currentPlayerIndex]).toMatchObject({
+    id, isActive: true, hasPassed: false, finishPosition: null,
+  });
+  expect(game.getCurrentPlayerId()).toBe(id);
+  expect(game.isPlayerTurn(id)).toBe(true);
+}
 
 describe('TienLenGame', () => {
   function createGame(playerCount = 4) {
@@ -38,6 +51,72 @@ describe('TienLenGame', () => {
       const state = game.getStateForPlayer(`player${i}`);
       expect(state.myHand).toHaveLength(13);
     }
+  });
+
+  it.each([[2, 13], [3, 13], [5, 10], [6, 8], [7, 7], [8, 6]])(
+    'deals an equal hand to each of %i players (%i cards)',
+    (count, size) => {
+      const game = createGame(count);
+      game.start();
+      const hands = game.getActivePlayers().map(id => game.getStateForPlayer(id).myHand);
+      expect(hands.map(hand => hand.length)).toEqual(Array(count).fill(size));
+      expect(new Set(hands.flat().map(card => card.id)).size).toBe(count * size);
+    },
+  );
+
+  it('plays a two-player game through to a finish with default instant wins enabled', () => {
+    // Reproduce a deal where neither player has an instant win.
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const game = new TienLenGame(['a', 'b'], new Map());
+    game.start();
+    expect(game.getPhase()).toBe('playing');
+    const leader = game.getCurrentPlayerId();
+    const other = leader === 'a' ? 'b' : 'a';
+    const hand = game.getStateForPlayer(leader).myHand;
+    expect(hand).toHaveLength(13);
+    for (const [index, card] of hand.entries()) {
+      expectTurn(game, leader);
+      game.playCards(leader, [card.id]);
+      if (index < hand.length - 1) {
+        expectTurn(game, other);
+        game.pass(other);
+      }
+    }
+    expect(game.getPhase()).toBe('gameEnd');
+    expect(game.getFinishOrder()).toEqual([leader, other]);
+  });
+
+  it('allows a free lead when the 3 of spades was not dealt', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0); // Move 3s to the end of the deck.
+    const game = createGame(3);
+    game.start();
+    for (const id of game.getActivePlayers()) {
+      expect(game.getStateForPlayer(id).myHand.map(card => card.id)).not.toContain('3s');
+    }
+    const id = game.getCurrentPlayerId();
+    const state = game.getStateForPlayer(id);
+    expect(state.isFirstTurnOfGame).toBe(false);
+    game.playCards(id, [state.myHand[0].id]);
+    expect(game.isLeading()).toBe(false);
+  });
+
+  it('keeps the seat of the 3 of spades holder after an earlier seat wins instantly', () => {
+    const cards = deck.createDeck();
+    // Give seat a all four twos and move 3s to seat c.
+    for (const [i, j] of [[0, 38], [1, 25], [2, 51]]) {
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+    vi.spyOn(deck, 'shuffle').mockReturnValueOnce(cards);
+    const game = new TienLenGame(['a', 'b', 'c', 'd'], new Map(), {
+      instantWins: { ...noInstantWins, fourTwos: true },
+    });
+    expect(game.start()).toContainEqual(expect.objectContaining({ type: 'instant_win', playerId: 'a' }));
+    expect(game.getFinishOrder()).toEqual(['a']);
+    expectTurn(game, 'c');
+    game.playCards('c', ['3s']);
+    expectTurn(game, 'd');
+    game.pass('d');
+    expectTurn(game, 'b');
   });
 
   it('player states are properly redacted', () => {
@@ -204,9 +283,109 @@ describe('TienLenGame', () => {
   });
 });
 
+describe('Seat order', () => {
+  function rematch() {
+    const game = new TienLenGame(['a', 'b', 'c', 'd'], new Map(), {
+      instantWins: noInstantWins,
+    }, false);
+    // One suit per seat. The previous winner is seated first.
+    vi.spyOn(deck, 'shuffle').mockReturnValueOnce(deck.createDeck());
+    game.start();
+    return game;
+  }
+
+  function finishFirstSeat() {
+    const game = rematch();
+    expectTurn(game, 'a');
+    const hand = game.getStateForPlayer('a').myHand;
+    for (const card of hand.slice(1)) {
+      game.playCards('a', [card.id]);
+      for (const id of ['b', 'c', 'd']) game.pass(id);
+    }
+    const events = game.playCards('a', ['3s']);
+    expect(events).toContainEqual({ type: 'turn_changed', playerId: 'b' });
+    expectTurn(game, 'b');
+    game.pass('b');
+    expectTurn(game, 'c');
+    game.pass('c');
+    expectTurn(game, 'd');
+    expect(game.isLeading()).toBe(false);
+    return game;
+  }
+
+  it('lets the last responder beat a finisher and lead the next round', () => {
+    const game = finishFirstSeat();
+    expect(() => game.pass('b')).toThrow('Not your turn');
+    expect(() => game.pass('a')).toThrow('Not your turn');
+    const events = game.playCards('d', ['3h']);
+    expect(events).toContainEqual({ type: 'round_won', playerId: 'd' });
+    expect(game.isLeading()).toBe(true);
+    expectTurn(game, 'd');
+    game.playCards('d', ['4h']);
+    expectTurn(game, 'b');
+  });
+
+  it('passes the lead to the next active seat when nobody beats the finisher', () => {
+    const game = finishFirstSeat();
+    expect(game.pass('d')).toContainEqual({ type: 'round_won', playerId: 'a' });
+    expect(game.isLeading()).toBe(true);
+    expectTurn(game, 'b');
+    game.forfeit('a');
+    game.forfeit('b');
+    expectTurn(game, 'c');
+    game.forfeit('d');
+    expect(game.getPhase()).toBe('gameEnd');
+    expect(game.getFinishOrder()).toEqual(['a', 'c', 'd', 'b']);
+  });
+
+  it('skips a forfeiting opener and releases the 3 of spades requirement', () => {
+    const game = new TienLenGame(['a', 'b', 'c', 'd'], new Map(), { instantWins: noInstantWins });
+    game.start();
+    const opener = game.getCurrentPlayerId();
+    const { players, currentPlayerIndex } = game.getStateForPlayer(opener);
+    game.forfeit(opener);
+    const next = players[(currentPlayerIndex + 1) % players.length].id;
+    expectTurn(game, next);
+    expect(game.getStateForPlayer(next).isFirstTurnOfGame).toBe(false);
+    game.playCards(next, [game.getStateForPlayer(next).myHand[0].id]);
+    expect(game.getActivePlayers()).not.toContain(opener);
+  });
+
+  it('keeps the current responder when earlier seats forfeit and clears passed seats', () => {
+    const game = rematch();
+    game.playCards('a', ['3s']);
+    game.pass('b');
+    game.forfeit('b');
+    game.forfeit('b');
+    expect(() => game.pass('b')).toThrow('Not your turn');
+    expect(game.getStateForPlayer('c').passedPlayerIds).toEqual([]);
+    expectTurn(game, 'c');
+    game.forfeit('a');
+    expectTurn(game, 'c');
+    expect(game.isLeading()).toBe(false);
+    game.playCards('c', ['3d']);
+    expectTurn(game, 'd');
+    game.forfeit('d');
+    expect(game.getPhase()).toBe('gameEnd');
+    expect(game.getFinishOrder()).toEqual(['c', 'd', 'a', 'b']);
+  });
+
+  it('resets the round when the last responder forfeits', () => {
+    const game = rematch();
+    game.playCards('a', ['3s']);
+    game.pass('b');
+    game.pass('c');
+    game.forfeit('d');
+    expect(game.isLeading()).toBe(true);
+    expectTurn(game, 'a');
+    game.playCards('a', ['4s']);
+    expectTurn(game, 'b');
+  });
+});
+
 describe('Full game simulation with AI', () => {
-  it('completes a 4-player game', () => {
-    const playerIds = ['p0', 'p1', 'p2', 'p3'];
+  it.each([2, 4])('completes a %i-player game', (count) => {
+    const playerIds = Array.from({ length: count }, (_, i) => `p${i}`);
     const playerNames = new Map(playerIds.map(id => [id, id]));
     const game = new TienLenGame(playerIds, playerNames, {
       instantWins: noInstantWins,
@@ -220,13 +399,9 @@ describe('Full game simulation with AI', () => {
 
     while (game.getPhase() === 'playing' && turnCount < maxTurns) {
       const currentId = game.getCurrentPlayerId();
+      expectTurn(game, currentId);
       const state = game.getStateForPlayer(currentId);
-
-      if (state.myHand.length === 0) {
-        // This player is already out, skip
-        turnCount++;
-        continue;
-      }
+      expect(state.myHand.length).toBeGreaterThan(0);
 
       const isFirstPlay = state.isFirstTurnOfGame;
       const currentCombo = state.currentCombination;
@@ -257,7 +432,9 @@ describe('Full game simulation with AI', () => {
     }
 
     expect(game.getPhase()).toBe('gameEnd');
-    expect(game.getFinishOrder()).toHaveLength(4);
+    expect(game.getFinishOrder()).toHaveLength(count);
+    expect(game.getFinishOrder().sort()).toEqual(playerIds);
+    expect(turnCount).toBeGreaterThan(0);
     expect(turnCount).toBeLessThan(maxTurns);
   });
 });

@@ -1,0 +1,3365 @@
+{
+  "schema_version": 1,
+  "title": "Tiến Lên",
+  "summary": "From the first deal to a rematch. Five route candidates cover solo games, shared rooms, rules and standings.",
+  "sources": [
+    {
+      "type": "codebase",
+      "ref": "apps/web/src",
+      "note": "Working tree. Next.js App Router, React components and game stores."
+    }
+  ],
+  "scope": {
+    "mode": "codebase",
+    "included": [
+      "/ and its rules dialog",
+      "/lobby and /lobby/:code for multiplayer",
+      "/game/:code including /game/solo for solo play"
+    ],
+    "excluded": [
+      "Server internals and unexposed events"
+    ],
+    "limits": [
+      "Source inspection only. No room entry, clipboard access or live moves.",
+      "Multiplayer requires a guest session and a connected room. The root layout has no persistent navigation or tabs."
+    ],
+    "route_candidates": 5,
+    "routes_mapped": 5
+  },
+  "entry_place_ids": [
+    "home",
+    "entry"
+  ],
+  "places": [
+    {
+      "id": "home",
+      "name": "Tiến Lên",
+      "kind": "screen",
+      "group": "Home",
+      "route": "/",
+      "summary": "Choose a game or read the rules.",
+      "confidence": "source-confirmed",
+      "shell": false,
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/page.tsx:12-32"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/layout.tsx:51-54"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "title",
+          "label": "Vietnamese card game",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/page.tsx:15-18"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Game title and subtitle above the two modes."
+          }
+        },
+        {
+          "id": "solo",
+          "label": "Solo",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/page.tsx:21"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/game/[code]/page.tsx:13-21"
+            }
+          ],
+          "outcome": {
+            "type": "navigate",
+            "target": "solo",
+            "detail": "Deal a local game with three computer opponents or resume the active hand."
+          }
+        },
+        {
+          "id": "multi",
+          "label": "Multiplayer",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/page.tsx:25"
+            }
+          ],
+          "outcome": {
+            "type": "navigate",
+            "target": "lobby",
+            "detail": "Open room setup."
+          }
+        },
+        {
+          "id": "help",
+          "label": "How to play",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/page.tsx:32"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/panel.tsx:13-15"
+            }
+          ],
+          "outcome": {
+            "type": "open",
+            "target": "rules",
+            "detail": "Read the rules without leaving home."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Tiến Lên",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "title",
+            "label": "Vietnamese card game",
+            "region": "header",
+            "shape": "banner"
+          },
+          {
+            "affordance": "solo",
+            "label": "Solo",
+            "region": "main",
+            "shape": "button",
+            "primary": true
+          },
+          {
+            "affordance": "multi",
+            "label": "Multiplayer",
+            "region": "main",
+            "shape": "button"
+          },
+          {
+            "affordance": "help",
+            "label": "How to play",
+            "region": "footer",
+            "shape": "link"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rules",
+      "name": "How to play",
+      "kind": "dialog",
+      "group": "Home",
+      "route": "/",
+      "summary": "Learn how to lead, beat a play, pass and win.",
+      "confidence": "source-confirmed",
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/page.tsx:32-39"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/panel.tsx:13-22"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "goal",
+          "label": "Empty your hand first",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/page.tsx:34"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Play solo or invite two to eight players in total."
+          }
+        },
+        {
+          "id": "lead",
+          "label": "Opening move",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/page.tsx:35"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Include the three of spades if dealt. Otherwise use the turn indicator."
+          }
+        },
+        {
+          "id": "match",
+          "label": "Beat the table",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/page.tsx:36-37"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Match the type and length with a higher play. Rank precedes suit."
+          }
+        },
+        {
+          "id": "pass",
+          "label": "Pass",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/page.tsx:38"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Sit out until the table clears."
+          }
+        },
+        {
+          "id": "bombs",
+          "label": "Bombs",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/page.tsx:39"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Check which combinations can beat a two or a pair of twos."
+          }
+        },
+        {
+          "id": "close-home",
+          "label": "Close",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/panel.tsx:15-20"
+            }
+          ],
+          "outcome": {
+            "type": "navigate",
+            "target": "home",
+            "detail": "Return to Tiến Lên."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "How to play",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "goal",
+            "label": "Empty your hand first",
+            "region": "header",
+            "shape": "text"
+          },
+          {
+            "affordance": "lead",
+            "label": "Opening move",
+            "region": "main",
+            "shape": "text"
+          },
+          {
+            "affordance": "match",
+            "label": "Beat the table",
+            "region": "main",
+            "shape": "text"
+          },
+          {
+            "affordance": "pass",
+            "label": "Pass",
+            "region": "main",
+            "shape": "text"
+          },
+          {
+            "affordance": "bombs",
+            "label": "Bombs",
+            "region": "main",
+            "shape": "text"
+          },
+          {
+            "affordance": "close-home",
+            "label": "Close",
+            "region": "footer",
+            "shape": "link"
+          }
+        ]
+      }
+    },
+    {
+      "id": "lobby",
+      "name": "Multiplayer",
+      "kind": "screen",
+      "group": "Multiplayer",
+      "route": "/lobby",
+      "summary": "Start a room or enter a code to join friends. A guest session is created or reused.",
+      "confidence": "source-confirmed",
+      "shell": false,
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/lobby/page.tsx:15-34"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/lib/auth.ts:6-28"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "name",
+          "label": "Your name",
+          "kind": "field",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/page.tsx:38-41"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/lib/auth.ts:24"
+            }
+          ],
+          "outcome": {
+            "type": "change-state",
+            "detail": "Use up to 20 characters. A blank name permits a guest name."
+          }
+        },
+        {
+          "id": "create",
+          "label": "Create Room",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/page.tsx:16-23"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:265-278"
+            }
+          ],
+          "condition": "While idle, after successful connection and acknowledgement",
+          "outcome": {
+            "type": "submit",
+            "target": "host",
+            "detail": "Connect, create a room and open its code."
+          }
+        },
+        {
+          "id": "code",
+          "label": "Room code",
+          "kind": "field",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/page.tsx:49-54"
+            }
+          ],
+          "outcome": {
+            "type": "change-state",
+            "detail": "Keep six uppercase letters or digits."
+          }
+        },
+        {
+          "id": "join",
+          "label": "Join Room",
+          "kind": "form",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/page.tsx:16-25"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/page.tsx:48-55"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:265-278"
+            }
+          ],
+          "condition": "Six characters, idle and accepted by the server",
+          "outcome": {
+            "type": "submit",
+            "target": "guest",
+            "detail": "Connect and join the matching room."
+          }
+        },
+        {
+          "id": "busy",
+          "label": "Connecting or error",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/page.tsx:37-43"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/page.tsx:59"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:245-255"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Disable the form during entry. Show failures and allow retry."
+          }
+        },
+        {
+          "id": "back",
+          "label": "Back to Home",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/page.tsx:60"
+            }
+          ],
+          "condition": "No pending request",
+          "outcome": {
+            "type": "navigate",
+            "target": "home",
+            "detail": "Return to Tiến Lên."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Multiplayer",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "name",
+            "label": "Your name",
+            "region": "header",
+            "shape": "field"
+          },
+          {
+            "affordance": "create",
+            "label": "Create Room",
+            "region": "main",
+            "shape": "button",
+            "primary": true
+          },
+          {
+            "affordance": "code",
+            "label": "Room code",
+            "region": "main",
+            "shape": "field"
+          },
+          {
+            "affordance": "join",
+            "label": "Join Room",
+            "region": "main",
+            "shape": "button"
+          },
+          {
+            "affordance": "busy",
+            "label": "Connecting or error",
+            "region": "strip",
+            "shape": "status"
+          },
+          {
+            "affordance": "back",
+            "label": "Back to Home",
+            "region": "footer",
+            "shape": "link"
+          }
+        ],
+        "notes": [
+          {
+            "text": "Join requires six characters.",
+            "on": "join"
+          }
+        ]
+      }
+    },
+    {
+      "id": "entry",
+      "name": "Connecting to room",
+      "kind": "state",
+      "group": "Multiplayer",
+      "route": "/lobby/:code",
+      "summary": "Resolve a direct room link, reconnect or recover from a failed join.",
+      "confidence": "source-confirmed",
+      "shell": false,
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/lobby/[code]/page.tsx:15-18"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/lobby/[code]/page.tsx:75-86"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/stores/multiplayer-store.ts:291-305"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "share",
+          "label": "Room code",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:49-58"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Share the uppercase code with friends."
+          }
+        },
+        {
+          "id": "copy",
+          "label": "Copy",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:25-31"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:55-57"
+            }
+          ],
+          "outcome": {
+            "type": "change-state",
+            "detail": "Copy the code or display manual selection guidance."
+          }
+        },
+        {
+          "id": "status",
+          "label": "Connecting or unavailable",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:75-85"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:166-173"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Ready is disabled until the room connects. Errors may require leaving."
+          }
+        },
+        {
+          "id": "host",
+          "label": "Host restored",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:17-18"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:153-164"
+            }
+          ],
+          "condition": "The room identifies this player as host.",
+          "outcome": {
+            "type": "navigate",
+            "target": "host",
+            "detail": "The room identifies this player as host."
+          }
+        },
+        {
+          "id": "guest",
+          "label": "Guest admitted",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:291-297"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:17-18"
+            }
+          ],
+          "condition": "The room joins this player as a guest.",
+          "outcome": {
+            "type": "navigate",
+            "target": "guest",
+            "detail": "The room joins this player as a guest."
+          }
+        },
+        {
+          "id": "resume",
+          "label": "Game restored",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:34-38"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:185-200"
+            }
+          ],
+          "condition": "A matching private game snapshot arrives.",
+          "outcome": {
+            "type": "navigate",
+            "target": "table",
+            "detail": "A matching private game snapshot arrives."
+          }
+        },
+        {
+          "id": "leave",
+          "label": "Leave Room",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:20-23"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:86"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:311-315"
+            }
+          ],
+          "outcome": {
+            "type": "navigate",
+            "target": "lobby",
+            "detail": "Disconnect and return to room setup."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Connecting to room",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "share",
+            "label": "Room code",
+            "region": "header",
+            "shape": "text"
+          },
+          {
+            "affordance": "copy",
+            "label": "Copy",
+            "region": "header",
+            "shape": "button"
+          },
+          {
+            "affordance": "status",
+            "label": "Connecting or unavailable",
+            "region": "main",
+            "shape": "status"
+          },
+          {
+            "affordance": "leave",
+            "label": "Leave Room",
+            "region": "footer",
+            "shape": "link"
+          }
+        ]
+      }
+    },
+    {
+      "id": "host",
+      "name": "Host waiting room",
+      "kind": "state",
+      "group": "Multiplayer",
+      "route": "/lobby/:code",
+      "summary": "Share the code and start when everyone is ready.",
+      "confidence": "source-confirmed",
+      "shell": false,
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/lobby/[code]/page.tsx:42-86"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/stores/multiplayer-store.ts:316-321"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "share",
+          "label": "Room code",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:49-58"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Share the uppercase code with friends."
+          }
+        },
+        {
+          "id": "copy",
+          "label": "Copy",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:25-31"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:55-57"
+            }
+          ],
+          "outcome": {
+            "type": "change-state",
+            "detail": "Copy the code or display manual selection guidance."
+          }
+        },
+        {
+          "id": "players",
+          "label": "Players and readiness",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:59-76"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Check capacity, host, ready, waiting and offline indicators."
+          }
+        },
+        {
+          "id": "network",
+          "label": "Connection status",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:75-82"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Show connection errors and disable play until connected."
+          }
+        },
+        {
+          "id": "start",
+          "label": "Start Game",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:42-43"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:78"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:319-321"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:196"
+            }
+          ],
+          "condition": "At least two connected players, all guests ready",
+          "outcome": {
+            "type": "submit",
+            "target": "table",
+            "detail": "Request the deal and wait for game state."
+          }
+        },
+        {
+          "id": "leave",
+          "label": "Leave Room",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:20-23"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:86"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:311-315"
+            }
+          ],
+          "outcome": {
+            "type": "navigate",
+            "target": "lobby",
+            "detail": "Disconnect and return to room setup."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Host waiting room",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "share",
+            "label": "Room code",
+            "region": "header",
+            "shape": "text"
+          },
+          {
+            "affordance": "copy",
+            "label": "Copy",
+            "region": "header",
+            "shape": "button"
+          },
+          {
+            "affordance": "players",
+            "label": "Players and readiness",
+            "region": "main",
+            "shape": "list"
+          },
+          {
+            "affordance": "start",
+            "label": "Start Game",
+            "region": "footer",
+            "shape": "button",
+            "primary": true
+          },
+          {
+            "affordance": "leave",
+            "label": "Leave Room",
+            "region": "footer",
+            "shape": "link"
+          }
+        ],
+        "notes": [
+          {
+            "text": "Every guest must be connected and ready.",
+            "on": "start"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guest",
+      "name": "Guest waiting room",
+      "kind": "state",
+      "group": "Multiplayer",
+      "route": "/lobby/:code",
+      "summary": "Confirm readiness and wait for the host.",
+      "confidence": "source-confirmed",
+      "shell": false,
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/lobby/[code]/page.tsx:42-86"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/stores/multiplayer-store.ts:316-321"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "share",
+          "label": "Room code",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:49-58"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Share the uppercase code with friends."
+          }
+        },
+        {
+          "id": "copy",
+          "label": "Copy",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:25-31"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:55-57"
+            }
+          ],
+          "outcome": {
+            "type": "change-state",
+            "detail": "Copy the code or display manual selection guidance."
+          }
+        },
+        {
+          "id": "players",
+          "label": "Players and readiness",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:59-76"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Check capacity, host, ready, waiting and offline indicators."
+          }
+        },
+        {
+          "id": "network",
+          "label": "Connection status",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:75-82"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Show connection errors and disable play until connected."
+          }
+        },
+        {
+          "id": "toggle",
+          "label": "Ready Up",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:44"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:82-83"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:316-318"
+            }
+          ],
+          "condition": "Connected guest",
+          "outcome": {
+            "type": "change-state",
+            "target": "ready",
+            "detail": "Toggle readiness."
+          }
+        },
+        {
+          "id": "leave",
+          "label": "Leave Room",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:20-23"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:86"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:311-315"
+            }
+          ],
+          "outcome": {
+            "type": "navigate",
+            "target": "lobby",
+            "detail": "Disconnect and return to room setup."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Guest waiting room",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "share",
+            "label": "Room code",
+            "region": "header",
+            "shape": "text"
+          },
+          {
+            "affordance": "copy",
+            "label": "Copy",
+            "region": "header",
+            "shape": "button"
+          },
+          {
+            "affordance": "players",
+            "label": "Players and readiness",
+            "region": "main",
+            "shape": "list"
+          },
+          {
+            "affordance": "toggle",
+            "label": "Ready Up",
+            "region": "footer",
+            "shape": "button",
+            "primary": true
+          },
+          {
+            "affordance": "leave",
+            "label": "Leave Room",
+            "region": "footer",
+            "shape": "link"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ready",
+      "name": "Guest ready",
+      "kind": "state",
+      "group": "Multiplayer",
+      "route": "/lobby/:code",
+      "summary": "Wait for the host or withdraw readiness.",
+      "confidence": "source-confirmed",
+      "shell": false,
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/lobby/[code]/page.tsx:42-86"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/stores/multiplayer-store.ts:316-321"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "share",
+          "label": "Room code",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:49-58"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Share the uppercase code with friends."
+          }
+        },
+        {
+          "id": "copy",
+          "label": "Copy",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:25-31"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:55-57"
+            }
+          ],
+          "outcome": {
+            "type": "change-state",
+            "detail": "Copy the code or display manual selection guidance."
+          }
+        },
+        {
+          "id": "players",
+          "label": "Players and readiness",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:59-76"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Check capacity, host, ready, waiting and offline indicators."
+          }
+        },
+        {
+          "id": "network",
+          "label": "Connection status",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:75-82"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Show connection errors and disable play until connected."
+          }
+        },
+        {
+          "id": "toggle",
+          "label": "Not Ready",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:44"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:82-83"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:316-318"
+            }
+          ],
+          "condition": "Connected guest",
+          "outcome": {
+            "type": "change-state",
+            "target": "guest",
+            "detail": "Toggle readiness."
+          }
+        },
+        {
+          "id": "started",
+          "label": "Host starts",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:196"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:34-38"
+            }
+          ],
+          "condition": "The host starts after everyone is ready.",
+          "outcome": {
+            "type": "navigate",
+            "target": "table",
+            "detail": "The host starts after everyone is ready."
+          }
+        },
+        {
+          "id": "leave",
+          "label": "Leave Room",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:20-23"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:86"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:311-315"
+            }
+          ],
+          "outcome": {
+            "type": "navigate",
+            "target": "lobby",
+            "detail": "Disconnect and return to room setup."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Guest ready",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "share",
+            "label": "Room code",
+            "region": "header",
+            "shape": "text"
+          },
+          {
+            "affordance": "copy",
+            "label": "Copy",
+            "region": "header",
+            "shape": "button"
+          },
+          {
+            "affordance": "players",
+            "label": "Players and readiness",
+            "region": "main",
+            "shape": "list"
+          },
+          {
+            "affordance": "toggle",
+            "label": "Not Ready",
+            "region": "footer",
+            "shape": "button",
+            "primary": true
+          },
+          {
+            "affordance": "started",
+            "label": "Host starts",
+            "region": "strip",
+            "shape": "status"
+          },
+          {
+            "affordance": "leave",
+            "label": "Leave Room",
+            "region": "footer",
+            "shape": "link"
+          }
+        ]
+      }
+    },
+    {
+      "id": "solo",
+      "name": "Solo table",
+      "kind": "screen",
+      "group": "Table",
+      "route": "/game/:code",
+      "summary": "Play against three computer opponents. This route always runs solo play.",
+      "confidence": "source-confirmed",
+      "shell": false,
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/game/[code]/page.tsx:8-21"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/game-screen.tsx:79-118"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "back",
+          "label": "Back to home",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:87"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/game/[code]/page.tsx:21"
+            }
+          ],
+          "outcome": {
+            "type": "navigate",
+            "target": "home",
+            "detail": "Return to Tiến Lên."
+          }
+        },
+        {
+          "id": "turn",
+          "label": "Current turn",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:89-90"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "See who has the next move."
+          }
+        },
+        {
+          "id": "history",
+          "label": "Play history",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:91-96"
+            }
+          ],
+          "outcome": {
+            "type": "open",
+            "target": "history",
+            "detail": "Review played combinations and passes."
+          }
+        },
+        {
+          "id": "pile",
+          "label": "Players and table",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:100-101"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/poker-table.tsx:37-48"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Check opponents, their card counts and the combination to beat."
+          }
+        },
+        {
+          "id": "deal",
+          "label": "Dealing cards",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/game/[code]/page.tsx:13-17"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Local state initializes before play."
+          }
+        },
+        {
+          "id": "cards",
+          "label": "Select cards",
+          "kind": "control",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:110-111"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/card/card-grid.tsx:8-13"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/game-store.ts:76-81"
+            }
+          ],
+          "condition": "Your turn",
+          "outcome": {
+            "type": "change-state",
+            "detail": "Toggle cards to form a combination."
+          }
+        },
+        {
+          "id": "prompt",
+          "label": "Move guidance",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-controls.tsx:24-30"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Check opening restrictions, selection validity and the combination name."
+          }
+        },
+        {
+          "id": "switch",
+          "label": "Grid or Fan",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:37-40"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:113"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-controls.tsx:37-38"
+            }
+          ],
+          "outcome": {
+            "type": "change-state",
+            "detail": "Change the hand layout. Small and coarse-pointer screens start in grid view."
+          }
+        },
+        {
+          "id": "sort",
+          "label": "Sort",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-controls.tsx:39"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/game-store.ts:146-152"
+            }
+          ],
+          "outcome": {
+            "type": "change-state",
+            "detail": "Reverse hand order."
+          }
+        },
+        {
+          "id": "pass",
+          "label": "Pass",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-controls.tsx:40"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/game-store.ts:126-136"
+            }
+          ],
+          "condition": "Your turn and another play is on the table",
+          "outcome": {
+            "type": "change-state",
+            "detail": "Sit out the current trick."
+          }
+        },
+        {
+          "id": "play",
+          "label": "Play selection",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-controls.tsx:41-43"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/game-store.ts:106-115"
+            }
+          ],
+          "condition": "Your turn and a legal selection",
+          "outcome": {
+            "type": "change-state",
+            "detail": "Play the selected cards and advance the turn."
+          }
+        },
+        {
+          "id": "out",
+          "label": "Finished early",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:103-107"
+            }
+          ],
+          "condition": "Your place is known while play continues.",
+          "outcome": {
+            "type": "navigate",
+            "target": "finished",
+            "detail": "Your place is known while play continues."
+          }
+        },
+        {
+          "id": "end",
+          "label": "Final standings",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/game/[code]/page.tsx:19-21"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:47-57"
+            }
+          ],
+          "condition": "The solo game ends.",
+          "outcome": {
+            "type": "navigate",
+            "target": "solo-results",
+            "detail": "The solo game ends."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Solo table",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "back",
+            "label": "Back to home",
+            "region": "header",
+            "shape": "link"
+          },
+          {
+            "affordance": "turn",
+            "label": "Current turn",
+            "region": "header",
+            "shape": "status"
+          },
+          {
+            "affordance": "history",
+            "label": "Play history",
+            "region": "header",
+            "shape": "link"
+          },
+          {
+            "affordance": "pile",
+            "label": "Players and table",
+            "region": "main",
+            "shape": "card"
+          },
+          {
+            "affordance": "cards",
+            "label": "Select cards",
+            "region": "main",
+            "shape": "grid"
+          },
+          {
+            "affordance": "switch",
+            "label": "Grid or Fan",
+            "region": "footer",
+            "shape": "button"
+          },
+          {
+            "affordance": "sort",
+            "label": "Sort",
+            "region": "footer",
+            "shape": "button"
+          },
+          {
+            "affordance": "pass",
+            "label": "Pass",
+            "region": "footer",
+            "shape": "button"
+          },
+          {
+            "affordance": "play",
+            "label": "Play selection",
+            "region": "footer",
+            "shape": "button",
+            "primary": true
+          }
+        ],
+        "notes": [
+          {
+            "text": "Selection is only available on your turn.",
+            "on": "cards"
+          }
+        ]
+      }
+    },
+    {
+      "id": "finished",
+      "name": "Solo finish",
+      "kind": "state",
+      "group": "Table",
+      "route": "/game/:code",
+      "summary": "Watch the remaining players after finishing. The hand controls disappear.",
+      "confidence": "source-confirmed",
+      "shell": false,
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/game-screen.tsx:100-107"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "back",
+          "label": "Back to home",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:87"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/game/[code]/page.tsx:21"
+            }
+          ],
+          "outcome": {
+            "type": "navigate",
+            "target": "home",
+            "detail": "Return to Tiến Lên."
+          }
+        },
+        {
+          "id": "turn",
+          "label": "Current turn",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:89-90"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "See who has the next move."
+          }
+        },
+        {
+          "id": "history",
+          "label": "Play history",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:91-96"
+            }
+          ],
+          "outcome": {
+            "type": "open",
+            "target": "history",
+            "detail": "Review played combinations and passes."
+          }
+        },
+        {
+          "id": "pile",
+          "label": "Players and table",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:100-101"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/poker-table.tsx:37-48"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Check opponents, their card counts and the combination to beat."
+          }
+        },
+        {
+          "id": "place",
+          "label": "Your finishing place",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:103-107"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Wait for the final standings."
+          }
+        },
+        {
+          "id": "end",
+          "label": "Final standings",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/game/[code]/page.tsx:19-21"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:47-57"
+            }
+          ],
+          "condition": "The solo game ends.",
+          "outcome": {
+            "type": "navigate",
+            "target": "solo-results",
+            "detail": "The solo game ends."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Solo finish",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "back",
+            "label": "Back to home",
+            "region": "header",
+            "shape": "link"
+          },
+          {
+            "affordance": "turn",
+            "label": "Current turn",
+            "region": "header",
+            "shape": "status"
+          },
+          {
+            "affordance": "history",
+            "label": "Play history",
+            "region": "header",
+            "shape": "link"
+          },
+          {
+            "affordance": "pile",
+            "label": "Players and table",
+            "region": "main",
+            "shape": "card"
+          },
+          {
+            "affordance": "place",
+            "label": "Your finishing place",
+            "region": "footer",
+            "shape": "status"
+          }
+        ]
+      }
+    },
+    {
+      "id": "table",
+      "name": "Room table",
+      "kind": "screen",
+      "group": "Table",
+      "route": "/lobby/:code",
+      "summary": "Play a hand with other people in the same room.",
+      "confidence": "source-confirmed",
+      "shell": false,
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/lobby/[code]/page.tsx:34-38"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/game-screen.tsx:79-118"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "exit",
+          "label": "Exit",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:81-84"
+            }
+          ],
+          "outcome": {
+            "type": "open",
+            "target": "leave",
+            "detail": "Review the forfeit warning."
+          }
+        },
+        {
+          "id": "turn",
+          "label": "Current turn",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:89-90"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "See who has the next move."
+          }
+        },
+        {
+          "id": "history",
+          "label": "Play history",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:91-96"
+            }
+          ],
+          "outcome": {
+            "type": "open",
+            "target": "history",
+            "detail": "Review played combinations and passes."
+          }
+        },
+        {
+          "id": "pile",
+          "label": "Players and table",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:100-101"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/poker-table.tsx:37-48"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Check opponents, their card counts and the combination to beat."
+          }
+        },
+        {
+          "id": "connection",
+          "label": "Reconnecting",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:44-45"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:347-355"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Moves pause during reconnection. Errors appear above the table."
+          }
+        },
+        {
+          "id": "lost",
+          "label": "Room unavailable",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:166-173"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:75-76"
+            }
+          ],
+          "condition": "Room closes or the player loses access.",
+          "outcome": {
+            "type": "navigate",
+            "target": "entry",
+            "detail": "Room closes or the player loses access."
+          }
+        },
+        {
+          "id": "cards",
+          "label": "Select cards",
+          "kind": "control",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:110-111"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/card/card-grid.tsx:8-13"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:325-330"
+            }
+          ],
+          "condition": "Your turn",
+          "outcome": {
+            "type": "change-state",
+            "detail": "Toggle cards to form a combination."
+          }
+        },
+        {
+          "id": "prompt",
+          "label": "Move guidance",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-controls.tsx:24-30"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Check opening restrictions, selection validity and the combination name."
+          }
+        },
+        {
+          "id": "switch",
+          "label": "Grid or Fan",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:37-40"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:113"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-controls.tsx:37-38"
+            }
+          ],
+          "outcome": {
+            "type": "change-state",
+            "detail": "Change the hand layout. Small and coarse-pointer screens start in grid view."
+          }
+        },
+        {
+          "id": "sort",
+          "label": "Sort",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-controls.tsx:39"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:333-337"
+            }
+          ],
+          "outcome": {
+            "type": "change-state",
+            "detail": "Reverse hand order."
+          }
+        },
+        {
+          "id": "pass",
+          "label": "Pass",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-controls.tsx:40"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:341-342"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:356"
+            }
+          ],
+          "condition": "Your turn and another play is on the table",
+          "outcome": {
+            "type": "change-state",
+            "detail": "Sit out the current trick."
+          }
+        },
+        {
+          "id": "play",
+          "label": "Play selection",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-controls.tsx:41-43"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:338-340"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:352-355"
+            }
+          ],
+          "condition": "Your turn and a legal selection",
+          "outcome": {
+            "type": "change-state",
+            "detail": "Play the selected cards and advance the turn."
+          }
+        },
+        {
+          "id": "out",
+          "label": "Finished early",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:103-107"
+            }
+          ],
+          "condition": "Your place is known while play continues.",
+          "outcome": {
+            "type": "navigate",
+            "target": "waiting",
+            "detail": "Your place is known while play continues."
+          }
+        },
+        {
+          "id": "end",
+          "label": "Final standings",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:34-38"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:47-57"
+            }
+          ],
+          "condition": "Game ends while you are host.",
+          "outcome": {
+            "type": "navigate",
+            "target": "host-results",
+            "detail": "Game ends while you are host."
+          }
+        },
+        {
+          "id": "guest-end",
+          "label": "Guest standings",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:34-38"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:47-57"
+            }
+          ],
+          "condition": "Game ends while you are a guest.",
+          "outcome": {
+            "type": "navigate",
+            "target": "guest-results",
+            "detail": "Game ends while you are a guest."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Room table",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "exit",
+            "label": "Exit",
+            "region": "header",
+            "shape": "button"
+          },
+          {
+            "affordance": "turn",
+            "label": "Current turn",
+            "region": "header",
+            "shape": "status"
+          },
+          {
+            "affordance": "history",
+            "label": "Play history",
+            "region": "header",
+            "shape": "link"
+          },
+          {
+            "affordance": "pile",
+            "label": "Players and table",
+            "region": "main",
+            "shape": "card"
+          },
+          {
+            "affordance": "cards",
+            "label": "Select cards",
+            "region": "main",
+            "shape": "grid"
+          },
+          {
+            "affordance": "switch",
+            "label": "Grid or Fan",
+            "region": "footer",
+            "shape": "button"
+          },
+          {
+            "affordance": "sort",
+            "label": "Sort",
+            "region": "footer",
+            "shape": "button"
+          },
+          {
+            "affordance": "pass",
+            "label": "Pass",
+            "region": "footer",
+            "shape": "button"
+          },
+          {
+            "affordance": "play",
+            "label": "Play selection",
+            "region": "footer",
+            "shape": "button",
+            "primary": true
+          }
+        ],
+        "notes": [
+          {
+            "text": "Selection is only available on your turn.",
+            "on": "cards"
+          }
+        ]
+      }
+    },
+    {
+      "id": "waiting",
+      "name": "Room finish",
+      "kind": "state",
+      "group": "Table",
+      "route": "/lobby/:code",
+      "summary": "Watch the remaining players after finishing. The hand controls disappear.",
+      "confidence": "source-confirmed",
+      "shell": false,
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/game-screen.tsx:100-107"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "exit",
+          "label": "Exit",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:81-84"
+            }
+          ],
+          "outcome": {
+            "type": "open",
+            "target": "leave",
+            "detail": "Review the forfeit warning."
+          }
+        },
+        {
+          "id": "turn",
+          "label": "Current turn",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:89-90"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "See who has the next move."
+          }
+        },
+        {
+          "id": "history",
+          "label": "Play history",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:91-96"
+            }
+          ],
+          "outcome": {
+            "type": "open",
+            "target": "history",
+            "detail": "Review played combinations and passes."
+          }
+        },
+        {
+          "id": "pile",
+          "label": "Players and table",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:100-101"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/poker-table.tsx:37-48"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Check opponents, their card counts and the combination to beat."
+          }
+        },
+        {
+          "id": "place",
+          "label": "Your finishing place",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:103-107"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Wait for the final standings."
+          }
+        },
+        {
+          "id": "end",
+          "label": "Final standings",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:34-38"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:47-57"
+            }
+          ],
+          "condition": "Game ends while you are host.",
+          "outcome": {
+            "type": "navigate",
+            "target": "host-results",
+            "detail": "Game ends while you are host."
+          }
+        },
+        {
+          "id": "guest-end",
+          "label": "Guest standings",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:34-38"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:47-57"
+            }
+          ],
+          "condition": "Game ends while you are a guest.",
+          "outcome": {
+            "type": "navigate",
+            "target": "guest-results",
+            "detail": "Game ends while you are a guest."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Room finish",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "exit",
+            "label": "Exit",
+            "region": "header",
+            "shape": "button"
+          },
+          {
+            "affordance": "turn",
+            "label": "Current turn",
+            "region": "header",
+            "shape": "status"
+          },
+          {
+            "affordance": "history",
+            "label": "Play history",
+            "region": "header",
+            "shape": "link"
+          },
+          {
+            "affordance": "pile",
+            "label": "Players and table",
+            "region": "main",
+            "shape": "card"
+          },
+          {
+            "affordance": "place",
+            "label": "Your finishing place",
+            "region": "footer",
+            "shape": "status"
+          }
+        ]
+      }
+    },
+    {
+      "id": "history",
+      "name": "Play history",
+      "kind": "dialog",
+      "group": "Table",
+      "route": "/game/:code or /lobby/:code",
+      "summary": "Inspect moves in reverse order.",
+      "confidence": "source-confirmed",
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/game-screen.tsx:91-96"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/game-log.tsx:4-13"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/panel.tsx:13-22"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "log",
+          "label": "Moves or empty state",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-log.tsx:4-13"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "See player, combination or pass, newest first."
+          }
+        },
+        {
+          "id": "close-solo",
+          "label": "Close",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/panel.tsx:15-20"
+            }
+          ],
+          "condition": "Opened from solo only",
+          "outcome": {
+            "type": "navigate",
+            "target": "solo",
+            "detail": "Return to Solo table."
+          }
+        },
+        {
+          "id": "close-table",
+          "label": "Close",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/panel.tsx:15-20"
+            }
+          ],
+          "condition": "Opened from table only",
+          "outcome": {
+            "type": "navigate",
+            "target": "table",
+            "detail": "Return to Room table."
+          }
+        },
+        {
+          "id": "close-finished",
+          "label": "Close",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/panel.tsx:15-20"
+            }
+          ],
+          "condition": "Opened from finished only",
+          "outcome": {
+            "type": "navigate",
+            "target": "finished",
+            "detail": "Return to Solo finish."
+          }
+        },
+        {
+          "id": "close-waiting",
+          "label": "Close",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/panel.tsx:15-20"
+            }
+          ],
+          "condition": "Opened from waiting only",
+          "outcome": {
+            "type": "navigate",
+            "target": "waiting",
+            "detail": "Return to Room finish."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Play history",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "log",
+            "label": "Moves or empty state",
+            "region": "main",
+            "shape": "list"
+          },
+          {
+            "affordance": "close-solo",
+            "label": "Close",
+            "region": "footer",
+            "shape": "link"
+          }
+        ],
+        "notes": [
+          {
+            "text": "One Close button returns to the place that opened this dialog."
+          }
+        ]
+      }
+    },
+    {
+      "id": "leave",
+      "name": "Leave room?",
+      "kind": "dialog",
+      "group": "Table",
+      "route": "/lobby/:code",
+      "summary": "Decide whether to forfeit a multiplayer seat.",
+      "confidence": "source-confirmed",
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/game-screen.tsx:81-84"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/panel.tsx:15-20"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "warn",
+          "label": "Forfeit warning",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:83"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Leaving forfeits your seat."
+          }
+        },
+        {
+          "id": "confirm",
+          "label": "Leave Room",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:84"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:20-23"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:311-315"
+            }
+          ],
+          "outcome": {
+            "type": "navigate",
+            "target": "lobby",
+            "detail": "Forfeit the seat and leave the room."
+          }
+        },
+        {
+          "id": "close-table",
+          "label": "Close",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/panel.tsx:15-20"
+            }
+          ],
+          "condition": "During play",
+          "outcome": {
+            "type": "navigate",
+            "target": "table",
+            "detail": "Return to Room table."
+          }
+        },
+        {
+          "id": "close-waiting",
+          "label": "Close",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/panel.tsx:15-20"
+            }
+          ],
+          "condition": "After finishing early",
+          "outcome": {
+            "type": "navigate",
+            "target": "waiting",
+            "detail": "Return to Room finish."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Leave room?",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "warn",
+            "label": "Forfeit warning",
+            "region": "main",
+            "shape": "text"
+          },
+          {
+            "affordance": "confirm",
+            "label": "Leave Room",
+            "region": "footer",
+            "shape": "button"
+          },
+          {
+            "affordance": "close-table",
+            "label": "Close",
+            "region": "footer",
+            "shape": "link"
+          }
+        ],
+        "notes": [
+          {
+            "text": "One Close button returns to the place that opened this dialog."
+          }
+        ]
+      }
+    },
+    {
+      "id": "solo-results",
+      "name": "Solo standings",
+      "kind": "state",
+      "group": "Standings",
+      "route": "/game/:code",
+      "summary": "Review results and deal again.",
+      "confidence": "source-confirmed",
+      "shell": false,
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/game-screen.tsx:47-71"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/game/[code]/page.tsx:20-21"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "outcome",
+          "label": "You Won! or Game Over",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:47-53"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "The first finisher wins."
+          }
+        },
+        {
+          "id": "rank",
+          "label": "Final order",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:54-65"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Read the ranking and find your own name."
+          }
+        },
+        {
+          "id": "again",
+          "label": "Play Again",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:69"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/game/[code]/page.tsx:21"
+            }
+          ],
+          "condition": "Solo game",
+          "outcome": {
+            "type": "submit",
+            "target": "solo",
+            "detail": "Start another solo deal."
+          }
+        },
+        {
+          "id": "back",
+          "label": "Back to home",
+          "kind": "link",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:71"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/game/[code]/page.tsx:21"
+            }
+          ],
+          "outcome": {
+            "type": "navigate",
+            "target": "home",
+            "detail": "Return to Tiến Lên."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Solo standings",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "outcome",
+            "label": "You Won! or Game Over",
+            "region": "header",
+            "shape": "status"
+          },
+          {
+            "affordance": "rank",
+            "label": "Final order",
+            "region": "main",
+            "shape": "list"
+          },
+          {
+            "affordance": "again",
+            "label": "Play Again",
+            "region": "footer",
+            "shape": "button",
+            "primary": true
+          },
+          {
+            "affordance": "back",
+            "label": "Back to home",
+            "region": "footer",
+            "shape": "link"
+          }
+        ]
+      }
+    },
+    {
+      "id": "host-results",
+      "name": "Host standings",
+      "kind": "state",
+      "group": "Standings",
+      "route": "/lobby/:code",
+      "summary": "Review results and request a rematch.",
+      "confidence": "source-confirmed",
+      "shell": false,
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/game-screen.tsx:47-71"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/lobby/[code]/page.tsx:34-38"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "outcome",
+          "label": "You Won! or Game Over",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:47-53"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "The first finisher wins."
+          }
+        },
+        {
+          "id": "rank",
+          "label": "Final order",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:54-65"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Read the ranking and find your own name."
+          }
+        },
+        {
+          "id": "connection",
+          "label": "Connection status",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:44-45"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:67-69"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "A disconnected host cannot request a rematch."
+          }
+        },
+        {
+          "id": "again",
+          "label": "Play Again",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:69"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:38"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:322-324"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:174-183"
+            }
+          ],
+          "condition": "Connected host",
+          "outcome": {
+            "type": "submit",
+            "target": "host",
+            "detail": "Return to the waiting room on rematch confirmation."
+          }
+        },
+        {
+          "id": "leave",
+          "label": "Leave Room",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:71"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:20-23"
+            }
+          ],
+          "outcome": {
+            "type": "navigate",
+            "target": "lobby",
+            "detail": "Leave directly after the game."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Host standings",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "outcome",
+            "label": "You Won! or Game Over",
+            "region": "header",
+            "shape": "status"
+          },
+          {
+            "affordance": "rank",
+            "label": "Final order",
+            "region": "main",
+            "shape": "list"
+          },
+          {
+            "affordance": "again",
+            "label": "Play Again",
+            "region": "footer",
+            "shape": "button",
+            "primary": true
+          },
+          {
+            "affordance": "leave",
+            "label": "Leave Room",
+            "region": "footer",
+            "shape": "link"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guest-results",
+      "name": "Guest standings",
+      "kind": "state",
+      "group": "Standings",
+      "route": "/lobby/:code",
+      "summary": "Review results and wait for the host.",
+      "confidence": "source-confirmed",
+      "shell": false,
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/game-screen.tsx:47-71"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/lobby/[code]/page.tsx:34-38"
+        }
+      ],
+      "affordances": [
+        {
+          "id": "outcome",
+          "label": "You Won! or Game Over",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:47-53"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "The first finisher wins."
+          }
+        },
+        {
+          "id": "rank",
+          "label": "Final order",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:54-65"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "Read the ranking and find your own name."
+          }
+        },
+        {
+          "id": "connection",
+          "label": "Connection status",
+          "kind": "copy",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:44-45"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:67-69"
+            }
+          ],
+          "outcome": {
+            "type": "inform",
+            "detail": "A disconnected host cannot request a rematch."
+          }
+        },
+        {
+          "id": "rematch",
+          "label": "Host requests rematch",
+          "kind": "system",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:70"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/stores/multiplayer-store.ts:174-183"
+            }
+          ],
+          "condition": "The host resets the room and guests return to readiness.",
+          "outcome": {
+            "type": "navigate",
+            "target": "guest",
+            "detail": "The host resets the room and guests return to readiness."
+          }
+        },
+        {
+          "id": "leave",
+          "label": "Leave Room",
+          "kind": "button",
+          "confidence": "source-confirmed",
+          "evidence": [
+            {
+              "kind": "source",
+              "ref": "apps/web/src/components/game/game-screen.tsx:71"
+            },
+            {
+              "kind": "source",
+              "ref": "apps/web/src/app/lobby/[code]/page.tsx:20-23"
+            }
+          ],
+          "outcome": {
+            "type": "navigate",
+            "target": "lobby",
+            "detail": "Leave directly after the game."
+          }
+        }
+      ],
+      "sketch": {
+        "title": "Guest standings",
+        "frame": "bare",
+        "elements": [
+          {
+            "affordance": "outcome",
+            "label": "You Won! or Game Over",
+            "region": "header",
+            "shape": "status"
+          },
+          {
+            "affordance": "rank",
+            "label": "Final order",
+            "region": "main",
+            "shape": "list"
+          },
+          {
+            "affordance": "rematch",
+            "label": "Host requests rematch",
+            "region": "footer",
+            "shape": "status"
+          },
+          {
+            "affordance": "leave",
+            "label": "Leave Room",
+            "region": "footer",
+            "shape": "link"
+          }
+        ]
+      }
+    }
+  ],
+  "journeys": [
+    {
+      "id": "learn",
+      "name": "Learn and deal",
+      "summary": "Read the rules before choosing Solo.",
+      "steps": [
+        {
+          "from": "home",
+          "affordance": "help",
+          "to": "rules"
+        },
+        {
+          "from": "rules",
+          "affordance": "close-home",
+          "to": "home"
+        },
+        {
+          "from": "home",
+          "affordance": "solo",
+          "to": "solo"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "name": "Check play history",
+      "summary": "Review previous moves and return to the same hand.",
+      "steps": [
+        {
+          "from": "home",
+          "affordance": "solo",
+          "to": "solo"
+        },
+        {
+          "from": "solo",
+          "affordance": "history",
+          "to": "history"
+        },
+        {
+          "from": "history",
+          "affordance": "close-solo",
+          "to": "solo"
+        }
+      ]
+    },
+    {
+      "id": "solo-finish",
+      "name": "Finish a solo game",
+      "summary": "Wait for the other players and review standings.",
+      "steps": [
+        {
+          "from": "home",
+          "affordance": "solo",
+          "to": "solo"
+        },
+        {
+          "from": "solo",
+          "affordance": "out",
+          "to": "finished"
+        },
+        {
+          "from": "finished",
+          "affordance": "end",
+          "to": "solo-results"
+        }
+      ]
+    },
+    {
+      "id": "host-room",
+      "name": "Host a game",
+      "summary": "Create a room, gather ready players and start.",
+      "steps": [
+        {
+          "from": "home",
+          "affordance": "multi",
+          "to": "lobby"
+        },
+        {
+          "from": "lobby",
+          "affordance": "create",
+          "to": "host"
+        },
+        {
+          "from": "host",
+          "affordance": "start",
+          "to": "table"
+        }
+      ]
+    },
+    {
+      "id": "join-room",
+      "name": "Join friends",
+      "summary": "Enter a valid code, ready up and wait for the host.",
+      "steps": [
+        {
+          "from": "home",
+          "affordance": "multi",
+          "to": "lobby"
+        },
+        {
+          "from": "lobby",
+          "affordance": "join",
+          "to": "guest"
+        },
+        {
+          "from": "guest",
+          "affordance": "toggle",
+          "to": "ready"
+        },
+        {
+          "from": "ready",
+          "affordance": "started",
+          "to": "table"
+        }
+      ]
+    },
+    {
+      "id": "rematch",
+      "name": "Host a rematch",
+      "summary": "Return to the room for a new round after the game ends.",
+      "steps": [
+        {
+          "from": "home",
+          "affordance": "multi",
+          "to": "lobby"
+        },
+        {
+          "from": "lobby",
+          "affordance": "create",
+          "to": "host"
+        },
+        {
+          "from": "host",
+          "affordance": "start",
+          "to": "table"
+        },
+        {
+          "from": "table",
+          "affordance": "end",
+          "to": "host-results"
+        },
+        {
+          "from": "host-results",
+          "affordance": "again",
+          "to": "host"
+        }
+      ]
+    },
+    {
+      "id": "guest-end",
+      "name": "Leave after a game",
+      "summary": "Review results as a guest and leave.",
+      "steps": [
+        {
+          "from": "home",
+          "affordance": "multi",
+          "to": "lobby"
+        },
+        {
+          "from": "lobby",
+          "affordance": "join",
+          "to": "guest"
+        },
+        {
+          "from": "guest",
+          "affordance": "toggle",
+          "to": "ready"
+        },
+        {
+          "from": "ready",
+          "affordance": "started",
+          "to": "table"
+        },
+        {
+          "from": "table",
+          "affordance": "guest-end",
+          "to": "guest-results"
+        },
+        {
+          "from": "guest-results",
+          "affordance": "leave",
+          "to": "lobby"
+        }
+      ]
+    },
+    {
+      "id": "leave-room",
+      "name": "Review early exit",
+      "summary": "Inspect the forfeit warning without leaving.",
+      "steps": [
+        {
+          "from": "home",
+          "affordance": "multi",
+          "to": "lobby"
+        },
+        {
+          "from": "lobby",
+          "affordance": "create",
+          "to": "host"
+        },
+        {
+          "from": "host",
+          "affordance": "start",
+          "to": "table"
+        },
+        {
+          "from": "table",
+          "affordance": "exit",
+          "to": "leave"
+        },
+        {
+          "from": "leave",
+          "affordance": "close-table",
+          "to": "table"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "id": "runtime",
+      "description": "Touch, rendering and live server timing were not observed.",
+      "impact": "Transitions reflect client handlers and event conditions. A server can reject a command.",
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/stores/multiplayer-store.ts:245-255"
+        }
+      ]
+    },
+    {
+      "id": "code-route",
+      "description": "The game route ignores its code parameter and always launches solo play.",
+      "impact": "A room link must use /lobby/:code. The /game/solo destination shares the /game/:code implementation.",
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/game/[code]/page.tsx:8-21"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/lobby/[code]/page.tsx:34-38"
+        }
+      ]
+    }
+  ],
+  "exclusions": [
+    {
+      "id": "session",
+      "description": "/api/session",
+      "reason": "Internal guest session endpoint. No separate screen.",
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/api/session/route.ts:3"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/lib/auth.ts:21-28"
+        }
+      ]
+    },
+    {
+      "id": "chat",
+      "description": "Chat socket events",
+      "reason": "No visible chat action in the room or table.",
+      "evidence": [
+        {
+          "kind": "source",
+          "ref": "apps/web/src/stores/multiplayer-store.ts:344-346"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/app/lobby/[code]/page.tsx:47-87"
+        },
+        {
+          "kind": "source",
+          "ref": "apps/web/src/components/game/game-screen.tsx:79-118"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Ma_Shan_Zheng } from "next/font/google";
+import { Baloo_2, Geist } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -7,10 +7,9 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-const maShanZheng = Ma_Shan_Zheng({
-  weight: "400",
-  variable: "--font-brush",
-  subsets: ["latin"],
+const display = Baloo_2({
+  variable: "--font-display",
+  subsets: ["latin", "vietnamese"],
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://tien-len-ruby.vercel.app';
@@ -50,7 +49,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <body className={`${geistSans.variable} ${maShanZheng.variable} antialiased bg-background text-foreground`}>
+      <body className={`${geistSans.variable} ${display.variable} antialiased bg-background text-foreground`}>
         {children}
       </body>
     </html>

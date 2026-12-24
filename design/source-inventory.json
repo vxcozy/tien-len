@@ -1,0 +1,353 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-24T00:15:30Z",
+  "source": {
+    "path": "apps/web/src",
+    "kind": "codebase"
+  },
+  "frameworks": [],
+  "summary": {
+    "files_inspected": 38,
+    "files_unreadable": 0,
+    "files_skipped": 0,
+    "route_candidates": 5,
+    "affordance_candidates": 26,
+    "truncated": false
+  },
+  "route_candidates": [
+    {
+      "path": "/",
+      "method": "GET",
+      "kind": "convention-page",
+      "category": "interface",
+      "confidence": "high",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/page.tsx"
+      },
+      "section_hint": "Home",
+      "section_hint_basis": "first-route-segment",
+      "additional_evidence": [
+        {
+          "kind": "source",
+          "ref": "app/game/[code]/page.tsx:21"
+        },
+        {
+          "kind": "source",
+          "ref": "app/lobby/page.tsx:60"
+        }
+      ]
+    },
+    {
+      "path": "/game/:code",
+      "method": "GET",
+      "kind": "convention-page",
+      "category": "interface",
+      "confidence": "high",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/game/[code]/page.tsx"
+      },
+      "section_hint": "Game",
+      "section_hint_basis": "first-route-segment"
+    },
+    {
+      "path": "/game/solo",
+      "method": "GET",
+      "kind": "affordance-target",
+      "category": "interface",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/page.tsx:21"
+      },
+      "section_hint": "Game",
+      "section_hint_basis": "first-route-segment"
+    },
+    {
+      "path": "/lobby",
+      "method": "GET",
+      "kind": "convention-page",
+      "category": "interface",
+      "confidence": "high",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/lobby/page.tsx"
+      },
+      "section_hint": "Lobby",
+      "section_hint_basis": "first-route-segment",
+      "additional_evidence": [
+        {
+          "kind": "source",
+          "ref": "app/page.tsx:25"
+        },
+        {
+          "kind": "source",
+          "ref": "app/lobby/[code]/page.tsx:22"
+        }
+      ]
+    },
+    {
+      "path": "/lobby/:code",
+      "method": "GET",
+      "kind": "convention-page",
+      "category": "interface",
+      "confidence": "high",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/lobby/[code]/page.tsx"
+      },
+      "section_hint": "Lobby",
+      "section_hint_basis": "first-route-segment"
+    }
+  ],
+  "affordance_candidates": [
+    {
+      "kind": "router-call",
+      "label": "Navigate to /",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/game/[code]/page.tsx:21"
+      },
+      "target": "/"
+    },
+    {
+      "kind": "router-call",
+      "label": "Navigate to /lobby",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/lobby/[code]/page.tsx:22"
+      },
+      "target": "/lobby"
+    },
+    {
+      "kind": "button",
+      "label": "Copy",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/lobby/[code]/page.tsx:55"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "Start Game",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/lobby/[code]/page.tsx:78"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "Unlabeled button",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/lobby/[code]/page.tsx:82"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "Leave Room",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/lobby/[code]/page.tsx:86"
+      }
+    },
+    {
+      "kind": "field",
+      "label": "Input",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/lobby/page.tsx:39"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "enter('create')}>",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/lobby/page.tsx:42"
+      }
+    },
+    {
+      "kind": "form",
+      "label": "Form",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/lobby/page.tsx:48"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "router.push('/')} disabled= className=\"mt-4 min-h-11 w-full text-sm font-bold text-text-muted\">Back to Home",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/lobby/page.tsx:60"
+      }
+    },
+    {
+      "kind": "router-call",
+      "label": "Navigate to /",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/lobby/page.tsx:60"
+      },
+      "target": "/"
+    },
+    {
+      "kind": "button",
+      "label": "router.push('/game/solo')}> Solo",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/page.tsx:21"
+      }
+    },
+    {
+      "kind": "router-call",
+      "label": "Navigate to /game/solo",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/page.tsx:21"
+      },
+      "target": "/game/solo"
+    },
+    {
+      "kind": "button",
+      "label": "router.push('/lobby')}> Multiplayer",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/page.tsx:25"
+      }
+    },
+    {
+      "kind": "router-call",
+      "label": "Navigate to /lobby",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "app/page.tsx:25"
+      },
+      "target": "/lobby"
+    },
+    {
+      "kind": "button",
+      "label": "onToggleSelect?.(id)} className={`$ $ `}>",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "components/card/card-grid.tsx:10"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "Unlabeled button",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "components/game/game-controls.tsx:37"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "Sort",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "components/game/game-controls.tsx:39"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "Pass",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "components/game/game-controls.tsx:40"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "{selectedCount > 0 ? `Play $ ` : 'Play'}",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "components/game/game-controls.tsx:41"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "Play Again",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "components/game/game-screen.tsx:69"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "Unlabeled button",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "components/game/game-screen.tsx:71"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "Leave Room",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "components/game/game-screen.tsx:84"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "‹",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "components/game/game-screen.tsx:87"
+      }
+    },
+    {
+      "kind": "button",
+      "label": "dialog.current?.showModal()}>",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "components/game/panel.tsx:13"
+      }
+    },
+    {
+      "kind": "form",
+      "label": "Form",
+      "confidence": "medium",
+      "evidence": {
+        "kind": "source",
+        "ref": "components/game/panel.tsx:18"
+      }
+    }
+  ],
+  "unreadable_files": [],
+  "skipped_files": [],
+  "notes": [
+    "Treat every item as a candidate until source tracing or runtime inspection confirms it.",
+    "Treat section_hint as a grouping seed. Confirm it against shared navigation, layouts, and user purpose.",
+    "Account for each interface route as mapped, duplicate, excluded, inaccessible, or unresolved.",
+    "Server routes can be API endpoints rather than user-visible places."
+  ]
+}

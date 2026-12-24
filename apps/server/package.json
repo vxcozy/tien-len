@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
+    "build": "tsc --noEmit && esbuild src/index.ts --bundle --platform=node --target=node20 --format=esm --external:socket.io --external:jose --external:zod --outfile=dist/index.js",
+    "test": "tsx --test src/__tests__/*.test.ts",
     "start": "node dist/index.js"
   },
   "dependencies": {
@@ -16,6 +17,7 @@
     "zod": "^3.24.0"
   },
   "devDependencies": {
+    "esbuild": "0.27.3",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
     "@types/node": "^20.19.0"

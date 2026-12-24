@@ -3,6 +3,7 @@ import { CreateRoomSchema, JoinRoomSchema, RoomSettingsSchema, KickPlayerSchema 
 import type { RoomManager } from '../../rooms/room-manager.js';
 import { sanitizeName } from '../../utils/sanitize.js';
 import { joinLimiter } from '../rate-limiter.js';
+import { broadcastGameState, playerChannel } from '../room-events.js';
 
 export function registerRoomHandlers(
   io: Server,
@@ -21,8 +22,9 @@ export function registerRoomHandlers(
 
       const name = sanitizeName(parsed.data.playerName ?? userName);
       const room = roomManager.createRoom(userId, name);
+      room.updateSettings(parsed.data.settings);
 
-      socket.join(room.code);
+      io.in(playerChannel(userId)).socketsJoin(room.code);
       callback?.({ code: room.code, room: room.getState() });
       io.to(room.code).emit('room_updated', room.getState());
     } catch (err: any) {
@@ -45,7 +47,7 @@ export function registerRoomHandlers(
       const name = sanitizeName(parsed.data.playerName ?? userName);
       const room = roomManager.joinRoom(parsed.data.code, userId, name);
 
-      socket.join(room.code);
+      io.in(playerChannel(userId)).socketsJoin(room.code);
       callback?.({ room: room.getState() });
       io.to(room.code).emit('room_updated', room.getState());
     } catch (err: any) {
@@ -58,19 +60,8 @@ export function registerRoomHandlers(
       const room = roomManager.getRoomForPlayer(userId);
       if (!room) return callback?.({ error: 'Not in a room' });
 
-      const code = room.code;
-      socket.leave(code);
       roomManager.removePlayerFromCurrentRoom(userId);
-
       callback?.({ success: true });
-
-      // Notify remaining players
-      const updatedRoom = roomManager.getRoom(code);
-      if (updatedRoom) {
-        io.to(code).emit('room_updated', updatedRoom.getState());
-      } else {
-        io.to(code).emit('room_closed');
-      }
     } catch (err: any) {
       callback?.({ error: err.message ?? 'Failed to leave room' });
     }
@@ -101,7 +92,7 @@ export function registerRoomHandlers(
       const parsed = RoomSettingsSchema.safeParse(data);
       if (!parsed.success) return callback?.({ error: 'Invalid settings' });
 
-      room.updateSettings(parsed.data);
+      room.updateSettings(parsed.data.settings);
       callback?.({ success: true });
       io.to(room.code).emit('room_updated', room.getState());
     } catch (err: any) {
@@ -111,19 +102,11 @@ export function registerRoomHandlers(
 
   socket.on('kick_player', (data, callback) => {
     try {
-      const room = roomManager.getRoomForPlayer(userId);
-      if (!room) return callback?.({ error: 'Not in a room' });
-      if (room.hostId !== userId) return callback?.({ error: 'Only the host can kick players' });
-
       const parsed = KickPlayerSchema.safeParse(data);
       if (!parsed.success) return callback?.({ error: 'Invalid request' });
 
-      room.kickPlayer(parsed.data.playerId);
+      roomManager.kickPlayer(userId, parsed.data.playerId);
       callback?.({ success: true });
-
-      // Notify the kicked player
-      io.to(room.code).emit('player_kicked', { playerId: parsed.data.playerId });
-      io.to(room.code).emit('room_updated', room.getState());
     } catch (err: any) {
       callback?.({ error: err.message ?? 'Failed to kick player' });
     }
@@ -138,21 +121,8 @@ export function registerRoomHandlers(
       room.startGame();
       callback?.({ success: true });
 
-      // Send each player their personal game state
-      for (const playerId of room.getPlayerIds()) {
-        const state = room.getGameStateForPlayer(playerId);
-        if (state) {
-          const sockets = io.sockets.adapter.rooms.get(room.code);
-          if (sockets) {
-            for (const socketId of sockets) {
-              const s = io.sockets.sockets.get(socketId);
-              if (s && s.data.userId === playerId) {
-                s.emit('game_started', state);
-              }
-            }
-          }
-        }
-      }
+      io.to(room.code).emit('room_updated', room.getState());
+      broadcastGameState(io, room, 'game_started');
     } catch (err: any) {
       callback?.({ error: err.message ?? 'Failed to start game' });
     }

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiến Lên · Interactive design preview</title>
+<link rel="stylesheet" href="demo.css">
+<script defer src="demo.js"></script>
+</head>
+<body>
+<header class="top">
+  <strong><span class="pip" aria-hidden="true">♠</span><span lang="vi">Tiến Lên</span></strong>
+  <nav aria-label="Design views"><a href="index.html" aria-current="page">Demo</a><a href="breadboard.html">App map</a><a href="breadboard-sketch.html">Sketches</a></nav>
+</header>
+<main>
+  <aside>
+    <div class="intro"><p class="eyebrow">Interactive preview</p><h1>Lantern harbor</h1>
+    <p>Sample hand only. Rooms and moves stay on this page.</p>
+    <a id="play-live" href="/" hidden>Play the real game →</a></div>
+    <div class="pick" role="group" aria-label="Preview a screen">
+      <button data-view="home" aria-pressed="true"><span>01</span>Home</button>
+      <button data-view="lobby"><span>02</span>Multiplayer</button>
+      <button data-view="table"><span>03</span>Table</button>
+      <button data-view="results"><span>04</span>Results</button>
+    </div>
+    <div class="tools"><label for="viewport">Screen size</label>
+    <select id="viewport"><option value="fit">Fit window</option><option value="compact">320 × 568</option><option value="portrait">390 × 844</option></select></div>
+    <button id="reset">↺ &nbsp; Reset demo</button>
+  </aside>
+  <div class="stage">
+    <section id="phone" aria-label="Interactive mobile screen"></section>
+  </div>
+</main>
+<dialog id="panel" aria-labelledby="panel-title">
+  <header><h2 id="panel-title"></h2><form method="dialog"><button aria-label="Close">×</button></form></header>
+  <div id="panel-body"></div>
+</dialog>
+</body>
+</html>

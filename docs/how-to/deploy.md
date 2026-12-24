@@ -38,7 +38,7 @@ These settings tell Vercel to install from the monorepo root (where `pnpm-worksp
 The frontend needs these environment variables (set in Vercel dashboard > Project Settings > Environment Variables):
 
 - `NEXT_PUBLIC_SOCKET_URL` - URL of your deployed server (e.g., `https://your-server.railway.app`)
-- `JWT_SECRET` - Secret for JWT token signing (minimum 32 characters)
+- `JWT_SECRET` - Private key for the Next.js session route and game server. Generate a new value with `openssl rand -hex 32`. Remove any legacy `NEXT_PUBLIC_JWT_SECRET` from the web environment and rotate the old key before deploying.
 
 ### 4. Deploy
 
@@ -109,7 +109,7 @@ railway up
 1. Go to your service > Variables
 2. Add all required environment variables:
    - `PORT=3001`
-   - `JWT_SECRET=your-secret-here`
+   - `JWT_SECRET` from the previous step
    - `CORS_ORIGIN=https://your-app.vercel.app`
    - `NODE_ENV=production`
 3. Redeploy the service

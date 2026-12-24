@@ -5,6 +5,8 @@
     "dev": "turbo dev",
     "build": "turbo build",
     "test": "turbo test",
+    "verify:gameplay": "pnpm --recursive test && pnpm --filter web exec tsc --noEmit --incremental false && pnpm test:multiplayer",
+    "test:multiplayer": "pnpm --filter @tienlen/server build && pnpm --filter web exec next build --webpack && pnpm --filter web exec tsx --test tests/multiplayer.test.ts",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck"
   },

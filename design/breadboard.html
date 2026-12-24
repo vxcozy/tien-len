@@ -1,0 +1,4597 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Tiến Lên — Breadboard</title>
+  <style>:root {
+  --navy: #181738;
+  --navy-deep: #0f0e26;
+  --navy-light: #2a2950;
+  --green: #1f9d5c;
+  --green-dark: #1a854e;
+  --green-wash: #e9f6ef;
+  --mist: #eceef4;
+  --paper: #ffffff;
+  --canvas: #f8faf9;
+  --ink: #181738;
+  --muted: #686879;
+  --subtle: #9292a0;
+  --line: #dde1e7;
+  --line-strong: #c9ced8;
+  --inferred: #8a733a;
+  --unknown: #777785;
+  --shadow-soft: 0 10px 30px rgba(15, 14, 38, 0.08);
+  --shadow-lift: 0 18px 56px rgba(15, 14, 38, 0.18);
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 16px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--navy-deep);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+summary {
+  font: inherit;
+}
+
+button,
+summary,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  color: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[tabindex="0"]:focus-visible {
+  outline: 3px solid rgba(31, 157, 92, 0.34);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: 10px;
+  left: 10px;
+  padding: 10px 14px;
+  color: var(--navy-deep);
+  background: white;
+  border: 2px solid var(--green);
+  border-radius: var(--radius-sm);
+  font-weight: 800;
+  transform: translateY(-160%);
+  transition: transform 160ms var(--ease);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.app-shell {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  height: 100svh;
+  min-height: 580px;
+  background: var(--canvas);
+}
+
+.app-header {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  min-height: 104px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 18px 28px;
+  color: white;
+  background: var(--navy);
+  border-bottom: 3px solid var(--green);
+}
+
+.identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 16px;
+}
+
+.breadboard-mark {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+}
+
+.breadboard-mark span {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  width: 13px;
+  height: 13px;
+  background: white;
+  border-radius: 3px;
+  box-shadow: 0 0 0 4px var(--navy);
+}
+
+.breadboard-mark span:nth-child(1) {
+  top: 4px;
+  left: 3px;
+}
+
+.breadboard-mark span:nth-child(2) {
+  top: 4px;
+  right: 3px;
+  background: var(--green);
+}
+
+.breadboard-mark span:nth-child(3) {
+  right: 3px;
+  bottom: 4px;
+}
+
+.breadboard-mark::before,
+.breadboard-mark::after,
+.breadboard-mark i {
+  position: absolute;
+  z-index: 1;
+  content: "";
+  display: block;
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.breadboard-mark::before {
+  top: 10px;
+  left: 14px;
+  width: 22px;
+  height: 2px;
+}
+
+.breadboard-mark::after {
+  top: 12px;
+  right: 9px;
+  width: 2px;
+  height: 24px;
+}
+
+.breadboard-mark i {
+  top: 15px;
+  left: 12px;
+  width: 2px;
+  height: 30px;
+  transform: rotate(-45deg);
+  transform-origin: top;
+}
+
+.identity-copy {
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--green-dark);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.app-header .eyebrow {
+  margin-bottom: 5px;
+  color: #65d59b;
+}
+
+.app-header h1 {
+  max-width: 680px;
+  margin: 0;
+  overflow: hidden;
+  color: white;
+  font-size: clamp(21px, 2.1vw, 29px);
+  font-weight: 820;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.document-summary {
+  max-width: 700px;
+  margin: 6px 0 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.67);
+  font-size: 12px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headline-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(70px, auto));
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.headline-stats div {
+  min-width: 74px;
+  padding: 2px 18px;
+  border-left: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.headline-stats dt {
+  margin-bottom: 3px;
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.headline-stats dd {
+  margin: 0;
+  color: white;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.headline-stats .gap-stat dd {
+  color: #72dca7;
+}
+
+.command-bar {
+  position: relative;
+  z-index: 35;
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 9px 18px 9px 22px;
+  background: rgba(255, 255, 255, 0.98);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 3px 12px rgba(15, 14, 38, 0.04);
+}
+
+.breadcrumbs {
+  display: flex;
+  min-width: 160px;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.breadcrumbs button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  color: var(--navy);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 760;
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.breadcrumbs button:hover {
+  color: var(--green-dark);
+  background: var(--green-wash);
+}
+
+.breadcrumbs svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.crumb-separator {
+  color: var(--line-strong);
+}
+
+.current-crumb {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 680;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-controls {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+.search-wrap {
+  position: relative;
+  z-index: 5;
+}
+
+.search-control {
+  display: flex;
+  width: clamp(220px, 24vw, 340px);
+  height: 42px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: #f6f7f9;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.search-control:focus-within {
+  background: white;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(31, 157, 92, 0.12);
+}
+
+.search-control svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: var(--subtle);
+  stroke-linecap: round;
+  stroke-width: 1.7;
+}
+
+.search-control input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  outline: none;
+  font-size: 13px;
+}
+
+.search-control input::placeholder {
+  color: #8a8a98;
+}
+
+.search-control kbd {
+  display: grid;
+  min-width: 22px;
+  height: 22px;
+  place-items: center;
+  color: var(--subtle);
+  background: white;
+  border: 1px solid var(--line);
+  border-bottom-color: var(--line-strong);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  width: min(430px, 88vw);
+  max-height: min(520px, 68vh);
+  padding: 6px;
+  overflow-y: auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: var(--shadow-lift);
+}
+
+.search-result {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  width: 100%;
+  min-height: 58px;
+  padding: 9px 11px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.search-result:hover,
+.search-result:focus-visible {
+  background: var(--green-wash);
+}
+
+.search-result .result-type {
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--green-dark);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.search-result strong,
+.search-result small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-result strong {
+  color: var(--navy);
+  font-size: 13px;
+}
+
+.search-result small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.search-empty {
+  margin: 0;
+  padding: 18px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.journey-control {
+  display: grid;
+  height: 42px;
+  grid-template-columns: auto minmax(112px, 170px);
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px 0 11px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.journey-control span {
+  color: #626274;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.journey-control select {
+  width: 100%;
+  min-width: 0;
+  padding: 0 18px 0 0;
+  overflow: hidden;
+  color: var(--navy);
+  background: transparent;
+  border: 0;
+  outline: none;
+  font-size: 12px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.evidence-menu {
+  position: relative;
+  z-index: 4;
+}
+
+.evidence-menu summary {
+  display: flex;
+  min-width: 112px;
+  height: 42px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  color: var(--navy);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.evidence-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.evidence-menu summary svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+
+.evidence-menu summary span {
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  place-items: center;
+  color: white;
+  background: var(--navy);
+  border-radius: 10px;
+  font-size: 10px;
+}
+
+.confidence-filters {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  display: grid;
+  width: 252px;
+  gap: 3px;
+  margin: 0;
+  padding: 8px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lift);
+}
+
+.confidence-filters legend {
+  width: 100%;
+  padding: 8px 9px 10px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.filter-chip {
+  display: grid;
+  min-height: 42px;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 9px;
+  color: var(--muted);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.filter-chip:hover {
+  background: #f4f5f7;
+}
+
+.filter-chip.is-active {
+  color: var(--navy);
+  background: var(--green-wash);
+}
+
+.filter-chip span {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.filter-chip b {
+  color: var(--subtle);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.filter-chip.is-active b {
+  color: var(--green-dark);
+}
+
+.confidence-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  background: var(--unknown);
+  border: 1px solid transparent;
+  border-radius: 50%;
+}
+
+.confidence-dot.observed {
+  background: var(--green);
+}
+
+.confidence-dot.source-confirmed {
+  background: var(--navy-light);
+}
+
+.confidence-dot.inferred {
+  background: var(--inferred);
+}
+
+.confidence-dot.unknown {
+  background: white;
+  border-color: var(--unknown);
+}
+
+.view-actions {
+  display: inline-flex;
+  height: 42px;
+  align-items: stretch;
+  overflow: hidden;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.view-actions button,
+.help-action {
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0 10px;
+  color: var(--navy);
+  background: white;
+  border: 0;
+  font-weight: 750;
+  cursor: pointer;
+  transition: color 140ms ease, background 140ms ease;
+}
+
+.view-actions button + button {
+  border-left: 1px solid var(--line);
+}
+
+.view-actions button:hover,
+.help-action:hover {
+  color: var(--green-dark);
+  background: var(--green-wash);
+}
+
+.view-actions .fit-action {
+  min-width: 50px;
+  font-size: 11px;
+}
+
+.help-action {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.sketch-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 13px;
+  color: var(--navy);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 140ms ease, background 140ms ease;
+}
+
+.sketch-link:hover {
+  color: var(--green-dark);
+  background: var(--green-wash);
+}
+
+.sketch-link svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+
+.inspector-sketch-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--green-dark);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.inspector-sketch-link:hover {
+  text-decoration: underline;
+}
+
+.workspace {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: 286px minmax(0, 1fr);
+}
+
+.map-rail {
+  position: relative;
+  z-index: 12;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: white;
+  border-right: 1px solid var(--line);
+  box-shadow: 6px 0 18px rgba(15, 14, 38, 0.035);
+}
+
+.rail-heading {
+  padding: 24px 20px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rail-heading h2 {
+  margin: 6px 0 7px;
+  color: var(--navy);
+  font-size: 20px;
+  font-weight: 810;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.rail-heading > div > p:last-child {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.rail-back {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+  margin: 13px 0 -4px;
+  padding: 0 9px;
+  color: var(--navy);
+  background: var(--green-wash);
+  border: 0;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 760;
+  cursor: pointer;
+}
+
+.rail-list {
+  min-height: 0;
+  padding: 8px 10px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.rail-item {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 62px;
+  grid-template-columns: 34px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #eceef1;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, transform 150ms var(--ease);
+}
+
+.rail-item:hover {
+  background: #f5f7f6;
+  transform: translateX(2px);
+}
+
+.rail-item.is-selected {
+  background: var(--green-wash);
+}
+
+.rail-marker {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  color: var(--navy);
+  background: var(--green-wash);
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.rail-item.is-selected .rail-marker {
+  color: white;
+  background: var(--navy);
+}
+
+.rail-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.rail-copy strong,
+.rail-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-copy strong {
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 720;
+}
+
+.rail-copy small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.rail-arrow {
+  color: #b0b1bc;
+  font-size: 15px;
+  transition: color 150ms ease, transform 150ms ease;
+}
+
+.rail-item:hover .rail-arrow {
+  color: var(--green);
+  transform: translateX(2px);
+}
+
+.rail-footer {
+  padding: 14px 18px 17px;
+  color: var(--muted);
+  background: #fafbfb;
+  border-top: 1px solid var(--line);
+}
+
+.notation-key {
+  display: grid;
+  gap: 6px;
+}
+
+.notation-key span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.notation-key i {
+  display: inline-block;
+  width: 17px;
+  height: 9px;
+}
+
+.key-place {
+  background: white;
+  border: 1px solid var(--navy-light);
+  border-radius: 2px;
+}
+
+.key-link {
+  position: relative;
+  height: 2px !important;
+  background: var(--green);
+}
+
+.key-link::after {
+  position: absolute;
+  top: -2px;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-top: 3px solid transparent;
+  border-bottom: 3px solid transparent;
+  border-left: 5px solid var(--green);
+  content: "";
+}
+
+.key-portal {
+  background: var(--mist);
+  border: 1px dashed var(--navy-light);
+  border-radius: 2px;
+}
+
+.rail-footer p {
+  margin: 11px 0 0;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.link-density-toggle {
+  width: 100%;
+  min-height: 39px;
+  margin-top: 11px;
+  padding: 7px 10px;
+  color: var(--green-dark);
+  background: white;
+  border: 1px solid #bfdfce;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.link-density-toggle:hover {
+  background: var(--green-wash);
+}
+
+.canvas-shell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--canvas);
+}
+
+#breadboard-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+#breadboard-svg.is-panning {
+  cursor: grabbing;
+}
+
+.grid-plane {
+  opacity: 0.72;
+}
+
+.canvas-topline {
+  position: absolute;
+  z-index: 8;
+  top: 16px;
+  right: 18px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.canvas-topline > div {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 9px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(221, 225, 231, 0.86);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(15, 14, 38, 0.05);
+  backdrop-filter: blur(10px);
+}
+
+.mode-label {
+  padding: 4px 7px;
+  color: var(--navy);
+  background: var(--green-wash);
+  border-radius: 5px;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.canvas-topline strong {
+  max-width: 280px;
+  overflow: hidden;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.canvas-status {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.canvas-hint {
+  position: absolute;
+  z-index: 8;
+  right: 18px;
+  bottom: 16px;
+  left: 18px;
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 7px 11px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(221, 225, 231, 0.86);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(15, 14, 38, 0.05);
+  font-size: 10px;
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+}
+
+.canvas-hint > span:first-child {
+  color: var(--navy);
+  font-weight: 680;
+}
+
+.mobile-view-actions {
+  display: none;
+}
+
+.hint-controls {
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+/* Inspector drawer */
+
+.drawer-scrim {
+  position: absolute;
+  z-index: 18;
+  inset: 0;
+  background: rgba(15, 14, 38, 0.24);
+}
+
+@media (min-width: 721px) {
+  .drawer-scrim {
+    display: none;
+  }
+}
+
+.inspector {
+  position: absolute;
+  z-index: 20;
+  top: 14px;
+  right: 14px;
+  bottom: 14px;
+  width: min(390px, calc(100% - 28px));
+  overflow: hidden;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  transform: translateX(calc(100% + 28px));
+  visibility: hidden;
+  transition: opacity 220ms ease, transform 320ms var(--ease), visibility 0s linear 320ms;
+}
+
+.inspector.is-open {
+  opacity: 1;
+  transform: translateX(0);
+  visibility: visible;
+  transition: opacity 220ms ease, transform 320ms var(--ease), visibility 0s;
+}
+
+.inspector-handle {
+  display: none;
+}
+
+.close-inspector {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: var(--muted);
+  background: #f4f5f7;
+  border: 0;
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+
+.close-inspector:hover {
+  color: var(--navy);
+  background: var(--green-wash);
+  transform: rotate(4deg);
+}
+
+#inspector-content {
+  height: 100%;
+  padding: 27px 24px 32px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.inspector-header {
+  padding: 4px 44px 23px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.inspector-header .eyebrow {
+  margin-bottom: 8px;
+}
+
+.inspector-header h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 23px;
+  font-weight: 820;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.inspector-summary {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.inspector-route {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 5px 7px;
+  overflow-wrap: anywhere;
+  color: var(--navy-light);
+  background: var(--mist);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.confidence-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 720;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.inspector-header > .confidence-label {
+  margin-top: 13px;
+}
+
+.inspector-section {
+  padding: 21px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.inspector-section h3 {
+  margin: 0 0 12px;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 810;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.affordance-list {
+  display: grid;
+  gap: 20px;
+}
+
+.affordance-group {
+  display: grid;
+  gap: 8px;
+}
+
+.affordance-group-heading {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+}
+
+.affordance-group-signal {
+  display: grid;
+  width: 38px;
+  height: 22px;
+  place-items: center;
+  color: white;
+  background: var(--navy-light);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.06em;
+}
+
+.affordance-group.is-action .affordance-group-signal {
+  background: var(--green);
+}
+
+.affordance-group.is-information .affordance-group-signal {
+  color: var(--navy-light);
+  background: #e5e7ec;
+}
+
+.affordance-group-copy {
+  min-width: 0;
+}
+
+.affordance-group-copy h4 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 10px;
+  font-weight: 840;
+  letter-spacing: 0.075em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.affordance-group-copy p {
+  margin: 2px 0 0;
+  color: var(--subtle);
+  font-size: 9px;
+  line-height: 1.25;
+}
+
+.affordance-group-count {
+  display: grid;
+  min-width: 24px;
+  height: 24px;
+  place-items: center;
+  color: var(--muted);
+  background: #f1f2f5;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.affordance-items {
+  display: grid;
+  gap: 7px;
+}
+
+.affordance-group.is-information .affordance-items {
+  gap: 0;
+  overflow: hidden;
+  background: #f7f8fa;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.affordance-card {
+  overflow: hidden;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.affordance-card.is-action {
+  background: #fbfefc;
+  border-color: #c6e2d2;
+  border-left: 3px solid var(--green);
+}
+
+.affordance-card.is-navigation {
+  background: #f9f9fc;
+  border-color: #d7d8e4;
+  border-left: 3px solid var(--navy-light);
+}
+
+.affordance-card.is-information {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.affordance-card.is-information:last-child {
+  border-bottom: 0;
+}
+
+.affordance-card[open] {
+  background: white;
+  border-color: #badfca;
+  box-shadow: 0 7px 18px rgba(15, 14, 38, 0.06);
+}
+
+.affordance-card.is-navigation[open] {
+  border-color: #bfc1d1;
+}
+
+.affordance-card.is-information[open] {
+  border-color: var(--line);
+  box-shadow: inset 3px 0 0 #c9ced8;
+}
+
+.affordance-card summary {
+  display: grid;
+  min-height: 58px;
+  grid-template-columns: 28px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 11px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.affordance-card.is-information summary {
+  min-height: 46px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.affordance-card summary::-webkit-details-marker {
+  display: none;
+}
+
+.affordance-marker {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  color: var(--green-dark);
+  background: var(--green-wash);
+  border: 1px solid #bcdcca;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 850;
+}
+
+.affordance-card.is-navigation .affordance-marker {
+  color: white;
+  background: var(--navy-light);
+  border-color: var(--navy-light);
+  border-radius: 50%;
+  font-size: 15px;
+}
+
+.affordance-card.is-information .affordance-marker {
+  width: 21px;
+  height: 21px;
+  justify-self: center;
+  color: var(--muted);
+  background: transparent;
+  border-color: #bfc3cc;
+  border-radius: 50%;
+  font-family: var(--font-sans);
+  font-size: 10px;
+}
+
+.affordance-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.affordance-copy strong {
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 730;
+}
+
+.affordance-copy small {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.disclosure-icon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  color: var(--green-dark);
+  background: transparent;
+  border-radius: 50%;
+  font-size: 14px;
+  font-style: normal;
+  line-height: 1;
+  transition: transform 180ms var(--ease);
+}
+
+.affordance-card.is-navigation .disclosure-icon,
+.affordance-card.is-information .disclosure-icon {
+  color: var(--muted);
+}
+
+.affordance-card[open] .disclosure-icon {
+  transform: rotate(180deg);
+}
+
+.affordance-detail {
+  padding: 0 13px 14px 49px;
+}
+
+.affordance-card.is-information .affordance-detail {
+  padding-left: 47px;
+}
+
+.affordance-detail p {
+  margin: 0 0 9px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.affordance-detail .condition-copy {
+  color: var(--navy-light);
+  font-weight: 650;
+}
+
+.affordance-detail > .confidence-label {
+  margin: 2px 0 10px;
+}
+
+.evidence-list,
+.connection-list {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evidence-item,
+.connection-list li {
+  display: grid;
+  gap: 3px;
+  padding: 9px 10px;
+  overflow-wrap: anywhere;
+  background: #f7f8fa;
+  border-left: 2px solid var(--green);
+  border-radius: 0 6px 6px 0;
+}
+
+.evidence-item strong,
+.connection-list li strong {
+  color: var(--navy-light);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.evidence-item code {
+  color: var(--navy);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.evidence-item span,
+.connection-list li span {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.connection-list {
+  counter-reset: connection;
+}
+
+.connection-list li {
+  position: relative;
+  padding-left: 34px;
+  border-left-color: var(--navy-light);
+  counter-increment: connection;
+}
+
+.connection-list li::before {
+  position: absolute;
+  top: 11px;
+  left: 9px;
+  display: grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  color: white;
+  background: var(--navy-light);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  content: counter(connection);
+}
+
+.connection-list .confidence-label {
+  margin-top: 4px;
+}
+
+.target-action {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
+  padding: 8px 12px;
+  color: white;
+  background: var(--green);
+  border: 0;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms var(--ease), box-shadow 150ms ease;
+}
+
+.target-action:hover {
+  background: var(--green-dark);
+  box-shadow: 0 6px 15px rgba(31, 157, 92, 0.2);
+  transform: translateY(-1px);
+}
+
+.target-action.full-width,
+.inspector-actions .target-action {
+  width: 100%;
+}
+
+.inspector-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.empty-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* SVG graph */
+
+.graph-node {
+  cursor: pointer;
+  opacity: 0;
+  animation: graph-in 380ms var(--ease) forwards;
+  animation-delay: calc(var(--order) * 38ms);
+  transition: opacity 190ms ease;
+}
+
+.graph-node:focus-visible {
+  outline: none;
+}
+
+.graph-node .node-surface,
+.portal-node .portal-surface {
+  vector-effect: non-scaling-stroke;
+  transition: fill 180ms ease, stroke 180ms ease, stroke-width 180ms ease, filter 180ms ease;
+}
+
+.section-node .node-surface {
+  fill: white;
+  stroke: #cfd3db;
+  stroke-width: 1.2;
+  filter: drop-shadow(0 8px 13px rgba(15, 14, 38, 0.07));
+}
+
+.section-node:hover .node-surface,
+.section-node:focus-visible .node-surface {
+  fill: #fdfffe;
+  stroke: var(--green);
+  stroke-width: 2;
+  filter: drop-shadow(0 13px 20px rgba(15, 14, 38, 0.12));
+}
+
+.section-node.is-entry .node-surface {
+  stroke: var(--green);
+  stroke-width: 2.2;
+}
+
+.section-kicker {
+  fill: var(--green-dark);
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1.5px;
+}
+
+.entry-pill {
+  fill: var(--green-wash);
+}
+
+.entry-label {
+  fill: var(--green-dark);
+  font-family: var(--font-sans);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.8px;
+}
+
+.section-name {
+  fill: var(--navy);
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 820;
+  letter-spacing: -0.5px;
+}
+
+.section-stats {
+  fill: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.section-sample {
+  fill: #858591;
+  font-family: var(--font-sans);
+  font-size: 9px;
+}
+
+.section-rule {
+  stroke: #e7e9ed;
+  stroke-width: 1;
+}
+
+.section-action,
+.section-arrow {
+  fill: var(--green-dark);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 780;
+}
+
+.section-arrow {
+  font-size: 14px;
+}
+
+.place-node .node-surface {
+  fill: white;
+  stroke: #cfd3db;
+  stroke-width: 1.1;
+  filter: drop-shadow(0 7px 11px rgba(15, 14, 38, 0.06));
+}
+
+.place-node:hover .node-surface,
+.place-node:focus-visible .node-surface,
+.place-node.is-selected .node-surface {
+  stroke: var(--green);
+  stroke-width: 2;
+  filter: drop-shadow(0 11px 18px rgba(15, 14, 38, 0.11));
+}
+
+.place-node.is-entry .node-surface {
+  stroke: var(--green);
+  stroke-width: 1.7;
+}
+
+.place-kind,
+.place-entry {
+  fill: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.place-entry {
+  fill: var(--green-dark);
+}
+
+.place-name {
+  fill: var(--navy);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 790;
+  letter-spacing: -0.25px;
+}
+
+.place-route {
+  fill: #777785;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+}
+
+.place-rule {
+  stroke: #dfe2e7;
+  stroke-width: 1;
+}
+
+.affordance-label {
+  fill: var(--navy);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 680;
+}
+
+.affordance-kind {
+  fill: #94949f;
+  font-family: var(--font-sans);
+  font-size: 7px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.affordance-outcome {
+  fill: var(--green);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.affordance-rule {
+  stroke: #eef0f2;
+  stroke-width: 1;
+}
+
+.overflow-row {
+  fill: var(--green-wash);
+}
+
+.overflow-label,
+.overflow-action {
+  fill: var(--green-dark);
+  font-family: var(--font-sans);
+  font-size: 8.5px;
+  font-weight: 760;
+}
+
+.overflow-action {
+  font-weight: 650;
+}
+
+.journey-node .node-surface {
+  fill: white;
+  stroke: #cfd3db;
+  stroke-width: 1.2;
+  filter: drop-shadow(0 8px 13px rgba(15, 14, 38, 0.07));
+}
+
+.journey-node:hover .node-surface,
+.journey-node.is-selected .node-surface {
+  stroke: var(--green);
+  stroke-width: 2;
+}
+
+.step-circle {
+  fill: var(--green);
+}
+
+.step-number {
+  fill: white;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.journey-section {
+  fill: var(--green-dark);
+  font-family: var(--font-sans);
+  font-size: 8px;
+  font-weight: 820;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.journey-kind {
+  fill: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 8px;
+}
+
+.journey-name {
+  fill: var(--navy);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 790;
+}
+
+.journey-route {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.portal-node .portal-surface {
+  fill: var(--mist);
+  stroke: var(--navy-light);
+  stroke-width: 1.2;
+  stroke-dasharray: 5 4;
+}
+
+.portal-node:hover .portal-surface,
+.portal-node.is-selected .portal-surface {
+  fill: var(--green-wash);
+  stroke: var(--green);
+  stroke-width: 2;
+}
+
+.portal-node.external .portal-surface,
+.portal-node.unknown .portal-surface {
+  fill: white;
+  stroke: var(--unknown);
+}
+
+.portal-kicker {
+  fill: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 7px;
+  font-weight: 820;
+  letter-spacing: 0.8px;
+}
+
+.portal-name {
+  fill: var(--navy);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 760;
+}
+
+.portal-count {
+  fill: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 8px;
+}
+
+.portal-arrow {
+  fill: var(--green);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.gateway-node .gateway-surface {
+  fill: var(--green-wash);
+  stroke: var(--green);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 6px 10px rgba(31, 157, 92, 0.08));
+  transition: fill 180ms ease, stroke-width 180ms ease, filter 180ms ease;
+}
+
+.gateway-node:hover .gateway-surface,
+.gateway-node.is-selected .gateway-surface {
+  fill: white;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 10px 16px rgba(15, 14, 38, 0.1));
+}
+
+.gateway-kicker {
+  fill: var(--green-dark);
+  font-family: var(--font-sans);
+  font-size: 7px;
+  font-weight: 850;
+  letter-spacing: 0.9px;
+}
+
+.gateway-name {
+  fill: var(--navy);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 780;
+}
+
+.gateway-count {
+  fill: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 8px;
+}
+
+.gateway-arrow {
+  fill: var(--green);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 850;
+}
+
+.edge-group {
+  opacity: 0;
+  animation: edge-in 360ms ease forwards;
+  animation-delay: calc(var(--order) * 24ms + 90ms);
+  transition: opacity 180ms ease;
+}
+
+.connection {
+  fill: none;
+  stroke: var(--navy-light);
+  stroke-linecap: round;
+  stroke-width: 1.65;
+  vector-effect: non-scaling-stroke;
+  transition: opacity 160ms ease, stroke 160ms ease, stroke-width 160ms ease;
+}
+
+.connection.overview,
+.connection.observed {
+  stroke: var(--green);
+}
+
+.connection.source-confirmed {
+  stroke: var(--navy-light);
+}
+
+.connection.inferred {
+  stroke: var(--inferred);
+  stroke-dasharray: 7 4;
+}
+
+.connection.unknown {
+  stroke: var(--unknown);
+  stroke-dasharray: 3 5;
+}
+
+.connection-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-linecap: round;
+  stroke-width: 18;
+  cursor: pointer;
+}
+
+.edge-group:hover .connection,
+.edge-group:focus-within .connection,
+.edge-group.is-selected .connection {
+  stroke-width: 3.1;
+  opacity: 1;
+}
+
+.edge-group:not(.is-selected) .connection {
+  opacity: 0.72;
+}
+
+.edge-badge rect {
+  fill: white;
+  stroke: #cfd3db;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.edge-badge text {
+  fill: var(--navy);
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 780;
+  pointer-events: none;
+}
+
+.edge-badge.overview-edge rect {
+  fill: var(--green);
+  stroke: white;
+  stroke-width: 2;
+}
+
+.edge-badge.overview-edge text {
+  fill: white;
+  font-family: var(--font-mono);
+}
+
+.edge-badge.journey-edge rect {
+  fill: var(--navy);
+  stroke: white;
+  stroke-width: 2;
+}
+
+.edge-badge.journey-edge text {
+  fill: white;
+}
+
+.graph-node.is-dimmed,
+.edge-group.is-dimmed {
+  opacity: 0.1 !important;
+}
+
+/* Help */
+
+.help-dialog {
+  width: min(520px, calc(100vw - 28px));
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: white;
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lift);
+}
+
+.help-dialog::backdrop {
+  background: rgba(15, 14, 38, 0.66);
+  backdrop-filter: blur(5px);
+}
+
+.help-dialog form {
+  padding: 25px;
+}
+
+.dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog-heading h2 {
+  margin: 6px 0 0;
+  color: var(--navy);
+  font-size: 21px;
+  letter-spacing: -0.025em;
+}
+
+.dialog-heading button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  color: var(--muted);
+  background: #f4f5f7;
+  border: 0;
+  border-radius: 50%;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.shortcut-list {
+  display: grid;
+  gap: 0;
+  margin: 18px 0 0;
+}
+
+.shortcut-list div {
+  display: grid;
+  min-height: 48px;
+  grid-template-columns: 116px 1fr;
+  align-items: center;
+  border-bottom: 1px solid #eceef1;
+}
+
+.shortcut-list dt,
+.shortcut-list dd {
+  margin: 0;
+}
+
+.shortcut-list dd {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.shortcut-list kbd {
+  display: inline-grid;
+  min-width: 28px;
+  height: 27px;
+  place-items: center;
+  padding: 0 7px;
+  color: var(--navy);
+  background: var(--mist);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  box-shadow: 0 2px 0 #c9ced8;
+}
+
+.dialog-note {
+  margin: 18px 0 0;
+  padding: 12px 13px;
+  color: var(--navy-light);
+  background: var(--green-wash);
+  border-left: 3px solid var(--green);
+  border-radius: 0 7px 7px 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@keyframes graph-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes edge-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 1260px) {
+  .app-header {
+    min-height: 94px;
+    padding: 15px 20px;
+  }
+
+  .headline-stats div {
+    min-width: 64px;
+    padding: 2px 11px;
+  }
+
+  .search-control {
+    width: clamp(190px, 20vw, 280px);
+  }
+
+  .journey-control {
+    grid-template-columns: minmax(105px, 145px);
+    padding-left: 8px;
+  }
+
+  .journey-control span {
+    display: none;
+  }
+
+  .workspace {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1020px) {
+  .document-summary {
+    display: none;
+  }
+
+  .headline-stats div:nth-child(3) {
+    display: none;
+  }
+
+  .search-control {
+    width: min(250px, 27vw);
+  }
+
+  .evidence-menu summary {
+    min-width: 48px;
+    width: 48px;
+    justify-content: center;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .evidence-menu summary span {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 17px;
+    height: 17px;
+    font-size: 8px;
+  }
+
+  .help-action {
+    display: none;
+  }
+}
+
+@media (max-width: 820px) {
+  .app-shell {
+    min-height: 520px;
+  }
+
+  .app-header {
+    min-height: 82px;
+  }
+
+  .breadboard-mark {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+    transform: scale(0.84);
+    transform-origin: left center;
+  }
+
+  .app-header h1 {
+    max-width: 42vw;
+    font-size: 19px;
+  }
+
+  .headline-stats div {
+    min-width: 56px;
+    padding: 2px 8px;
+  }
+
+  .headline-stats div:nth-child(2) {
+    border-left: 0;
+  }
+
+  .headline-stats div:nth-child(1),
+  .headline-stats div:nth-child(3) {
+    display: none;
+  }
+
+  .command-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .breadcrumbs {
+    min-width: 0;
+  }
+
+  .command-controls {
+    gap: 6px;
+  }
+
+  .search-control {
+    width: min(260px, 32vw);
+  }
+
+  .journey-control {
+    width: 128px;
+  }
+
+  .workspace {
+    grid-template-columns: 224px minmax(0, 1fr);
+  }
+
+  .rail-heading {
+    padding: 18px 15px 14px;
+  }
+
+  .rail-heading h2 {
+    font-size: 17px;
+  }
+
+  .rail-footer {
+    padding: 12px 14px;
+  }
+}
+
+@media (max-width: 720px) {
+  body {
+    background: var(--canvas);
+  }
+
+  .app-shell {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .app-header {
+    min-height: 72px;
+    gap: 10px;
+    padding: 10px 13px;
+    border-bottom-width: 2px;
+  }
+
+  .breadboard-mark {
+    display: none;
+  }
+
+  .app-header .eyebrow {
+    font-size: 8px;
+  }
+
+  .app-header h1 {
+    max-width: 58vw;
+    font-size: 17px;
+  }
+
+  .headline-stats {
+    grid-template-columns: repeat(2, auto);
+  }
+
+  .headline-stats div {
+    min-width: 46px;
+    padding: 1px 7px;
+  }
+
+  .headline-stats dt {
+    font-size: 7px;
+  }
+
+  .headline-stats dd {
+    font-size: 16px;
+  }
+
+  .command-bar {
+    grid-template-columns: 1fr;
+    padding: 7px 8px 8px;
+  }
+
+  .breadcrumbs {
+    min-height: 34px;
+  }
+
+  .breadcrumbs button {
+    min-height: 34px;
+    padding: 4px 7px;
+  }
+
+  .command-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 118px 44px;
+    width: 100%;
+  }
+
+  .search-wrap,
+  .search-control {
+    width: 100%;
+  }
+
+  .search-control,
+  .journey-control,
+  .evidence-menu summary {
+    height: 44px;
+  }
+
+  .search-control kbd,
+  .view-actions,
+  .help-action {
+    display: none;
+  }
+
+  .journey-control {
+    width: 118px;
+    height: 44px;
+  }
+
+  .evidence-menu summary {
+    width: 44px;
+    min-width: 44px;
+  }
+
+  .search-results {
+    left: 0;
+    right: auto;
+    width: calc(100vw - 16px);
+  }
+
+  .confidence-filters {
+    right: -2px;
+    width: min(252px, calc(100vw - 16px));
+  }
+
+  .workspace {
+    grid-template-rows: 142px minmax(0, 1fr);
+    grid-template-columns: 1fr;
+  }
+
+  .map-rail {
+    z-index: 13;
+    display: grid;
+    grid-template-columns: 134px minmax(0, 1fr);
+    grid-template-rows: 1fr;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 5px 16px rgba(15, 14, 38, 0.04);
+  }
+
+  .rail-heading {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    padding: 12px;
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+  }
+
+  .rail-heading .eyebrow {
+    font-size: 8px;
+  }
+
+  .rail-heading h2 {
+    margin: 5px 0 0;
+    font-size: 15px;
+  }
+
+  .rail-heading > div > p:last-child {
+    display: none;
+  }
+
+  .rail-back {
+    min-height: 34px;
+    margin: 8px 0 0;
+    padding: 0 7px;
+    font-size: 9px;
+  }
+
+  .rail-list {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+  }
+
+  .rail-item {
+    width: 174px;
+    min-width: 174px;
+    height: 100%;
+    min-height: 0;
+    grid-template-columns: 30px minmax(0, 1fr);
+    align-content: center;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    scroll-snap-align: start;
+  }
+
+  .rail-item:hover {
+    transform: none;
+  }
+
+  .rail-arrow {
+    display: none;
+  }
+
+  .rail-footer {
+    display: none;
+  }
+
+  .canvas-topline {
+    top: 9px;
+    right: 9px;
+    left: 9px;
+  }
+
+  .canvas-topline > div {
+    min-height: 31px;
+    padding: 4px 7px;
+  }
+
+  .canvas-status span:first-child,
+  .canvas-status span:nth-child(2) {
+    display: none;
+  }
+
+  .canvas-hint {
+    right: 9px;
+    bottom: 9px;
+    left: 9px;
+    min-height: 34px;
+    padding: 6px 8px;
+  }
+
+  .mobile-view-actions {
+    position: absolute;
+    z-index: 9;
+    top: 50px;
+    right: 9px;
+    display: inline-flex;
+    height: 42px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 5px 16px rgba(15, 14, 38, 0.07);
+  }
+
+  .mobile-view-actions button {
+    min-width: 42px;
+    min-height: 42px;
+    padding: 0 9px;
+    color: var(--navy);
+    background: transparent;
+    border: 0;
+    font-size: 13px;
+    font-weight: 760;
+  }
+
+  .mobile-view-actions button + button {
+    border-left: 1px solid var(--line);
+  }
+
+  .hint-controls {
+    display: none;
+  }
+
+  #breadboard-svg {
+    min-height: 280px;
+  }
+
+  .drawer-scrim {
+    position: fixed;
+    z-index: 70;
+  }
+
+  .inspector {
+    position: fixed;
+    z-index: 80;
+    top: auto;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    width: auto;
+    height: min(72svh, 650px);
+    border-radius: 18px;
+    transform: translateY(calc(100% + 18px));
+  }
+
+  .inspector.is-open {
+    transform: translateY(0);
+  }
+
+  .inspector-handle {
+    display: block;
+    width: 42px;
+    height: 4px;
+    margin: 8px auto 0;
+    background: #d4d6dc;
+    border-radius: 2px;
+  }
+
+  #inspector-content {
+    padding: 20px 18px 28px;
+  }
+
+  .close-inspector {
+    top: 14px;
+    right: 12px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .inspector-header h2 {
+    font-size: 21px;
+  }
+}
+
+@media (max-width: 440px) {
+  .headline-stats div:nth-child(2) {
+    display: none;
+  }
+
+  .headline-stats {
+    grid-template-columns: auto;
+  }
+
+  .app-header h1 {
+    max-width: 70vw;
+  }
+
+  .command-controls {
+    grid-template-columns: minmax(0, 1fr) 105px 44px;
+  }
+
+  .journey-control {
+    width: 105px;
+  }
+
+  .current-crumb {
+    max-width: 180px;
+  }
+
+  .map-rail {
+    grid-template-columns: 116px minmax(0, 1fr);
+  }
+
+  .rail-heading {
+    padding: 10px;
+  }
+
+  .rail-item {
+    width: 158px;
+    min-width: 158px;
+  }
+
+  .canvas-topline strong {
+    max-width: 150px;
+  }
+
+  .inspector-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+  <a class="skip-link" href="#breadboard-svg">Skip to app map</a>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="identity">
+        <div class="breadboard-mark" aria-hidden="true">
+          <span></span><span></span><span></span><i></i>
+        </div>
+        <div class="identity-copy">
+          <p class="eyebrow">Interface breadboard</p>
+          <h1 id="document-title"></h1>
+          <p id="document-summary" class="document-summary"></p>
+        </div>
+      </div>
+
+      <dl class="headline-stats" aria-label="Breadboard totals">
+        <div><dt>Sections</dt><dd id="section-count">0</dd></div>
+        <div><dt>Places</dt><dd id="place-count">0</dd></div>
+        <div><dt>Affordances</dt><dd id="affordance-count">0</dd></div>
+        <div class="gap-stat"><dt>Open gaps</dt><dd id="gap-count">0</dd></div>
+      </dl>
+    </header>
+
+    <section class="command-bar" aria-label="Map controls">
+      <nav class="breadcrumbs" aria-label="Current map level">
+        <button id="home-crumb" type="button" aria-current="page">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h5v4H3zM12 3h5v4h-5zM12 12h5v4h-5zM8 7.5h2.5M10.5 5v9M10.5 14H12"/></svg>
+          App map
+        </button>
+        <span id="crumb-separator" class="crumb-separator" aria-hidden="true" hidden>/</span>
+        <span id="current-crumb" class="current-crumb" hidden></span>
+      </nav>
+
+      <div class="command-controls">
+        <div class="search-wrap">
+          <label class="search-control" for="board-search">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+            <input id="board-search" type="search" role="combobox" placeholder="Find a section or place" autocomplete="off" aria-label="Find a section, place, route, or affordance" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false">
+            <kbd>/</kbd>
+          </label>
+          <div id="search-results" class="search-results" role="listbox" aria-label="Search results" hidden></div>
+        </div>
+
+        <label class="journey-control" for="journey-select">
+          <span>Journey</span>
+          <select id="journey-select" aria-label="Journey">
+            <option value="">Choose a path…</option>
+          </select>
+        </label>
+
+        <details id="evidence-menu" class="evidence-menu">
+          <summary aria-label="Filter by evidence confidence">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M5 10h10M8 15h4"/></svg>
+            Evidence
+            <span id="evidence-count">4</span>
+          </summary>
+          <fieldset class="confidence-filters">
+            <legend>Show confidence levels</legend>
+            <button type="button" class="filter-chip is-active" data-confidence="observed" aria-pressed="true">
+              <i class="confidence-dot observed"></i><span>Observed</span><b>On</b>
+            </button>
+            <button type="button" class="filter-chip is-active" data-confidence="source-confirmed" aria-pressed="true">
+              <i class="confidence-dot source-confirmed"></i><span>Source-confirmed</span><b>On</b>
+            </button>
+            <button type="button" class="filter-chip is-active" data-confidence="inferred" aria-pressed="true">
+              <i class="confidence-dot inferred"></i><span>Inferred</span><b>On</b>
+            </button>
+            <button type="button" class="filter-chip is-active" data-confidence="unknown" aria-pressed="true">
+              <i class="confidence-dot unknown"></i><span>Unknown</span><b>On</b>
+            </button>
+          </fieldset>
+        </details>
+
+        <div class="view-actions" role="group" aria-label="Zoom controls">
+          <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (−)">−</button>
+          <button id="fit-map" type="button" class="fit-action" title="Fit map (0)">Fit</button>
+          <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (+)">+</button>
+        </div>
+
+        <a id="sketch-link" class="sketch-link" href="#" hidden title="Open the interactive fat marker sketch of these places">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l1-4 8-8 3 3-8 8-4 1zM11 6l3 3"/></svg>
+          Sketch
+        </a>
+        <button id="open-help" class="help-action" type="button" aria-label="Open keyboard help" title="Keyboard help (?)">?</button>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <aside class="map-rail" aria-label="Map index">
+        <div class="rail-heading">
+          <div>
+            <p id="rail-eyebrow" class="eyebrow">Bird's-eye view</p>
+            <h2 id="rail-title">App sections</h2>
+            <p id="rail-summary">Choose a section to see its places and local connections.</p>
+          </div>
+          <button id="back-to-app" type="button" class="rail-back" hidden>
+            <span aria-hidden="true">←</span> App map
+          </button>
+        </div>
+
+        <nav id="rail-list" class="rail-list" aria-label="App sections"></nav>
+
+        <div id="rail-footer" class="rail-footer">
+          <div class="notation-key" role="group" aria-label="Map notation">
+            <span><i class="key-place"></i>Section or place</span>
+            <span><i class="key-link"></i>Connection</span>
+            <span><i class="key-portal"></i>Section portal</span>
+          </div>
+          <p>One section-level line can represent many screen-to-screen connections.</p>
+        </div>
+      </aside>
+
+      <section id="canvas-shell" class="canvas-shell" aria-label="Interactive breadboard map">
+        <div class="canvas-topline">
+          <div>
+            <span id="mode-label" class="mode-label">Overview</span>
+            <strong id="view-caption">Entire app</strong>
+          </div>
+          <div class="canvas-status" aria-live="polite">
+            <span id="visible-count">0 sections</span>
+            <span aria-hidden="true">·</span>
+            <span id="zoom-readout">100%</span>
+          </div>
+        </div>
+
+        <div class="mobile-view-actions" role="group" aria-label="Mobile zoom controls">
+          <button id="mobile-zoom-out" type="button" aria-label="Zoom out">−</button>
+          <button id="mobile-fit-map" type="button">Fit</button>
+          <button id="mobile-zoom-in" type="button" aria-label="Zoom in">+</button>
+        </div>
+
+        <svg id="breadboard-svg" role="application" tabindex="0" aria-label="Pan and zoom breadboard">
+          <defs>
+            <pattern id="dot-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+              <circle cx="1" cy="1" r="1" fill="#dce2e5"></circle>
+            </pattern>
+            <marker id="arrow-observed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#1f9d5c"></path>
+            </marker>
+            <marker id="arrow-source-confirmed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#2a2950"></path>
+            </marker>
+            <marker id="arrow-inferred" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#8a733a"></path>
+            </marker>
+            <marker id="arrow-unknown" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#777785"></path>
+            </marker>
+            <marker id="arrow-overview" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#1f9d5c"></path>
+            </marker>
+          </defs>
+          <rect class="grid-plane" x="-50000" y="-50000" width="100000" height="100000" fill="url(#dot-grid)"></rect>
+          <g id="viewport">
+            <g id="connection-layer"></g>
+            <g id="portal-layer"></g>
+            <g id="node-layer"></g>
+          </g>
+        </svg>
+
+        <div class="canvas-hint">
+          <span id="canvas-hint-text">Select a section to go one layer deeper</span>
+          <span class="hint-controls">Drag to pan · Wheel to zoom</span>
+        </div>
+
+        <div id="drawer-scrim" class="drawer-scrim" hidden></div>
+        <aside id="inspector" class="inspector" aria-label="Map details" aria-hidden="true" tabindex="-1">
+          <div class="inspector-handle" aria-hidden="true"></div>
+          <button id="close-inspector" class="close-inspector" type="button" aria-label="Close details">×</button>
+          <div id="inspector-content"></div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="help-dialog" class="help-dialog">
+    <form method="dialog">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Map controls</p>
+          <h2>Move through the breadboard</h2>
+        </div>
+        <button type="submit" aria-label="Close help">×</button>
+      </div>
+      <dl class="shortcut-list">
+        <div><dt><kbd>Enter</kbd></dt><dd>Open the focused section or place</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Close details, then move up one level</dd></div>
+        <div><dt><kbd>/</kbd></dt><dd>Find a section, place, route, or affordance</dd></div>
+        <div><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoom the map</dd></div>
+        <div><dt><kbd>0</kbd></dt><dd>Fit the current view</dd></div>
+        <div><dt>Drag</dt><dd>Pan across the current view</dd></div>
+      </dl>
+      <p class="dialog-note">The app map aggregates cross-section traffic. Open a section to see its places, local links, and compact portals.</p>
+    </form>
+  </dialog>
+
+  <script id="breadboard-data" type="application/json">{"schema_version":1,"title":"Tiến Lên","summary":"From the first deal to a rematch. Five route candidates cover solo games, shared rooms, rules and standings.","sources":[{"type":"codebase","ref":"apps/web/src","note":"Working tree. Next.js App Router, React components and game stores."}],"scope":{"mode":"codebase","included":["/ and its rules dialog","/lobby and /lobby/:code for multiplayer","/game/:code including /game/solo for solo play"],"excluded":["Server internals and unexposed events"],"limits":["Source inspection only. No room entry, clipboard access or live moves.","Multiplayer requires a guest session and a connected room. The root layout has no persistent navigation or tabs."],"route_candidates":5,"routes_mapped":5},"entry_place_ids":["home","entry"],"places":[{"id":"home","name":"Tiến Lên","kind":"screen","group":"Home","route":"/","summary":"Choose a game or read the rules.","confidence":"source-confirmed","shell":false,"evidence":[{"kind":"source","ref":"apps/web/src/app/page.tsx:12-32"},{"kind":"source","ref":"apps/web/src/app/layout.tsx:51-54"}],"affordances":[{"id":"title","label":"Vietnamese card game","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/page.tsx:15-18"}],"outcome":{"type":"inform","detail":"Game title and subtitle above the two modes."}},{"id":"solo","label":"Solo","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/page.tsx:21"},{"kind":"source","ref":"apps/web/src/app/game/[code]/page.tsx:13-21"}],"outcome":{"type":"navigate","target":"solo","detail":"Deal a local game with three computer opponents or resume the active hand."}},{"id":"multi","label":"Multiplayer","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/page.tsx:25"}],"outcome":{"type":"navigate","target":"lobby","detail":"Open room setup."}},{"id":"help","label":"How to play","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/page.tsx:32"},{"kind":"source","ref":"apps/web/src/components/game/panel.tsx:13-15"}],"outcome":{"type":"open","target":"rules","detail":"Read the rules without leaving home."}}],"sketch":{"title":"Tiến Lên","frame":"bare","elements":[{"affordance":"title","label":"Vietnamese card game","region":"header","shape":"banner"},{"affordance":"solo","label":"Solo","region":"main","shape":"button","primary":true},{"affordance":"multi","label":"Multiplayer","region":"main","shape":"button"},{"affordance":"help","label":"How to play","region":"footer","shape":"link"}]}},{"id":"rules","name":"How to play","kind":"dialog","group":"Home","route":"/","summary":"Learn how to lead, beat a play, pass and win.","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/page.tsx:32-39"},{"kind":"source","ref":"apps/web/src/components/game/panel.tsx:13-22"}],"affordances":[{"id":"goal","label":"Empty your hand first","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/page.tsx:34"}],"outcome":{"type":"inform","detail":"Play solo or invite two to eight players in total."}},{"id":"lead","label":"Opening move","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/page.tsx:35"}],"outcome":{"type":"inform","detail":"Include the three of spades if dealt. Otherwise use the turn indicator."}},{"id":"match","label":"Beat the table","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/page.tsx:36-37"}],"outcome":{"type":"inform","detail":"Match the type and length with a higher play. Rank precedes suit."}},{"id":"pass","label":"Pass","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/page.tsx:38"}],"outcome":{"type":"inform","detail":"Sit out until the table clears."}},{"id":"bombs","label":"Bombs","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/page.tsx:39"}],"outcome":{"type":"inform","detail":"Check which combinations can beat a two or a pair of twos."}},{"id":"close-home","label":"Close","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/panel.tsx:15-20"}],"outcome":{"type":"navigate","target":"home","detail":"Return to Tiến Lên."}}],"sketch":{"title":"How to play","frame":"bare","elements":[{"affordance":"goal","label":"Empty your hand first","region":"header","shape":"text"},{"affordance":"lead","label":"Opening move","region":"main","shape":"text"},{"affordance":"match","label":"Beat the table","region":"main","shape":"text"},{"affordance":"pass","label":"Pass","region":"main","shape":"text"},{"affordance":"bombs","label":"Bombs","region":"main","shape":"text"},{"affordance":"close-home","label":"Close","region":"footer","shape":"link"}]}},{"id":"lobby","name":"Multiplayer","kind":"screen","group":"Multiplayer","route":"/lobby","summary":"Start a room or enter a code to join friends. A guest session is created or reused.","confidence":"source-confirmed","shell":false,"evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/page.tsx:15-34"},{"kind":"source","ref":"apps/web/src/lib/auth.ts:6-28"}],"affordances":[{"id":"name","label":"Your name","kind":"field","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/page.tsx:38-41"},{"kind":"source","ref":"apps/web/src/lib/auth.ts:24"}],"outcome":{"type":"change-state","detail":"Use up to 20 characters. A blank name permits a guest name."}},{"id":"create","label":"Create Room","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/page.tsx:16-23"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:265-278"}],"condition":"While idle, after successful connection and acknowledgement","outcome":{"type":"submit","target":"host","detail":"Connect, create a room and open its code."}},{"id":"code","label":"Room code","kind":"field","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/page.tsx:49-54"}],"outcome":{"type":"change-state","detail":"Keep six uppercase letters or digits."}},{"id":"join","label":"Join Room","kind":"form","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/page.tsx:16-25"},{"kind":"source","ref":"apps/web/src/app/lobby/page.tsx:48-55"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:265-278"}],"condition":"Six characters, idle and accepted by the server","outcome":{"type":"submit","target":"guest","detail":"Connect and join the matching room."}},{"id":"busy","label":"Connecting or error","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/page.tsx:37-43"},{"kind":"source","ref":"apps/web/src/app/lobby/page.tsx:59"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:245-255"}],"outcome":{"type":"inform","detail":"Disable the form during entry. Show failures and allow retry."}},{"id":"back","label":"Back to Home","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/page.tsx:60"}],"condition":"No pending request","outcome":{"type":"navigate","target":"home","detail":"Return to Tiến Lên."}}],"sketch":{"title":"Multiplayer","frame":"bare","elements":[{"affordance":"name","label":"Your name","region":"header","shape":"field"},{"affordance":"create","label":"Create Room","region":"main","shape":"button","primary":true},{"affordance":"code","label":"Room code","region":"main","shape":"field"},{"affordance":"join","label":"Join Room","region":"main","shape":"button"},{"affordance":"busy","label":"Connecting or error","region":"strip","shape":"status"},{"affordance":"back","label":"Back to Home","region":"footer","shape":"link"}],"notes":[{"text":"Join requires six characters.","on":"join"}]}},{"id":"entry","name":"Connecting to room","kind":"state","group":"Multiplayer","route":"/lobby/:code","summary":"Resolve a direct room link, reconnect or recover from a failed join.","confidence":"source-confirmed","shell":false,"evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:15-18"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:75-86"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:291-305"}],"affordances":[{"id":"share","label":"Room code","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:49-58"}],"outcome":{"type":"inform","detail":"Share the uppercase code with friends."}},{"id":"copy","label":"Copy","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:25-31"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:55-57"}],"outcome":{"type":"change-state","detail":"Copy the code or display manual selection guidance."}},{"id":"status","label":"Connecting or unavailable","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:75-85"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:166-173"}],"outcome":{"type":"inform","detail":"Ready is disabled until the room connects. Errors may require leaving."}},{"id":"host","label":"Host restored","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:17-18"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:153-164"}],"condition":"The room identifies this player as host.","outcome":{"type":"navigate","target":"host","detail":"The room identifies this player as host."}},{"id":"guest","label":"Guest admitted","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:291-297"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:17-18"}],"condition":"The room joins this player as a guest.","outcome":{"type":"navigate","target":"guest","detail":"The room joins this player as a guest."}},{"id":"resume","label":"Game restored","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:34-38"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:185-200"}],"condition":"A matching private game snapshot arrives.","outcome":{"type":"navigate","target":"table","detail":"A matching private game snapshot arrives."}},{"id":"leave","label":"Leave Room","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:20-23"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:86"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:311-315"}],"outcome":{"type":"navigate","target":"lobby","detail":"Disconnect and return to room setup."}}],"sketch":{"title":"Connecting to room","frame":"bare","elements":[{"affordance":"share","label":"Room code","region":"header","shape":"text"},{"affordance":"copy","label":"Copy","region":"header","shape":"button"},{"affordance":"status","label":"Connecting or unavailable","region":"main","shape":"status"},{"affordance":"leave","label":"Leave Room","region":"footer","shape":"link"}]}},{"id":"host","name":"Host waiting room","kind":"state","group":"Multiplayer","route":"/lobby/:code","summary":"Share the code and start when everyone is ready.","confidence":"source-confirmed","shell":false,"evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:42-86"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:316-321"}],"affordances":[{"id":"share","label":"Room code","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:49-58"}],"outcome":{"type":"inform","detail":"Share the uppercase code with friends."}},{"id":"copy","label":"Copy","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:25-31"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:55-57"}],"outcome":{"type":"change-state","detail":"Copy the code or display manual selection guidance."}},{"id":"players","label":"Players and readiness","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:59-76"}],"outcome":{"type":"inform","detail":"Check capacity, host, ready, waiting and offline indicators."}},{"id":"network","label":"Connection status","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:75-82"}],"outcome":{"type":"inform","detail":"Show connection errors and disable play until connected."}},{"id":"start","label":"Start Game","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:42-43"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:78"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:319-321"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:196"}],"condition":"At least two connected players, all guests ready","outcome":{"type":"submit","target":"table","detail":"Request the deal and wait for game state."}},{"id":"leave","label":"Leave Room","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:20-23"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:86"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:311-315"}],"outcome":{"type":"navigate","target":"lobby","detail":"Disconnect and return to room setup."}}],"sketch":{"title":"Host waiting room","frame":"bare","elements":[{"affordance":"share","label":"Room code","region":"header","shape":"text"},{"affordance":"copy","label":"Copy","region":"header","shape":"button"},{"affordance":"players","label":"Players and readiness","region":"main","shape":"list"},{"affordance":"start","label":"Start Game","region":"footer","shape":"button","primary":true},{"affordance":"leave","label":"Leave Room","region":"footer","shape":"link"}],"notes":[{"text":"Every guest must be connected and ready.","on":"start"}]}},{"id":"guest","name":"Guest waiting room","kind":"state","group":"Multiplayer","route":"/lobby/:code","summary":"Confirm readiness and wait for the host.","confidence":"source-confirmed","shell":false,"evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:42-86"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:316-321"}],"affordances":[{"id":"share","label":"Room code","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:49-58"}],"outcome":{"type":"inform","detail":"Share the uppercase code with friends."}},{"id":"copy","label":"Copy","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:25-31"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:55-57"}],"outcome":{"type":"change-state","detail":"Copy the code or display manual selection guidance."}},{"id":"players","label":"Players and readiness","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:59-76"}],"outcome":{"type":"inform","detail":"Check capacity, host, ready, waiting and offline indicators."}},{"id":"network","label":"Connection status","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:75-82"}],"outcome":{"type":"inform","detail":"Show connection errors and disable play until connected."}},{"id":"toggle","label":"Ready Up","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:44"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:82-83"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:316-318"}],"condition":"Connected guest","outcome":{"type":"change-state","target":"ready","detail":"Toggle readiness."}},{"id":"leave","label":"Leave Room","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:20-23"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:86"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:311-315"}],"outcome":{"type":"navigate","target":"lobby","detail":"Disconnect and return to room setup."}}],"sketch":{"title":"Guest waiting room","frame":"bare","elements":[{"affordance":"share","label":"Room code","region":"header","shape":"text"},{"affordance":"copy","label":"Copy","region":"header","shape":"button"},{"affordance":"players","label":"Players and readiness","region":"main","shape":"list"},{"affordance":"toggle","label":"Ready Up","region":"footer","shape":"button","primary":true},{"affordance":"leave","label":"Leave Room","region":"footer","shape":"link"}]}},{"id":"ready","name":"Guest ready","kind":"state","group":"Multiplayer","route":"/lobby/:code","summary":"Wait for the host or withdraw readiness.","confidence":"source-confirmed","shell":false,"evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:42-86"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:316-321"}],"affordances":[{"id":"share","label":"Room code","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:49-58"}],"outcome":{"type":"inform","detail":"Share the uppercase code with friends."}},{"id":"copy","label":"Copy","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:25-31"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:55-57"}],"outcome":{"type":"change-state","detail":"Copy the code or display manual selection guidance."}},{"id":"players","label":"Players and readiness","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:59-76"}],"outcome":{"type":"inform","detail":"Check capacity, host, ready, waiting and offline indicators."}},{"id":"network","label":"Connection status","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:75-82"}],"outcome":{"type":"inform","detail":"Show connection errors and disable play until connected."}},{"id":"toggle","label":"Not Ready","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:44"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:82-83"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:316-318"}],"condition":"Connected guest","outcome":{"type":"change-state","target":"guest","detail":"Toggle readiness."}},{"id":"started","label":"Host starts","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:196"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:34-38"}],"condition":"The host starts after everyone is ready.","outcome":{"type":"navigate","target":"table","detail":"The host starts after everyone is ready."}},{"id":"leave","label":"Leave Room","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:20-23"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:86"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:311-315"}],"outcome":{"type":"navigate","target":"lobby","detail":"Disconnect and return to room setup."}}],"sketch":{"title":"Guest ready","frame":"bare","elements":[{"affordance":"share","label":"Room code","region":"header","shape":"text"},{"affordance":"copy","label":"Copy","region":"header","shape":"button"},{"affordance":"players","label":"Players and readiness","region":"main","shape":"list"},{"affordance":"toggle","label":"Not Ready","region":"footer","shape":"button","primary":true},{"affordance":"started","label":"Host starts","region":"strip","shape":"status"},{"affordance":"leave","label":"Leave Room","region":"footer","shape":"link"}]}},{"id":"solo","name":"Solo table","kind":"screen","group":"Table","route":"/game/:code","summary":"Play against three computer opponents. This route always runs solo play.","confidence":"source-confirmed","shell":false,"evidence":[{"kind":"source","ref":"apps/web/src/app/game/[code]/page.tsx:8-21"},{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:79-118"}],"affordances":[{"id":"back","label":"Back to home","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:87"},{"kind":"source","ref":"apps/web/src/app/game/[code]/page.tsx:21"}],"outcome":{"type":"navigate","target":"home","detail":"Return to Tiến Lên."}},{"id":"turn","label":"Current turn","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:89-90"}],"outcome":{"type":"inform","detail":"See who has the next move."}},{"id":"history","label":"Play history","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:91-96"}],"outcome":{"type":"open","target":"history","detail":"Review played combinations and passes."}},{"id":"pile","label":"Players and table","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:100-101"},{"kind":"source","ref":"apps/web/src/components/game/poker-table.tsx:37-48"}],"outcome":{"type":"inform","detail":"Check opponents, their card counts and the combination to beat."}},{"id":"deal","label":"Dealing cards","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/game/[code]/page.tsx:13-17"}],"outcome":{"type":"inform","detail":"Local state initializes before play."}},{"id":"cards","label":"Select cards","kind":"control","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:110-111"},{"kind":"source","ref":"apps/web/src/components/card/card-grid.tsx:8-13"},{"kind":"source","ref":"apps/web/src/stores/game-store.ts:76-81"}],"condition":"Your turn","outcome":{"type":"change-state","detail":"Toggle cards to form a combination."}},{"id":"prompt","label":"Move guidance","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-controls.tsx:24-30"}],"outcome":{"type":"inform","detail":"Check opening restrictions, selection validity and the combination name."}},{"id":"switch","label":"Grid or Fan","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:37-40"},{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:113"},{"kind":"source","ref":"apps/web/src/components/game/game-controls.tsx:37-38"}],"outcome":{"type":"change-state","detail":"Change the hand layout. Small and coarse-pointer screens start in grid view."}},{"id":"sort","label":"Sort","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-controls.tsx:39"},{"kind":"source","ref":"apps/web/src/stores/game-store.ts:146-152"}],"outcome":{"type":"change-state","detail":"Reverse hand order."}},{"id":"pass","label":"Pass","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-controls.tsx:40"},{"kind":"source","ref":"apps/web/src/stores/game-store.ts:126-136"}],"condition":"Your turn and another play is on the table","outcome":{"type":"change-state","detail":"Sit out the current trick."}},{"id":"play","label":"Play selection","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-controls.tsx:41-43"},{"kind":"source","ref":"apps/web/src/stores/game-store.ts:106-115"}],"condition":"Your turn and a legal selection","outcome":{"type":"change-state","detail":"Play the selected cards and advance the turn."}},{"id":"out","label":"Finished early","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:103-107"}],"condition":"Your place is known while play continues.","outcome":{"type":"navigate","target":"finished","detail":"Your place is known while play continues."}},{"id":"end","label":"Final standings","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/game/[code]/page.tsx:19-21"},{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:47-57"}],"condition":"The solo game ends.","outcome":{"type":"navigate","target":"solo-results","detail":"The solo game ends."}}],"sketch":{"title":"Solo table","frame":"bare","elements":[{"affordance":"back","label":"Back to home","region":"header","shape":"link"},{"affordance":"turn","label":"Current turn","region":"header","shape":"status"},{"affordance":"history","label":"Play history","region":"header","shape":"link"},{"affordance":"pile","label":"Players and table","region":"main","shape":"card"},{"affordance":"cards","label":"Select cards","region":"main","shape":"grid"},{"affordance":"switch","label":"Grid or Fan","region":"footer","shape":"button"},{"affordance":"sort","label":"Sort","region":"footer","shape":"button"},{"affordance":"pass","label":"Pass","region":"footer","shape":"button"},{"affordance":"play","label":"Play selection","region":"footer","shape":"button","primary":true}],"notes":[{"text":"Selection is only available on your turn.","on":"cards"}]}},{"id":"finished","name":"Solo finish","kind":"state","group":"Table","route":"/game/:code","summary":"Watch the remaining players after finishing. The hand controls disappear.","confidence":"source-confirmed","shell":false,"evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:100-107"}],"affordances":[{"id":"back","label":"Back to home","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:87"},{"kind":"source","ref":"apps/web/src/app/game/[code]/page.tsx:21"}],"outcome":{"type":"navigate","target":"home","detail":"Return to Tiến Lên."}},{"id":"turn","label":"Current turn","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:89-90"}],"outcome":{"type":"inform","detail":"See who has the next move."}},{"id":"history","label":"Play history","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:91-96"}],"outcome":{"type":"open","target":"history","detail":"Review played combinations and passes."}},{"id":"pile","label":"Players and table","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:100-101"},{"kind":"source","ref":"apps/web/src/components/game/poker-table.tsx:37-48"}],"outcome":{"type":"inform","detail":"Check opponents, their card counts and the combination to beat."}},{"id":"place","label":"Your finishing place","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:103-107"}],"outcome":{"type":"inform","detail":"Wait for the final standings."}},{"id":"end","label":"Final standings","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/game/[code]/page.tsx:19-21"},{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:47-57"}],"condition":"The solo game ends.","outcome":{"type":"navigate","target":"solo-results","detail":"The solo game ends."}}],"sketch":{"title":"Solo finish","frame":"bare","elements":[{"affordance":"back","label":"Back to home","region":"header","shape":"link"},{"affordance":"turn","label":"Current turn","region":"header","shape":"status"},{"affordance":"history","label":"Play history","region":"header","shape":"link"},{"affordance":"pile","label":"Players and table","region":"main","shape":"card"},{"affordance":"place","label":"Your finishing place","region":"footer","shape":"status"}]}},{"id":"table","name":"Room table","kind":"screen","group":"Table","route":"/lobby/:code","summary":"Play a hand with other people in the same room.","confidence":"source-confirmed","shell":false,"evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:34-38"},{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:79-118"}],"affordances":[{"id":"exit","label":"Exit","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:81-84"}],"outcome":{"type":"open","target":"leave","detail":"Review the forfeit warning."}},{"id":"turn","label":"Current turn","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:89-90"}],"outcome":{"type":"inform","detail":"See who has the next move."}},{"id":"history","label":"Play history","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:91-96"}],"outcome":{"type":"open","target":"history","detail":"Review played combinations and passes."}},{"id":"pile","label":"Players and table","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:100-101"},{"kind":"source","ref":"apps/web/src/components/game/poker-table.tsx:37-48"}],"outcome":{"type":"inform","detail":"Check opponents, their card counts and the combination to beat."}},{"id":"connection","label":"Reconnecting","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:44-45"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:347-355"}],"outcome":{"type":"inform","detail":"Moves pause during reconnection. Errors appear above the table."}},{"id":"lost","label":"Room unavailable","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:166-173"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:75-76"}],"condition":"Room closes or the player loses access.","outcome":{"type":"navigate","target":"entry","detail":"Room closes or the player loses access."}},{"id":"cards","label":"Select cards","kind":"control","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:110-111"},{"kind":"source","ref":"apps/web/src/components/card/card-grid.tsx:8-13"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:325-330"}],"condition":"Your turn","outcome":{"type":"change-state","detail":"Toggle cards to form a combination."}},{"id":"prompt","label":"Move guidance","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-controls.tsx:24-30"}],"outcome":{"type":"inform","detail":"Check opening restrictions, selection validity and the combination name."}},{"id":"switch","label":"Grid or Fan","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:37-40"},{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:113"},{"kind":"source","ref":"apps/web/src/components/game/game-controls.tsx:37-38"}],"outcome":{"type":"change-state","detail":"Change the hand layout. Small and coarse-pointer screens start in grid view."}},{"id":"sort","label":"Sort","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-controls.tsx:39"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:333-337"}],"outcome":{"type":"change-state","detail":"Reverse hand order."}},{"id":"pass","label":"Pass","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-controls.tsx:40"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:341-342"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:356"}],"condition":"Your turn and another play is on the table","outcome":{"type":"change-state","detail":"Sit out the current trick."}},{"id":"play","label":"Play selection","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-controls.tsx:41-43"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:338-340"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:352-355"}],"condition":"Your turn and a legal selection","outcome":{"type":"change-state","detail":"Play the selected cards and advance the turn."}},{"id":"out","label":"Finished early","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:103-107"}],"condition":"Your place is known while play continues.","outcome":{"type":"navigate","target":"waiting","detail":"Your place is known while play continues."}},{"id":"end","label":"Final standings","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:34-38"},{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:47-57"}],"condition":"Game ends while you are host.","outcome":{"type":"navigate","target":"host-results","detail":"Game ends while you are host."}},{"id":"guest-end","label":"Guest standings","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:34-38"},{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:47-57"}],"condition":"Game ends while you are a guest.","outcome":{"type":"navigate","target":"guest-results","detail":"Game ends while you are a guest."}}],"sketch":{"title":"Room table","frame":"bare","elements":[{"affordance":"exit","label":"Exit","region":"header","shape":"button"},{"affordance":"turn","label":"Current turn","region":"header","shape":"status"},{"affordance":"history","label":"Play history","region":"header","shape":"link"},{"affordance":"pile","label":"Players and table","region":"main","shape":"card"},{"affordance":"cards","label":"Select cards","region":"main","shape":"grid"},{"affordance":"switch","label":"Grid or Fan","region":"footer","shape":"button"},{"affordance":"sort","label":"Sort","region":"footer","shape":"button"},{"affordance":"pass","label":"Pass","region":"footer","shape":"button"},{"affordance":"play","label":"Play selection","region":"footer","shape":"button","primary":true}],"notes":[{"text":"Selection is only available on your turn.","on":"cards"}]}},{"id":"waiting","name":"Room finish","kind":"state","group":"Table","route":"/lobby/:code","summary":"Watch the remaining players after finishing. The hand controls disappear.","confidence":"source-confirmed","shell":false,"evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:100-107"}],"affordances":[{"id":"exit","label":"Exit","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:81-84"}],"outcome":{"type":"open","target":"leave","detail":"Review the forfeit warning."}},{"id":"turn","label":"Current turn","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:89-90"}],"outcome":{"type":"inform","detail":"See who has the next move."}},{"id":"history","label":"Play history","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:91-96"}],"outcome":{"type":"open","target":"history","detail":"Review played combinations and passes."}},{"id":"pile","label":"Players and table","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:100-101"},{"kind":"source","ref":"apps/web/src/components/game/poker-table.tsx:37-48"}],"outcome":{"type":"inform","detail":"Check opponents, their card counts and the combination to beat."}},{"id":"place","label":"Your finishing place","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:103-107"}],"outcome":{"type":"inform","detail":"Wait for the final standings."}},{"id":"end","label":"Final standings","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:34-38"},{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:47-57"}],"condition":"Game ends while you are host.","outcome":{"type":"navigate","target":"host-results","detail":"Game ends while you are host."}},{"id":"guest-end","label":"Guest standings","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:34-38"},{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:47-57"}],"condition":"Game ends while you are a guest.","outcome":{"type":"navigate","target":"guest-results","detail":"Game ends while you are a guest."}}],"sketch":{"title":"Room finish","frame":"bare","elements":[{"affordance":"exit","label":"Exit","region":"header","shape":"button"},{"affordance":"turn","label":"Current turn","region":"header","shape":"status"},{"affordance":"history","label":"Play history","region":"header","shape":"link"},{"affordance":"pile","label":"Players and table","region":"main","shape":"card"},{"affordance":"place","label":"Your finishing place","region":"footer","shape":"status"}]}},{"id":"history","name":"Play history","kind":"dialog","group":"Table","route":"/game/:code or /lobby/:code","summary":"Inspect moves in reverse order.","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:91-96"},{"kind":"source","ref":"apps/web/src/components/game/game-log.tsx:4-13"},{"kind":"source","ref":"apps/web/src/components/game/panel.tsx:13-22"}],"affordances":[{"id":"log","label":"Moves or empty state","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-log.tsx:4-13"}],"outcome":{"type":"inform","detail":"See player, combination or pass, newest first."}},{"id":"close-solo","label":"Close","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/panel.tsx:15-20"}],"condition":"Opened from solo only","outcome":{"type":"navigate","target":"solo","detail":"Return to Solo table."}},{"id":"close-table","label":"Close","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/panel.tsx:15-20"}],"condition":"Opened from table only","outcome":{"type":"navigate","target":"table","detail":"Return to Room table."}},{"id":"close-finished","label":"Close","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/panel.tsx:15-20"}],"condition":"Opened from finished only","outcome":{"type":"navigate","target":"finished","detail":"Return to Solo finish."}},{"id":"close-waiting","label":"Close","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/panel.tsx:15-20"}],"condition":"Opened from waiting only","outcome":{"type":"navigate","target":"waiting","detail":"Return to Room finish."}}],"sketch":{"title":"Play history","frame":"bare","elements":[{"affordance":"log","label":"Moves or empty state","region":"main","shape":"list"},{"affordance":"close-solo","label":"Close","region":"footer","shape":"link"}],"notes":[{"text":"One Close button returns to the place that opened this dialog."}]}},{"id":"leave","name":"Leave room?","kind":"dialog","group":"Table","route":"/lobby/:code","summary":"Decide whether to forfeit a multiplayer seat.","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:81-84"},{"kind":"source","ref":"apps/web/src/components/game/panel.tsx:15-20"}],"affordances":[{"id":"warn","label":"Forfeit warning","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:83"}],"outcome":{"type":"inform","detail":"Leaving forfeits your seat."}},{"id":"confirm","label":"Leave Room","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:84"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:20-23"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:311-315"}],"outcome":{"type":"navigate","target":"lobby","detail":"Forfeit the seat and leave the room."}},{"id":"close-table","label":"Close","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/panel.tsx:15-20"}],"condition":"During play","outcome":{"type":"navigate","target":"table","detail":"Return to Room table."}},{"id":"close-waiting","label":"Close","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/panel.tsx:15-20"}],"condition":"After finishing early","outcome":{"type":"navigate","target":"waiting","detail":"Return to Room finish."}}],"sketch":{"title":"Leave room?","frame":"bare","elements":[{"affordance":"warn","label":"Forfeit warning","region":"main","shape":"text"},{"affordance":"confirm","label":"Leave Room","region":"footer","shape":"button"},{"affordance":"close-table","label":"Close","region":"footer","shape":"link"}],"notes":[{"text":"One Close button returns to the place that opened this dialog."}]}},{"id":"solo-results","name":"Solo standings","kind":"state","group":"Standings","route":"/game/:code","summary":"Review results and deal again.","confidence":"source-confirmed","shell":false,"evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:47-71"},{"kind":"source","ref":"apps/web/src/app/game/[code]/page.tsx:20-21"}],"affordances":[{"id":"outcome","label":"You Won! or Game Over","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:47-53"}],"outcome":{"type":"inform","detail":"The first finisher wins."}},{"id":"rank","label":"Final order","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:54-65"}],"outcome":{"type":"inform","detail":"Read the ranking and find your own name."}},{"id":"again","label":"Play Again","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:69"},{"kind":"source","ref":"apps/web/src/app/game/[code]/page.tsx:21"}],"condition":"Solo game","outcome":{"type":"submit","target":"solo","detail":"Start another solo deal."}},{"id":"back","label":"Back to home","kind":"link","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:71"},{"kind":"source","ref":"apps/web/src/app/game/[code]/page.tsx:21"}],"outcome":{"type":"navigate","target":"home","detail":"Return to Tiến Lên."}}],"sketch":{"title":"Solo standings","frame":"bare","elements":[{"affordance":"outcome","label":"You Won! or Game Over","region":"header","shape":"status"},{"affordance":"rank","label":"Final order","region":"main","shape":"list"},{"affordance":"again","label":"Play Again","region":"footer","shape":"button","primary":true},{"affordance":"back","label":"Back to home","region":"footer","shape":"link"}]}},{"id":"host-results","name":"Host standings","kind":"state","group":"Standings","route":"/lobby/:code","summary":"Review results and request a rematch.","confidence":"source-confirmed","shell":false,"evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:47-71"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:34-38"}],"affordances":[{"id":"outcome","label":"You Won! or Game Over","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:47-53"}],"outcome":{"type":"inform","detail":"The first finisher wins."}},{"id":"rank","label":"Final order","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:54-65"}],"outcome":{"type":"inform","detail":"Read the ranking and find your own name."}},{"id":"connection","label":"Connection status","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:44-45"},{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:67-69"}],"outcome":{"type":"inform","detail":"A disconnected host cannot request a rematch."}},{"id":"again","label":"Play Again","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:69"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:38"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:322-324"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:174-183"}],"condition":"Connected host","outcome":{"type":"submit","target":"host","detail":"Return to the waiting room on rematch confirmation."}},{"id":"leave","label":"Leave Room","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:71"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:20-23"}],"outcome":{"type":"navigate","target":"lobby","detail":"Leave directly after the game."}}],"sketch":{"title":"Host standings","frame":"bare","elements":[{"affordance":"outcome","label":"You Won! or Game Over","region":"header","shape":"status"},{"affordance":"rank","label":"Final order","region":"main","shape":"list"},{"affordance":"again","label":"Play Again","region":"footer","shape":"button","primary":true},{"affordance":"leave","label":"Leave Room","region":"footer","shape":"link"}]}},{"id":"guest-results","name":"Guest standings","kind":"state","group":"Standings","route":"/lobby/:code","summary":"Review results and wait for the host.","confidence":"source-confirmed","shell":false,"evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:47-71"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:34-38"}],"affordances":[{"id":"outcome","label":"You Won! or Game Over","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:47-53"}],"outcome":{"type":"inform","detail":"The first finisher wins."}},{"id":"rank","label":"Final order","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:54-65"}],"outcome":{"type":"inform","detail":"Read the ranking and find your own name."}},{"id":"connection","label":"Connection status","kind":"copy","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:44-45"},{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:67-69"}],"outcome":{"type":"inform","detail":"A disconnected host cannot request a rematch."}},{"id":"rematch","label":"Host requests rematch","kind":"system","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:70"},{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:174-183"}],"condition":"The host resets the room and guests return to readiness.","outcome":{"type":"navigate","target":"guest","detail":"The host resets the room and guests return to readiness."}},{"id":"leave","label":"Leave Room","kind":"button","confidence":"source-confirmed","evidence":[{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:71"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:20-23"}],"outcome":{"type":"navigate","target":"lobby","detail":"Leave directly after the game."}}],"sketch":{"title":"Guest standings","frame":"bare","elements":[{"affordance":"outcome","label":"You Won! or Game Over","region":"header","shape":"status"},{"affordance":"rank","label":"Final order","region":"main","shape":"list"},{"affordance":"rematch","label":"Host requests rematch","region":"footer","shape":"status"},{"affordance":"leave","label":"Leave Room","region":"footer","shape":"link"}]}}],"journeys":[{"id":"learn","name":"Learn and deal","summary":"Read the rules before choosing Solo.","steps":[{"from":"home","affordance":"help","to":"rules"},{"from":"rules","affordance":"close-home","to":"home"},{"from":"home","affordance":"solo","to":"solo"}]},{"id":"review","name":"Check play history","summary":"Review previous moves and return to the same hand.","steps":[{"from":"home","affordance":"solo","to":"solo"},{"from":"solo","affordance":"history","to":"history"},{"from":"history","affordance":"close-solo","to":"solo"}]},{"id":"solo-finish","name":"Finish a solo game","summary":"Wait for the other players and review standings.","steps":[{"from":"home","affordance":"solo","to":"solo"},{"from":"solo","affordance":"out","to":"finished"},{"from":"finished","affordance":"end","to":"solo-results"}]},{"id":"host-room","name":"Host a game","summary":"Create a room, gather ready players and start.","steps":[{"from":"home","affordance":"multi","to":"lobby"},{"from":"lobby","affordance":"create","to":"host"},{"from":"host","affordance":"start","to":"table"}]},{"id":"join-room","name":"Join friends","summary":"Enter a valid code, ready up and wait for the host.","steps":[{"from":"home","affordance":"multi","to":"lobby"},{"from":"lobby","affordance":"join","to":"guest"},{"from":"guest","affordance":"toggle","to":"ready"},{"from":"ready","affordance":"started","to":"table"}]},{"id":"rematch","name":"Host a rematch","summary":"Return to the room for a new round after the game ends.","steps":[{"from":"home","affordance":"multi","to":"lobby"},{"from":"lobby","affordance":"create","to":"host"},{"from":"host","affordance":"start","to":"table"},{"from":"table","affordance":"end","to":"host-results"},{"from":"host-results","affordance":"again","to":"host"}]},{"id":"guest-end","name":"Leave after a game","summary":"Review results as a guest and leave.","steps":[{"from":"home","affordance":"multi","to":"lobby"},{"from":"lobby","affordance":"join","to":"guest"},{"from":"guest","affordance":"toggle","to":"ready"},{"from":"ready","affordance":"started","to":"table"},{"from":"table","affordance":"guest-end","to":"guest-results"},{"from":"guest-results","affordance":"leave","to":"lobby"}]},{"id":"leave-room","name":"Review early exit","summary":"Inspect the forfeit warning without leaving.","steps":[{"from":"home","affordance":"multi","to":"lobby"},{"from":"lobby","affordance":"create","to":"host"},{"from":"host","affordance":"start","to":"table"},{"from":"table","affordance":"exit","to":"leave"},{"from":"leave","affordance":"close-table","to":"table"}]}],"gaps":[{"id":"runtime","description":"Touch, rendering and live server timing were not observed.","impact":"Transitions reflect client handlers and event conditions. A server can reject a command.","evidence":[{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:245-255"}]},{"id":"code-route","description":"The game route ignores its code parameter and always launches solo play.","impact":"A room link must use /lobby/:code. The /game/solo destination shares the /game/:code implementation.","evidence":[{"kind":"source","ref":"apps/web/src/app/game/[code]/page.tsx:8-21"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:34-38"}]}],"exclusions":[{"id":"session","description":"/api/session","reason":"Internal guest session endpoint. No separate screen.","evidence":[{"kind":"source","ref":"apps/web/src/app/api/session/route.ts:3"},{"kind":"source","ref":"apps/web/src/lib/auth.ts:21-28"}]},{"id":"chat","description":"Chat socket events","reason":"No visible chat action in the room or table.","evidence":[{"kind":"source","ref":"apps/web/src/stores/multiplayer-store.ts:344-346"},{"kind":"source","ref":"apps/web/src/app/lobby/[code]/page.tsx:47-87"},{"kind":"source","ref":"apps/web/src/components/game/game-screen.tsx:79-118"}]}]}</script>
+  <script id="viewer-config" type="application/json">{"sketchHref":"breadboard-sketch.html"}</script>
+  <script>(() => {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const OVERVIEW_WIDTH = 276;
+  const OVERVIEW_HEIGHT = 158;
+  const PLACE_WIDTH = 286;
+  const PLACE_HEADER = 82;
+  const AFFORDANCE_ROW = 34;
+  const PLACE_FOOT = 12;
+  const MAX_AFFORDANCE_ROWS = 7;
+  const JOURNEY_WIDTH = 252;
+  const JOURNEY_HEIGHT = 108;
+  const PORTAL_WIDTH = 174;
+  const PORTAL_HEIGHT = 72;
+  const GATEWAY_WIDTH = 214;
+  const GATEWAY_HEIGHT = 62;
+  const BOARD_PAD = 78;
+  const MIN_SCALE = 0.22;
+  const MAX_SCALE = 2.35;
+
+  const confidenceColors = {
+    observed: "#1f9d5c",
+    "source-confirmed": "#2a2950",
+    inferred: "#8a733a",
+    unknown: "#777785"
+  };
+  const confidenceRank = {
+    observed: 0,
+    "source-confirmed": 1,
+    inferred: 2,
+    unknown: 3
+  };
+  const AFFORDANCE_GROUPS = [
+    { id: "action", label: "Actions", hint: "Things the user does", signal: "DO", marker: "●" },
+    { id: "navigation", label: "Navigation", hint: "Where the user can go", signal: "GO", marker: "→" },
+    { id: "information", label: "Information shown", hint: "What the screen communicates", signal: "KNOW", marker: "i" }
+  ];
+  const affordanceGroupRank = new Map(AFFORDANCE_GROUPS.map((group, index) => [group.id, index]));
+
+  const data = JSON.parse(document.getElementById("breadboard-data").textContent);
+  const viewerConfigNode = document.getElementById("viewer-config");
+  const viewerConfig = viewerConfigNode ? JSON.parse(viewerConfigNode.textContent || "{}") : {};
+  const sketchLink = document.getElementById("sketch-link");
+  if (sketchLink && viewerConfig.sketchHref) {
+    sketchLink.href = viewerConfig.sketchHref;
+    sketchLink.hidden = false;
+  }
+  const placesById = new Map(data.places.map((place) => [place.id, place]));
+  const shellPlace = data.places.find((place) => place.kind === "shell") || null;
+
+  // Journey steps may use a shell affordance (global header) or a section subnav tab while standing on a screen.
+  function stepAffordance(step) {
+    const from = placesById.get(step.from);
+    const own = from && (from.affordances || []).find((item) => item.id === step.affordance);
+    if (own || !from) return own;
+    const subnav = data.places.find((place) => place.kind === "subnav" && place.group === from.group && place.id !== from.id);
+    const isScreen = from.kind === "screen" || from.kind === "state";
+    const hosts = [isScreen && from.shell !== false ? shellPlace : null,
+      isScreen && from.subnav !== false ? subnav : null].filter(Boolean);
+    for (const host of hosts) {
+      const found = (host.affordances || []).find((item) => item.id === step.affordance);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  const entryIds = new Set(data.entry_place_ids || []);
+
+  const rawConnections = [];
+  const terminalConnections = [];
+  for (const place of data.places) {
+    for (const affordance of place.affordances || []) {
+      const outcome = affordance.outcome || {};
+      if (outcome.target && placesById.has(outcome.target)) {
+        rawConnections.push({
+          key: `${place.id}:${affordance.id}:${outcome.target}`,
+          fromPlace: place.id,
+          toPlace: outcome.target,
+          affordance,
+          confidence: affordance.confidence || "unknown"
+        });
+      } else if (["external", "unknown"].includes(outcome.type)) {
+        terminalConnections.push({
+          key: `${place.id}:${affordance.id}:${outcome.type}`,
+          fromPlace: place.id,
+          toPlace: null,
+          terminalType: outcome.type,
+          terminalLabel: outcome.external_url || outcome.detail || "Unresolved outcome",
+          affordance,
+          confidence: affordance.confidence || "unknown"
+        });
+      }
+    }
+  }
+
+  const sections = [];
+  const sectionsById = new Map();
+  const sectionIdByPlace = new Map();
+  const sectionByName = new Map();
+  for (const place of data.places) {
+    let section = sectionByName.get(place.group);
+    if (!section) {
+      section = {
+        id: `section-${sections.length}`,
+        name: place.group,
+        places: [],
+        entry: false,
+        affordanceCount: 0,
+        internalCount: 0,
+        crossCount: 0,
+        neighborIds: new Set()
+      };
+      sections.push(section);
+      sectionsById.set(section.id, section);
+      sectionByName.set(section.name, section);
+    }
+    section.places.push(place);
+    section.affordanceCount += (place.affordances || []).length;
+    section.entry ||= entryIds.has(place.id);
+    sectionIdByPlace.set(place.id, section.id);
+  }
+  for (const connection of rawConnections) {
+    const fromSection = sectionsById.get(sectionIdByPlace.get(connection.fromPlace));
+    const toSection = sectionsById.get(sectionIdByPlace.get(connection.toPlace));
+    if (fromSection.id === toSection.id) {
+      fromSection.internalCount += 1;
+    } else {
+      fromSection.crossCount += 1;
+      toSection.crossCount += 1;
+      fromSection.neighborIds.add(toSection.id);
+      toSection.neighborIds.add(fromSection.id);
+    }
+  }
+
+  const dom = {
+    title: document.getElementById("document-title"),
+    summary: document.getElementById("document-summary"),
+    sectionCount: document.getElementById("section-count"),
+    placeCount: document.getElementById("place-count"),
+    affordanceCount: document.getElementById("affordance-count"),
+    gapCount: document.getElementById("gap-count"),
+    search: document.getElementById("board-search"),
+    searchResults: document.getElementById("search-results"),
+    journey: document.getElementById("journey-select"),
+    evidenceMenu: document.getElementById("evidence-menu"),
+    evidenceCount: document.getElementById("evidence-count"),
+    homeCrumb: document.getElementById("home-crumb"),
+    crumbSeparator: document.getElementById("crumb-separator"),
+    currentCrumb: document.getElementById("current-crumb"),
+    rail: document.querySelector(".map-rail"),
+    railEyebrow: document.getElementById("rail-eyebrow"),
+    railTitle: document.getElementById("rail-title"),
+    railSummary: document.getElementById("rail-summary"),
+    railList: document.getElementById("rail-list"),
+    railFooter: document.getElementById("rail-footer"),
+    backToApp: document.getElementById("back-to-app"),
+    modeLabel: document.getElementById("mode-label"),
+    caption: document.getElementById("view-caption"),
+    visibleCount: document.getElementById("visible-count"),
+    zoomReadout: document.getElementById("zoom-readout"),
+    canvasHint: document.getElementById("canvas-hint-text"),
+    svg: document.getElementById("breadboard-svg"),
+    canvasShell: document.getElementById("canvas-shell"),
+    viewport: document.getElementById("viewport"),
+    connections: document.getElementById("connection-layer"),
+    portals: document.getElementById("portal-layer"),
+    nodes: document.getElementById("node-layer"),
+    inspector: document.getElementById("inspector"),
+    inspectorContent: document.getElementById("inspector-content"),
+    closeInspector: document.getElementById("close-inspector"),
+    drawerScrim: document.getElementById("drawer-scrim"),
+    help: document.getElementById("help-dialog")
+  };
+
+  const state = {
+    mode: "overview",
+    sectionId: null,
+    journeyId: "",
+    showAllOverviewLinks: false,
+    activeConfidence: new Set(["observed", "source-confirmed", "inferred", "unknown"]),
+    query: "",
+    selectedNodeKey: null,
+    selectedEdgeKey: null,
+    inspectorContext: null,
+    returnFocusElement: null,
+    scale: 1,
+    translateX: 0,
+    translateY: 0,
+    pointer: null,
+    hasInteracted: false
+  };
+
+  let currentModel = null;
+  let currentLayout = null;
+  const nodeElements = new Map();
+  const edgeElements = new Map();
+
+  function svgElement(name, attributes = {}) {
+    const element = document.createElementNS(SVG_NS, name);
+    for (const [key, value] of Object.entries(attributes)) {
+      if (value !== undefined && value !== null) element.setAttribute(key, String(value));
+    }
+    return element;
+  }
+
+  function htmlElement(name, className, text) {
+    const element = document.createElement(name);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+
+  function truncate(value, maxLength) {
+    const text = String(value || "");
+    return text.length > maxLength ? `${text.slice(0, Math.max(1, maxLength - 1))}…` : text;
+  }
+
+  function plural(count, singular, pluralForm = `${singular}s`) {
+    return `${count} ${count === 1 ? singular : pluralForm}`;
+  }
+
+  function affordanceCategory(affordance) {
+    const kind = affordance.kind || "";
+    if (["copy", "system"].includes(kind)) return "information";
+    if (["link", "tab"].includes(kind)) return "navigation";
+    if (kind === "menu-item" && ["navigate", "open", "external"].includes(affordance.outcome?.type)) {
+      return "navigation";
+    }
+    return "action";
+  }
+
+  function searchablePlace(place) {
+    const affordanceText = (place.affordances || []).flatMap((item) => [
+      item.label,
+      item.kind,
+      affordanceCategory(item),
+      item.description,
+      item.condition,
+      item.outcome?.detail,
+      item.outcome?.external_url
+    ]);
+    const evidenceText = (place.evidence || []).flatMap((item) => [item.ref, item.note]);
+    return [place.name, place.kind, place.route, place.group, place.summary, ...affordanceText, ...evidenceText]
+      .filter(Boolean)
+      .join(" ")
+      .toLocaleLowerCase();
+  }
+
+  function worstConfidence(items) {
+    return items.reduce((worst, item) => {
+      const confidence = item.confidence || "unknown";
+      return confidenceRank[confidence] > confidenceRank[worst] ? confidence : worst;
+    }, "observed");
+  }
+
+  function displayAffordances(place) {
+    return [...(place.affordances || [])]
+      .sort(
+        (first, second) =>
+          affordanceGroupRank.get(affordanceCategory(first)) -
+          affordanceGroupRank.get(affordanceCategory(second))
+      )
+      .slice(0, MAX_AFFORDANCE_ROWS);
+  }
+
+  function placeHeight(place) {
+    const rowCount = Math.min(MAX_AFFORDANCE_ROWS, Math.max(1, (place.affordances || []).length));
+    const overflowRow = (place.affordances || []).length > MAX_AFFORDANCE_ROWS ? 1 : 0;
+    return PLACE_HEADER + (rowCount + overflowRow) * AFFORDANCE_ROW + PLACE_FOOT;
+  }
+
+  function aggregatePairEdges(records, keyForFrom, keyForTo) {
+    const pairs = new Map();
+    for (const record of records) {
+      const from = keyForFrom(record);
+      const to = keyForTo(record);
+      if (!from || !to || from === to) continue;
+      const ordered = [from, to].sort();
+      const key = `${ordered[0]}|${ordered[1]}`;
+      if (!pairs.has(key)) {
+        pairs.set(key, {
+          key,
+          from: ordered[0],
+          to: ordered[1],
+          forwardCount: 0,
+          reverseCount: 0,
+          records: []
+        });
+      }
+      const edge = pairs.get(key);
+      if (from === edge.from) edge.forwardCount += 1;
+      else edge.reverseCount += 1;
+      edge.records.push(record);
+    }
+    return [...pairs.values()].map((edge) => {
+      if (edge.forwardCount === 0 && edge.reverseCount > 0) {
+        return {
+          ...edge,
+          from: edge.to,
+          to: edge.from,
+          forwardCount: edge.reverseCount,
+          reverseCount: 0,
+          count: edge.records.length,
+          both: false,
+          confidence: worstConfidence(edge.records)
+        };
+      }
+      return {
+        ...edge,
+        count: edge.records.length,
+        both: edge.forwardCount > 0 && edge.reverseCount > 0,
+        confidence: worstConfidence(edge.records)
+      };
+    });
+  }
+
+  function primaryOverviewEdges(allEdges, nodeIds) {
+    if (allEdges.length <= nodeIds.length + 2) return new Set(allEdges.map((edge) => edge.key));
+
+    const parent = new Map(nodeIds.map((id) => [id, id]));
+    const find = (id) => {
+      let root = id;
+      while (parent.get(root) !== root) root = parent.get(root);
+      while (parent.get(id) !== id) {
+        const next = parent.get(id);
+        parent.set(id, root);
+        id = next;
+      }
+      return root;
+    };
+    const union = (first, second) => {
+      const a = find(first);
+      const b = find(second);
+      if (a === b) return false;
+      parent.set(a, b);
+      return true;
+    };
+
+    const ranked = [...allEdges].sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+    const selected = new Set();
+    for (const edge of ranked) {
+      if (union(edge.from, edge.to)) selected.add(edge.key);
+    }
+    const limit = Math.min(allEdges.length, Math.max(nodeIds.length - 1, nodeIds.length));
+    for (const edge of ranked) {
+      if (selected.size >= limit) break;
+      selected.add(edge.key);
+    }
+    return selected;
+  }
+
+  function buildOverviewModel() {
+    const nodes = sections.map((section) => ({
+      key: section.id,
+      type: "section",
+      section,
+      width: OVERVIEW_WIDTH,
+      height: OVERVIEW_HEIGHT,
+      confidence: worstConfidence(section.places),
+      searchText: [section.name, ...section.places.map(searchablePlace)].join(" ").toLocaleLowerCase()
+    }));
+    const allEdges = aggregatePairEdges(
+      rawConnections.filter((connection) => sectionIdByPlace.get(connection.fromPlace) !== sectionIdByPlace.get(connection.toPlace)),
+      (connection) => sectionIdByPlace.get(connection.fromPlace),
+      (connection) => sectionIdByPlace.get(connection.toPlace)
+    );
+    const primary = primaryOverviewEdges(allEdges, nodes.map((node) => node.key));
+    const edges = state.showAllOverviewLinks ? allEdges : allEdges.filter((edge) => primary.has(edge.key));
+    return {
+      mode: "overview",
+      nodes,
+      edges: edges.map((edge) => ({ ...edge, type: "overview-edge" })),
+      allEdgeCount: allEdges.length,
+      hiddenEdgeCount: allEdges.length - edges.length
+    };
+  }
+
+  function buildSectionModel(section) {
+    const localIds = new Set(section.places.map((place) => place.id));
+    const nodes = section.places.map((place) => ({
+      key: `place:${place.id}`,
+      type: "place",
+      place,
+      width: PLACE_WIDTH,
+      height: placeHeight(place),
+      confidence: place.confidence || "unknown",
+      searchText: searchablePlace(place)
+    }));
+    const portalMap = new Map();
+    const records = [];
+
+    const portalForSection = (sectionId) => {
+      const key = `portal:${sectionId}`;
+      if (!portalMap.has(key)) {
+        const targetSection = sectionsById.get(sectionId);
+        portalMap.set(key, {
+          key,
+          type: "portal",
+          portalType: "section",
+          sectionId,
+          name: targetSection.name,
+          width: PORTAL_WIDTH,
+          height: PORTAL_HEIGHT,
+          incoming: 0,
+          outgoing: 0,
+          records: [],
+          searchText: targetSection.name.toLocaleLowerCase()
+        });
+      }
+      return portalMap.get(key);
+    };
+
+    const terminalPortal = (terminalType) => {
+      const key = `portal:${terminalType}`;
+      if (!portalMap.has(key)) {
+        portalMap.set(key, {
+          key,
+          type: "portal",
+          portalType: terminalType,
+          name: terminalType === "external" ? "Outside this app" : "Unresolved outcomes",
+          width: PORTAL_WIDTH,
+          height: PORTAL_HEIGHT,
+          incoming: 0,
+          outgoing: 0,
+          records: [],
+          searchText: terminalType
+        });
+      }
+      return portalMap.get(key);
+    };
+
+    for (const connection of rawConnections) {
+      const fromLocal = localIds.has(connection.fromPlace);
+      const toLocal = localIds.has(connection.toPlace);
+      if (!fromLocal && !toLocal) continue;
+      if (fromLocal && toLocal) {
+        records.push({ ...connection, fromKey: `place:${connection.fromPlace}`, toKey: `place:${connection.toPlace}` });
+        continue;
+      }
+      if (fromLocal) {
+        const portal = portalForSection(sectionIdByPlace.get(connection.toPlace));
+        portal.outgoing += 1;
+        portal.records.push(connection);
+      } else {
+        const portal = portalForSection(sectionIdByPlace.get(connection.fromPlace));
+        portal.incoming += 1;
+        portal.records.push(connection);
+      }
+    }
+
+    for (const connection of terminalConnections.filter((item) => localIds.has(item.fromPlace))) {
+      const portal = terminalPortal(connection.terminalType);
+      portal.outgoing += 1;
+      portal.records.push(connection);
+    }
+
+    const portalRecords = [...portalMap.values()].flatMap((portal) => portal.records);
+    const gateway = portalRecords.length ? {
+      key: `gateway:${section.id}`,
+      type: "gateway",
+      name: `${section.name} boundary`,
+      width: GATEWAY_WIDTH,
+      height: GATEWAY_HEIGHT,
+      incoming: portalRecords.filter((record) => !localIds.has(record.fromPlace)).length,
+      outgoing: portalRecords.filter((record) => localIds.has(record.fromPlace)).length,
+      records: portalRecords,
+      confidence: worstConfidence(portalRecords),
+      searchText: `${section.name} boundary cross-section connections`.toLocaleLowerCase()
+    } : null;
+
+    for (const portal of portalMap.values()) {
+      portal.confidence = worstConfidence(portal.records);
+      for (const record of portal.records) {
+        const leavesSection = localIds.has(record.fromPlace);
+        records.push({
+          ...record,
+          fromKey: leavesSection ? gateway.key : portal.key,
+          toKey: leavesSection ? portal.key : gateway.key
+        });
+      }
+    }
+    const edges = aggregatePairEdges(records, (record) => record.fromKey, (record) => record.toKey)
+      .map((edge) => ({ ...edge, type: "section-edge" }));
+    return {
+      mode: "section",
+      section,
+      nodes: [...nodes, ...(gateway ? [gateway] : []), ...portalMap.values()],
+      edges,
+      allEdgeCount: edges.length,
+      hiddenEdgeCount: 0
+    };
+  }
+
+  function findRawConnection(step) {
+    return rawConnections.find((connection) =>
+      connection.fromPlace === step.from &&
+      connection.toPlace === step.to &&
+      connection.affordance.id === step.affordance
+    );
+  }
+
+  function buildJourneyModel(journey) {
+    const placeIds = [journey.steps[0].from, ...journey.steps.map((step) => step.to)];
+    const nodes = placeIds.map((placeId, index) => {
+      const place = placesById.get(placeId);
+      return {
+        key: `journey:${index}`,
+        type: "journey-place",
+        place,
+        stepNumber: index + 1,
+        width: JOURNEY_WIDTH,
+        height: JOURNEY_HEIGHT,
+        confidence: place.confidence || "unknown",
+        searchText: searchablePlace(place)
+      };
+    });
+    const edges = journey.steps.map((step, index) => {
+      const raw = findRawConnection(step);
+      const affordance = stepAffordance(step);
+      const record = raw || {
+        key: `journey:${journey.id}:${index}`,
+        fromPlace: step.from,
+        toPlace: step.to,
+        affordance,
+        confidence: affordance.confidence || "unknown"
+      };
+      return {
+        key: `journey-edge:${index}`,
+        type: "journey-edge",
+        from: `journey:${index}`,
+        to: `journey:${index + 1}`,
+        forwardCount: 1,
+        reverseCount: 0,
+        both: false,
+        count: 1,
+        records: [record],
+        confidence: record.confidence
+      };
+    });
+    return {
+      mode: "journey",
+      journey,
+      nodes,
+      edges,
+      allEdgeCount: edges.length,
+      hiddenEdgeCount: 0
+    };
+  }
+
+  function overviewOrder(nodes, edges) {
+    const adjacency = new Map(nodes.map((node) => [node.key, []]));
+    for (const edge of edges) {
+      adjacency.get(edge.from)?.push(edge.to);
+      adjacency.get(edge.to)?.push(edge.from);
+    }
+    const entries = nodes.filter((node) => node.section.entry).map((node) => node.key);
+    const queue = [...entries, ...nodes.map((node) => node.key)];
+    const seen = new Set();
+    const order = [];
+    for (let cursor = 0; cursor < queue.length; cursor += 1) {
+      const key = queue[cursor];
+      if (seen.has(key)) continue;
+      seen.add(key);
+      order.push(key);
+      const neighbors = [...(adjacency.get(key) || [])].sort((first, second) => {
+        const a = sectionsById.get(first);
+        const b = sectionsById.get(second);
+        return b.crossCount - a.crossCount || a.name.localeCompare(b.name);
+      });
+      queue.push(...neighbors);
+    }
+    return order;
+  }
+
+  function gridLayout(nodes, orderKeys, columnCount, gapX, gapY, leftOffset = BOARD_PAD) {
+    const byKey = new Map(nodes.map((node) => [node.key, node]));
+    const positions = new Map();
+    const rows = [];
+    orderKeys.forEach((key, index) => {
+      const row = Math.floor(index / columnCount);
+      if (!rows[row]) rows[row] = [];
+      rows[row].push(byKey.get(key));
+    });
+    const rowHeights = rows.map((row) => Math.max(...row.map((node) => node.height)));
+    let y = BOARD_PAD;
+    let maxX = 0;
+    rows.forEach((row, rowIndex) => {
+      row.forEach((node, columnIndex) => {
+        const x = leftOffset + columnIndex * (node.width + gapX);
+        positions.set(node.key, { x, y, width: node.width, height: node.height });
+        maxX = Math.max(maxX, x + node.width);
+      });
+      y += rowHeights[rowIndex] + gapY;
+    });
+    return { positions, maxX, maxY: y - gapY };
+  }
+
+  function layoutOverview(model) {
+    const count = model.nodes.length;
+    const columns = count <= 2 ? count : count <= 4 ? 2 : count <= 9 ? 3 : 4;
+    const order = overviewOrder(model.nodes, model.edges);
+    const grid = gridLayout(model.nodes, order, Math.max(1, columns), 178, 96);
+    return {
+      positions: grid.positions,
+      bounds: {
+        minX: 0,
+        minY: 0,
+        maxX: grid.maxX + BOARD_PAD,
+        maxY: grid.maxY + BOARD_PAD,
+        width: grid.maxX + BOARD_PAD,
+        height: grid.maxY + BOARD_PAD
+      }
+    };
+  }
+
+  function layoutSection(model) {
+    const placeNodes = model.nodes.filter((node) => node.type === "place");
+    const portals = model.nodes.filter((node) => node.type === "portal");
+    const gateway = model.nodes.find((node) => node.type === "gateway");
+    const incoming = portals.filter((portal) => portal.incoming > 0 && portal.outgoing === 0);
+    const outgoing = portals.filter((portal) => portal.outgoing > 0 || portal.incoming === 0);
+    const columns = placeNodes.length <= 2 ? placeNodes.length : placeNodes.length <= 6 ? 2 : 3;
+    const leftOffset = incoming.length ? BOARD_PAD + PORTAL_WIDTH + 78 : BOARD_PAD;
+    const grid = gridLayout(
+      placeNodes,
+      placeNodes.map((node) => node.key),
+      Math.max(1, columns),
+      104,
+      78,
+      leftOffset
+    );
+    const positions = grid.positions;
+    if (gateway) {
+      for (const position of positions.values()) position.y += 116;
+      grid.maxY += 116;
+      const placeCenter = (leftOffset + grid.maxX) / 2;
+      positions.set(gateway.key, {
+        x: placeCenter - gateway.width / 2,
+        y: BOARD_PAD,
+        width: gateway.width,
+        height: gateway.height
+      });
+    }
+    const contentHeight = Math.max(grid.maxY - BOARD_PAD, 240);
+    const placeRight = grid.maxX;
+
+    const positionPortals = (items, x) => {
+      const totalHeight = items.length * PORTAL_HEIGHT + Math.max(0, items.length - 1) * 34;
+      let y = BOARD_PAD + Math.max(0, (contentHeight - totalHeight) / 2);
+      for (const portal of items) {
+        positions.set(portal.key, { x, y, width: portal.width, height: portal.height });
+        y += PORTAL_HEIGHT + 34;
+      }
+    };
+    positionPortals(incoming, BOARD_PAD);
+    positionPortals(outgoing, placeRight + 78);
+
+    let maxX = placeRight;
+    let maxY = grid.maxY;
+    for (const position of positions.values()) {
+      maxX = Math.max(maxX, position.x + position.width);
+      maxY = Math.max(maxY, position.y + position.height);
+    }
+    return {
+      positions,
+      bounds: {
+        minX: 0,
+        minY: 0,
+        maxX: maxX + BOARD_PAD,
+        maxY: maxY + BOARD_PAD,
+        width: maxX + BOARD_PAD,
+        height: maxY + BOARD_PAD
+      }
+    };
+  }
+
+  function layoutJourney(model) {
+    const count = model.nodes.length;
+    const columns = Math.min(count, count <= 4 ? count : 4);
+    const positions = new Map();
+    const gapX = 124;
+    const gapY = 116;
+    const rowWidth = columns * JOURNEY_WIDTH + Math.max(0, columns - 1) * gapX;
+    let maxY = 0;
+    model.nodes.forEach((node, index) => {
+      const row = Math.floor(index / columns);
+      const offset = index % columns;
+      const column = row % 2 === 0 ? offset : columns - 1 - offset;
+      const x = BOARD_PAD + column * (JOURNEY_WIDTH + gapX);
+      const y = BOARD_PAD + row * (JOURNEY_HEIGHT + gapY);
+      positions.set(node.key, { x, y, width: node.width, height: node.height });
+      maxY = Math.max(maxY, y + node.height);
+    });
+    return {
+      positions,
+      bounds: {
+        minX: 0,
+        minY: 0,
+        maxX: rowWidth + BOARD_PAD * 2,
+        maxY: maxY + BOARD_PAD,
+        width: rowWidth + BOARD_PAD * 2,
+        height: maxY + BOARD_PAD
+      }
+    };
+  }
+
+  function buildCurrentModel() {
+    if (state.mode === "section") return buildSectionModel(sectionsById.get(state.sectionId));
+    if (state.mode === "journey") {
+      const journey = (data.journeys || []).find((item) => item.id === state.journeyId);
+      if (journey) return buildJourneyModel(journey);
+    }
+    return buildOverviewModel();
+  }
+
+  function buildCurrentLayout(model) {
+    if (model.mode === "section") return layoutSection(model);
+    if (model.mode === "journey") return layoutJourney(model);
+    return layoutOverview(model);
+  }
+
+  function edgeEndpoints(fromPosition, toPosition) {
+    const fromCenter = {
+      x: fromPosition.x + fromPosition.width / 2,
+      y: fromPosition.y + fromPosition.height / 2
+    };
+    const toCenter = {
+      x: toPosition.x + toPosition.width / 2,
+      y: toPosition.y + toPosition.height / 2
+    };
+    const dx = toCenter.x - fromCenter.x;
+    const dy = toCenter.y - fromCenter.y;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      return {
+        source: { x: dx >= 0 ? fromPosition.x + fromPosition.width : fromPosition.x, y: fromCenter.y },
+        target: { x: dx >= 0 ? toPosition.x : toPosition.x + toPosition.width, y: toCenter.y },
+        axis: "horizontal"
+      };
+    }
+    return {
+      source: { x: fromCenter.x, y: dy >= 0 ? fromPosition.y + fromPosition.height : fromPosition.y },
+      target: { x: toCenter.x, y: dy >= 0 ? toPosition.y : toPosition.y + toPosition.height },
+      axis: "vertical"
+    };
+  }
+
+  function connectionPath(endpoints) {
+    const { source, target, axis } = endpoints;
+    if (axis === "horizontal") {
+      const control = Math.max(56, Math.abs(target.x - source.x) * 0.42);
+      const direction = target.x >= source.x ? 1 : -1;
+      return `M ${source.x} ${source.y} C ${source.x + control * direction} ${source.y}, ${target.x - control * direction} ${target.y}, ${target.x} ${target.y}`;
+    }
+    const control = Math.max(52, Math.abs(target.y - source.y) * 0.42);
+    const direction = target.y >= source.y ? 1 : -1;
+    return `M ${source.x} ${source.y} C ${source.x} ${source.y + control * direction}, ${target.x} ${target.y - control * direction}, ${target.x} ${target.y}`;
+  }
+
+  function edgeTitle(edge) {
+    const names = new Map(currentModel.nodes.map((node) => [node.key, nodeLabel(node)]));
+    return `${names.get(edge.from)} ↔ ${names.get(edge.to)} · ${plural(edge.count, "connection")}`;
+  }
+
+  function nodeLabel(node) {
+    if (node.type === "section") return node.section.name;
+    if (node.type === "portal" || node.type === "gateway") return node.name;
+    return node.place.name;
+  }
+
+  function renderEdges() {
+    dom.connections.replaceChildren();
+    edgeElements.clear();
+    currentModel.edges.forEach((edge, order) => {
+      const from = currentLayout.positions.get(edge.from);
+      const to = currentLayout.positions.get(edge.to);
+      if (!from || !to) return;
+      const endpoints = edgeEndpoints(from, to);
+      const pathData = connectionPath(endpoints);
+      const group = svgElement("g", {
+        class: `edge-group ${edge.type}`,
+        "data-edge-key": edge.key,
+        style: `--order:${order}`
+      });
+      const marker = edge.type === "overview-edge" ? "overview" : edge.confidence;
+      const visible = svgElement("path", {
+        d: pathData,
+        class: `connection ${marker}`,
+        "marker-end": `url(#arrow-${marker})`,
+        "marker-start": edge.both ? `url(#arrow-${marker})` : null
+      });
+      const hit = svgElement("path", {
+        d: pathData,
+        class: "connection-hit",
+        tabindex: "0",
+        role: "button",
+        "aria-label": edgeTitle(edge)
+      });
+      const title = svgElement("title");
+      title.textContent = edgeTitle(edge);
+      visible.appendChild(title);
+      const open = (event) => {
+        event.stopPropagation();
+        state.selectedEdgeKey = edge.key;
+        state.selectedNodeKey = null;
+        openInspector({ type: "edge", edge });
+        updateVisualState();
+      };
+      hit.addEventListener("click", open);
+      hit.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          open(event);
+        }
+      });
+      group.append(visible, hit);
+
+      const showBadge = edge.type === "overview-edge" || edge.type === "journey-edge" || edge.count > 1;
+      if (showBadge) {
+        const midpoint = {
+          x: (endpoints.source.x + endpoints.target.x) / 2,
+          y: (endpoints.source.y + endpoints.target.y) / 2
+        };
+        const label = edge.type === "journey-edge"
+          ? truncate(edge.records[0].affordance.label, 24)
+          : edge.type === "overview-edge"
+            ? String(edge.count)
+            : `${edge.count} links`;
+        const width = Math.max(28, label.length * 6.8 + 16);
+        const badge = svgElement("g", { class: `edge-badge ${edge.type}`, transform: `translate(${midpoint.x} ${midpoint.y})` });
+        badge.append(
+          svgElement("rect", { x: -width / 2, y: -13, width, height: 26, rx: 13 }),
+          svgElement("text", { x: 0, y: 4, "text-anchor": "middle" })
+        );
+        badge.lastChild.textContent = label;
+        group.appendChild(badge);
+      }
+      dom.connections.appendChild(group);
+      edgeElements.set(edge.key, group);
+    });
+  }
+
+  function addSvgText(group, text, attributes, className) {
+    const element = svgElement("text", { ...attributes, class: className });
+    element.textContent = text;
+    group.appendChild(element);
+    return element;
+  }
+
+  function renderSectionNode(node, position, order) {
+    const section = node.section;
+    const group = svgElement("g", {
+      class: `graph-node section-node${section.entry ? " is-entry" : ""}`,
+      transform: `translate(${position.x} ${position.y})`,
+      tabindex: "0",
+      role: "button",
+      "aria-label": `${section.name}, ${plural(section.places.length, "place")}. Open section.`,
+      "data-node-key": node.key,
+      style: `--order:${order}`
+    });
+    group.appendChild(svgElement("rect", { class: "node-surface", width: node.width, height: node.height, rx: 12 }));
+    addSvgText(group, "SECTION", { x: 18, y: 25 }, "section-kicker");
+    if (section.entry) {
+      group.appendChild(svgElement("rect", { class: "entry-pill", x: node.width - 72, y: 13, width: 56, height: 22, rx: 11 }));
+      addSvgText(group, "ENTRY", { x: node.width - 44, y: 28, "text-anchor": "middle" }, "entry-label");
+    }
+    addSvgText(group, truncate(section.name, 26), { x: 18, y: 57 }, "section-name");
+    addSvgText(
+      group,
+      `${plural(section.places.length, "place")}  ·  ${plural(section.affordanceCount, "affordance")}`,
+      { x: 18, y: 81 },
+      "section-stats"
+    );
+    const sample = section.places.slice(0, 3).map((place) => place.name).join(" · ");
+    addSvgText(group, truncate(sample, 42), { x: 18, y: 108 }, "section-sample");
+    group.appendChild(svgElement("line", { class: "section-rule", x1: 18, y1: 124, x2: node.width - 18, y2: 124 }));
+    addSvgText(group, "Open section", { x: 18, y: 147 }, "section-action");
+    addSvgText(group, "→", { x: node.width - 22, y: 147, "text-anchor": "end" }, "section-arrow");
+    return group;
+  }
+
+  function renderPlaceNode(node, position, order) {
+    const place = node.place;
+    const group = svgElement("g", {
+      class: `graph-node place-node${entryIds.has(place.id) ? " is-entry" : ""}`,
+      transform: `translate(${position.x} ${position.y})`,
+      tabindex: "0",
+      role: "button",
+      "aria-label": `${place.name}, ${place.kind}, ${plural((place.affordances || []).length, "affordance")}`,
+      "data-node-key": node.key,
+      style: `--order:${order}`
+    });
+    group.appendChild(svgElement("rect", { class: "node-surface", width: node.width, height: node.height, rx: 9 }));
+    const dot = svgElement("circle", {
+      class: "place-confidence",
+      cx: 18,
+      cy: 19,
+      r: 4,
+      fill: place.confidence === "unknown" ? "none" : confidenceColors[place.confidence],
+      stroke: confidenceColors[place.confidence],
+      "stroke-width": 1.5
+    });
+    group.appendChild(dot);
+    addSvgText(group, place.kind.toUpperCase(), { x: 29, y: 23 }, "place-kind");
+    if (entryIds.has(place.id)) addSvgText(group, "ENTRY", { x: node.width - 16, y: 23, "text-anchor": "end" }, "place-entry");
+    addSvgText(group, truncate(place.name, 29), { x: 16, y: 50 }, "place-name");
+    addSvgText(group, truncate(place.route || place.summary, 45), { x: 16, y: 70 }, "place-route");
+    group.appendChild(svgElement("line", { class: "place-rule", x1: 0, y1: PLACE_HEADER, x2: node.width, y2: PLACE_HEADER }));
+
+    const affordances = displayAffordances(place);
+    const rows = affordances.length ? affordances : [{ label: "No affordances recorded", kind: "system", confidence: place.confidence }];
+    rows.forEach((affordance, index) => {
+      const y = PLACE_HEADER + index * AFFORDANCE_ROW;
+      const row = svgElement("g", { class: "affordance-row" });
+      row.appendChild(svgElement("circle", {
+        cx: 17,
+        cy: y + AFFORDANCE_ROW / 2,
+        r: 3.2,
+        fill: affordance.confidence === "unknown" ? "none" : confidenceColors[affordance.confidence] || confidenceColors.unknown,
+        stroke: confidenceColors[affordance.confidence] || confidenceColors.unknown,
+        "stroke-width": 1.2
+      }));
+      addSvgText(row, truncate(affordance.label, 32), { x: 29, y: y + 15 }, "affordance-label");
+      addSvgText(row, affordance.kind, { x: 29, y: y + 27 }, "affordance-kind");
+      if (affordance.outcome?.target || ["external", "unknown"].includes(affordance.outcome?.type)) {
+        addSvgText(row, "→", { x: node.width - 15, y: y + 22, "text-anchor": "end" }, "affordance-outcome");
+      }
+      if (index < rows.length - 1) {
+        row.appendChild(svgElement("line", { class: "affordance-rule", x1: 14, y1: y + AFFORDANCE_ROW, x2: node.width - 14, y2: y + AFFORDANCE_ROW }));
+      }
+      group.appendChild(row);
+    });
+    const hiddenCount = (place.affordances || []).length - affordances.length;
+    if (hiddenCount > 0) {
+      const y = PLACE_HEADER + rows.length * AFFORDANCE_ROW;
+      group.appendChild(svgElement("rect", { class: "overflow-row", x: 0, y, width: node.width, height: AFFORDANCE_ROW }));
+      addSvgText(group, `+ ${plural(hiddenCount, "more affordance")}`, { x: 16, y: y + 22 }, "overflow-label");
+      addSvgText(group, "View details", { x: node.width - 16, y: y + 22, "text-anchor": "end" }, "overflow-action");
+    }
+    return group;
+  }
+
+  function renderJourneyNode(node, position, order) {
+    const place = node.place;
+    const group = svgElement("g", {
+      class: "graph-node journey-node",
+      transform: `translate(${position.x} ${position.y})`,
+      tabindex: "0",
+      role: "button",
+      "aria-label": `Step ${node.stepNumber}, ${place.name}`,
+      "data-node-key": node.key,
+      style: `--order:${order}`
+    });
+    group.appendChild(svgElement("rect", { class: "node-surface", width: node.width, height: node.height, rx: 10 }));
+    group.appendChild(svgElement("circle", { class: "step-circle", cx: 28, cy: 28, r: 16 }));
+    addSvgText(group, String(node.stepNumber), { x: 28, y: 33, "text-anchor": "middle" }, "step-number");
+    addSvgText(group, place.group, { x: 54, y: 24 }, "journey-section");
+    addSvgText(group, place.kind, { x: 54, y: 40 }, "journey-kind");
+    addSvgText(group, truncate(place.name, 28), { x: 18, y: 71 }, "journey-name");
+    addSvgText(group, truncate(place.route || place.summary, 38), { x: 18, y: 93 }, "journey-route");
+    return group;
+  }
+
+  function renderPortalNode(node, position, order) {
+    const direction = node.incoming > 0 && node.outgoing > 0
+      ? "Two-way portal"
+      : node.incoming > 0
+        ? "Arrives from"
+        : "Continues to";
+    const group = svgElement("g", {
+      class: `graph-node portal-node ${node.portalType}`,
+      transform: `translate(${position.x} ${position.y})`,
+      tabindex: "0",
+      role: "button",
+      "aria-label": `${direction} ${node.name}, ${plural(node.records.length, "connection")}`,
+      "data-node-key": node.key,
+      style: `--order:${order}`
+    });
+    group.appendChild(svgElement("rect", { class: "portal-surface", width: node.width, height: node.height, rx: 9 }));
+    addSvgText(group, direction.toUpperCase(), { x: 14, y: 20 }, "portal-kicker");
+    addSvgText(group, truncate(node.name, 24), { x: 14, y: 43 }, "portal-name");
+    addSvgText(group, plural(node.records.length, "connection"), { x: 14, y: 61 }, "portal-count");
+    addSvgText(group, node.portalType === "section" ? "↗" : "→", { x: node.width - 13, y: 44, "text-anchor": "end" }, "portal-arrow");
+    return group;
+  }
+
+  function renderGatewayNode(node, position, order) {
+    const group = svgElement("g", {
+      class: "graph-node gateway-node",
+      transform: `translate(${position.x} ${position.y})`,
+      tabindex: "0",
+      role: "button",
+      "aria-label": `${node.name}, ${plural(node.records.length, "cross-section connection")}`,
+      "data-node-key": node.key,
+      style: `--order:${order}`
+    });
+    group.appendChild(svgElement("rect", { class: "gateway-surface", width: node.width, height: node.height, rx: 10 }));
+    addSvgText(group, "SECTION BOUNDARY", { x: 14, y: 19 }, "gateway-kicker");
+    addSvgText(group, truncate(node.name, 28), { x: 14, y: 39 }, "gateway-name");
+    addSvgText(group, plural(node.records.length, "cross-section link"), { x: 14, y: 54 }, "gateway-count");
+    addSvgText(group, "↔", { x: node.width - 14, y: 40, "text-anchor": "end" }, "gateway-arrow");
+    return group;
+  }
+
+  function renderNodes() {
+    dom.nodes.replaceChildren();
+    dom.portals.replaceChildren();
+    nodeElements.clear();
+    currentModel.nodes.forEach((node, order) => {
+      const position = currentLayout.positions.get(node.key);
+      let group;
+      if (node.type === "section") group = renderSectionNode(node, position, order);
+      else if (node.type === "place") group = renderPlaceNode(node, position, order);
+      else if (node.type === "journey-place") group = renderJourneyNode(node, position, order);
+      else if (node.type === "gateway") group = renderGatewayNode(node, position, order);
+      else group = renderPortalNode(node, position, order);
+
+      const activate = (event) => {
+        event.stopPropagation();
+        state.selectedNodeKey = node.key;
+        state.selectedEdgeKey = null;
+        if (node.type === "section") {
+          openSection(node.section.id);
+          return;
+        }
+        if (node.type === "portal" || node.type === "gateway") openInspector({ type: "portal", node });
+        else openInspector({ type: "place", place: node.place });
+        renderRail();
+        updateVisualState();
+      };
+      group.addEventListener("click", activate);
+      group.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          activate(event);
+        }
+      });
+      const title = svgElement("title");
+      title.textContent = nodeLabel(node);
+      group.appendChild(title);
+      if (node.type === "portal" || node.type === "gateway") dom.portals.appendChild(group);
+      else dom.nodes.appendChild(group);
+      nodeElements.set(node.key, group);
+    });
+  }
+
+  function evidenceList(evidence) {
+    const list = htmlElement("ul", "evidence-list");
+    for (const item of evidence || []) {
+      const row = htmlElement("li", "evidence-item");
+      row.append(htmlElement("strong", null, item.kind), htmlElement("code", null, item.ref));
+      if (item.note) row.appendChild(htmlElement("span", null, item.note));
+      list.appendChild(row);
+    }
+    return list;
+  }
+
+  function confidenceLabel(confidence) {
+    const label = htmlElement("span", `confidence-label ${confidence}`);
+    label.append(htmlElement("i", `confidence-dot ${confidence}`), document.createTextNode(confidence));
+    return label;
+  }
+
+  function formatOutcome(affordance, category) {
+    const outcome = affordance.outcome || {};
+    const target = outcome.target && placesById.get(outcome.target);
+    if (category === "navigation") {
+      if (target) return `Goes to ${target.name}`;
+      if (outcome.external_url) return `Opens ${outcome.external_url}`;
+      return outcome.detail || "Opens another place";
+    }
+    if (category === "action") {
+      if (outcome.detail) return outcome.detail;
+      if (target) return `Continues to ${target.name}`;
+      return String(outcome.type || affordance.kind || "action").replaceAll("-", " ");
+    }
+    return outcome.detail && outcome.detail !== affordance.label ? outcome.detail : "";
+  }
+
+  function renderAffordanceCard(affordance, group) {
+    const card = document.createElement("details");
+    card.className = `affordance-card is-${group.id}`;
+    const summary = document.createElement("summary");
+    const marker = htmlElement("i", "affordance-marker", group.marker);
+    marker.setAttribute("aria-hidden", "true");
+    const copy = htmlElement("span", "affordance-copy");
+    copy.appendChild(htmlElement("strong", null, affordance.label));
+    const outcomeSummary = formatOutcome(affordance, group.id);
+    if (outcomeSummary) copy.appendChild(htmlElement("small", null, outcomeSummary));
+    const disclosure = htmlElement("i", "disclosure-icon", "⌄");
+    disclosure.setAttribute("aria-hidden", "true");
+    summary.append(marker, copy, disclosure);
+    card.appendChild(summary);
+
+    const details = htmlElement("div", "affordance-detail");
+    if (affordance.description) details.appendChild(htmlElement("p", null, affordance.description));
+    if (affordance.condition) details.appendChild(htmlElement("p", "condition-copy", `Condition: ${affordance.condition}`));
+    if (affordance.outcome?.detail && affordance.outcome.detail !== outcomeSummary) {
+      details.appendChild(htmlElement("p", null, affordance.outcome.detail));
+    }
+    details.appendChild(confidenceLabel(affordance.confidence));
+    details.appendChild(evidenceList(affordance.evidence));
+    if (affordance.outcome?.target && placesById.has(affordance.outcome.target)) {
+      const target = placesById.get(affordance.outcome.target);
+      const button = htmlElement("button", "target-action", `Open ${target.name}`);
+      button.type = "button";
+      button.addEventListener("click", () => openPlaceInMap(target.id));
+      details.appendChild(button);
+    }
+    card.appendChild(details);
+    return card;
+  }
+
+  function inspectorHeader(kicker, title, summary) {
+    const header = htmlElement("header", "inspector-header");
+    header.append(htmlElement("p", "eyebrow", kicker), htmlElement("h2", null, title));
+    if (summary) header.appendChild(htmlElement("p", "inspector-summary", summary));
+    return header;
+  }
+
+  function renderPlaceInspector(place) {
+    const fragment = document.createDocumentFragment();
+    const header = inspectorHeader(`${place.group} / ${place.kind}`, place.name, place.summary);
+    if (place.route) header.appendChild(htmlElement("code", "inspector-route", place.route));
+    header.appendChild(confidenceLabel(place.confidence));
+    if (viewerConfig.sketchHref) {
+      const link = htmlElement("a", "inspector-sketch-link", place.sketch ? "Open fat marker sketch →" : "Open sketch (auto layout) →");
+      link.href = `${viewerConfig.sketchHref}#p=${encodeURIComponent(place.id)}`;
+      header.appendChild(link);
+    }
+    fragment.appendChild(header);
+
+    const affordanceSection = htmlElement("section", "inspector-section");
+    affordanceSection.appendChild(htmlElement("h3", null, plural((place.affordances || []).length, "affordance")));
+    const list = htmlElement("div", "affordance-list");
+    const affordances = place.affordances || [];
+    for (const group of AFFORDANCE_GROUPS) {
+      const items = affordances.filter((affordance) => affordanceCategory(affordance) === group.id);
+      if (!items.length) continue;
+      const groupSection = htmlElement("section", `affordance-group is-${group.id}`);
+      const groupHeading = htmlElement("header", "affordance-group-heading");
+      const signal = htmlElement("span", "affordance-group-signal", group.signal);
+      signal.setAttribute("aria-hidden", "true");
+      const groupCopy = htmlElement("div", "affordance-group-copy");
+      groupCopy.append(htmlElement("h4", null, group.label), htmlElement("p", null, group.hint));
+      const count = htmlElement("span", "affordance-group-count", String(items.length));
+      count.setAttribute("aria-label", plural(items.length, "item"));
+      groupHeading.append(signal, groupCopy, count);
+      groupSection.appendChild(groupHeading);
+      const groupItems = htmlElement("div", "affordance-items");
+      for (const affordance of items) groupItems.appendChild(renderAffordanceCard(affordance, group));
+      groupSection.appendChild(groupItems);
+      list.appendChild(groupSection);
+    }
+    if (!affordances.length) list.appendChild(htmlElement("p", "empty-copy", "No affordances were recorded."));
+    affordanceSection.appendChild(list);
+    fragment.appendChild(affordanceSection);
+
+    const evidenceSection = htmlElement("section", "inspector-section evidence-section");
+    evidenceSection.append(htmlElement("h3", null, "Place evidence"), evidenceList(place.evidence));
+    fragment.appendChild(evidenceSection);
+    return fragment;
+  }
+
+  function recordDestination(record) {
+    if (record.toPlace && placesById.has(record.toPlace)) return placesById.get(record.toPlace).name;
+    return record.terminalLabel || record.terminalType || "Unknown outcome";
+  }
+
+  function renderEdgeInspector(edge) {
+    const fromNode = currentModel.nodes.find((node) => node.key === edge.from);
+    const toNode = currentModel.nodes.find((node) => node.key === edge.to);
+    const fragment = document.createDocumentFragment();
+    const kicker = edge.type === "overview-edge" ? "Section linkage" : edge.type === "journey-edge" ? "Journey step" : "Local linkage";
+    const header = inspectorHeader(
+      kicker,
+      `${nodeLabel(fromNode)} ↔ ${nodeLabel(toNode)}`,
+      `${plural(edge.count, "connection")} collapsed into one readable line.`
+    );
+    header.appendChild(confidenceLabel(edge.confidence));
+    fragment.appendChild(header);
+
+    const section = htmlElement("section", "inspector-section");
+    section.appendChild(htmlElement("h3", null, "Underlying connections"));
+    const list = htmlElement("ol", "connection-list");
+    for (const record of edge.records) {
+      const row = htmlElement("li");
+      const from = placesById.get(record.fromPlace);
+      row.append(
+        htmlElement("strong", null, record.affordance.label),
+        htmlElement("span", null, `${from?.name || record.fromPlace} → ${recordDestination(record)}`),
+        confidenceLabel(record.confidence)
+      );
+      list.appendChild(row);
+    }
+    section.appendChild(list);
+    fragment.appendChild(section);
+
+    if (edge.type === "overview-edge") {
+      const actions = htmlElement("div", "inspector-actions");
+      for (const node of [fromNode, toNode]) {
+        const button = htmlElement("button", "target-action", `Open ${node.section.name}`);
+        button.type = "button";
+        button.addEventListener("click", () => openSection(node.section.id));
+        actions.appendChild(button);
+      }
+      fragment.appendChild(actions);
+    }
+    return fragment;
+  }
+
+  function renderPortalInspector(node) {
+    const fragment = document.createDocumentFragment();
+    const direction = node.type === "gateway"
+      ? "This boundary groups every connection between the section and the rest of the app."
+      : node.incoming > 0 && node.outgoing > 0
+        ? "Connections run in both directions."
+        : node.incoming > 0
+          ? "These connections arrive in this section."
+          : "These connections leave this section.";
+    const header = inspectorHeader(
+      node.type === "gateway" ? "Section boundary" : "Section portal",
+      node.name,
+      `${direction} ${plural(node.records.length, "connection")} total.`
+    );
+    header.appendChild(confidenceLabel(node.confidence));
+    fragment.appendChild(header);
+    const section = htmlElement("section", "inspector-section");
+    section.appendChild(htmlElement("h3", null, "Connections"));
+    const list = htmlElement("ol", "connection-list");
+    for (const record of node.records) {
+      const item = htmlElement("li");
+      item.append(
+        htmlElement("strong", null, record.affordance.label),
+        htmlElement("span", null, `${placesById.get(record.fromPlace)?.name || record.fromPlace} → ${recordDestination(record)}`)
+      );
+      list.appendChild(item);
+    }
+    section.appendChild(list);
+    fragment.appendChild(section);
+    if (node.sectionId) {
+      const button = htmlElement("button", "target-action full-width", `Open ${node.name}`);
+      button.type = "button";
+      button.addEventListener("click", () => openSection(node.sectionId));
+      fragment.appendChild(button);
+    }
+    return fragment;
+  }
+
+  function openInspector(context) {
+    state.returnFocusElement = document.activeElement;
+    state.inspectorContext = context;
+    dom.inspectorContent.replaceChildren();
+    if (context.type === "place") dom.inspectorContent.appendChild(renderPlaceInspector(context.place));
+    else if (context.type === "edge") dom.inspectorContent.appendChild(renderEdgeInspector(context.edge));
+    else dom.inspectorContent.appendChild(renderPortalInspector(context.node));
+    dom.inspector.classList.add("is-open");
+    dom.inspector.setAttribute("aria-hidden", "false");
+    dom.drawerScrim.hidden = false;
+    requestAnimationFrame(() => dom.closeInspector.focus({ preventScroll: true }));
+  }
+
+  function closeInspector() {
+    const returnFocusElement = state.returnFocusElement;
+    state.returnFocusElement = null;
+    state.inspectorContext = null;
+    state.selectedNodeKey = null;
+    state.selectedEdgeKey = null;
+    dom.inspector.classList.remove("is-open");
+    dom.inspector.setAttribute("aria-hidden", "true");
+    dom.drawerScrim.hidden = true;
+    updateVisualState();
+    if (returnFocusElement && document.contains(returnFocusElement)) {
+      requestAnimationFrame(() => returnFocusElement.focus({ preventScroll: true }));
+    }
+  }
+
+  function renderRailButton(title, meta, marker, action, selected = false) {
+    const button = htmlElement("button", `rail-item${selected ? " is-selected" : ""}`);
+    button.type = "button";
+    const number = htmlElement("span", "rail-marker", marker);
+    const copy = htmlElement("span", "rail-copy");
+    copy.append(htmlElement("strong", null, title), htmlElement("small", null, meta));
+    button.append(number, copy, htmlElement("span", "rail-arrow", "→"));
+    button.addEventListener("click", action);
+    return button;
+  }
+
+  function renderOverviewRail() {
+    dom.railEyebrow.textContent = "Bird's-eye view";
+    dom.railTitle.textContent = "App sections";
+    dom.railSummary.textContent = "Choose a section to see its places and local connections.";
+    dom.railList.setAttribute("aria-label", "App sections");
+    sections.forEach((section, index) => {
+      dom.railList.appendChild(renderRailButton(
+        section.name,
+        `${plural(section.places.length, "place")} · ${plural(section.neighborIds.size, "neighbor")}`,
+        String(index + 1).padStart(2, "0"),
+        () => openSection(section.id)
+      ));
+    });
+    const toggle = htmlElement(
+      "button",
+      "link-density-toggle",
+      state.showAllOverviewLinks ? "Show the backbone only" : `Show all ${currentModel.allEdgeCount} section links`
+    );
+    toggle.type = "button";
+    toggle.hidden = currentModel.hiddenEdgeCount === 0 && !state.showAllOverviewLinks;
+    toggle.addEventListener("click", () => {
+      state.showAllOverviewLinks = !state.showAllOverviewLinks;
+      renderView(true);
+    });
+    dom.railFooter.appendChild(toggle);
+  }
+
+  function renderSectionRail() {
+    const section = currentModel.section;
+    dom.railEyebrow.textContent = "Section detail";
+    dom.railTitle.textContent = section.name;
+    dom.railSummary.textContent = `${plural(section.places.length, "place")} with ${plural(section.affordanceCount, "affordance")} and compact links to neighboring sections.`;
+    dom.railList.setAttribute("aria-label", `${section.name} places`);
+    section.places.forEach((place, index) => {
+      dom.railList.appendChild(renderRailButton(
+        place.name,
+        place.route || place.kind,
+        String(index + 1).padStart(2, "0"),
+        () => selectPlace(place.id, true),
+        state.selectedNodeKey === `place:${place.id}`
+      ));
+    });
+  }
+
+  function renderJourneyRail() {
+    const journey = currentModel.journey;
+    dom.railEyebrow.textContent = "Focused journey";
+    dom.railTitle.textContent = journey.name;
+    dom.railSummary.textContent = journey.summary || "Only the places and connections in this journey are visible.";
+    dom.railList.setAttribute("aria-label", `${journey.name} steps`);
+    currentModel.nodes.forEach((node) => {
+      dom.railList.appendChild(renderRailButton(
+        node.place.name,
+        `${node.place.group} · ${node.place.kind}`,
+        String(node.stepNumber).padStart(2, "0"),
+        () => {
+          state.selectedNodeKey = node.key;
+          openInspector({ type: "place", place: node.place });
+          centerNode(node.key);
+          updateVisualState();
+        },
+        state.selectedNodeKey === node.key
+      ));
+    });
+  }
+
+  function resetRailFooter() {
+    dom.railFooter.querySelector(".link-density-toggle")?.remove();
+  }
+
+  function renderRail() {
+    dom.railList.replaceChildren();
+    resetRailFooter();
+    if (currentModel.mode === "section") renderSectionRail();
+    else if (currentModel.mode === "journey") renderJourneyRail();
+    else renderOverviewRail();
+  }
+
+  function updateChrome() {
+    const isOverview = currentModel.mode === "overview";
+    dom.backToApp.hidden = isOverview;
+    dom.crumbSeparator.hidden = isOverview;
+    dom.currentCrumb.hidden = isOverview;
+    dom.homeCrumb.setAttribute("aria-current", isOverview ? "page" : "false");
+    if (currentModel.mode === "section") {
+      dom.currentCrumb.textContent = currentModel.section.name;
+      dom.modeLabel.textContent = "Section";
+      dom.caption.textContent = currentModel.section.name;
+      dom.canvasHint.textContent = "Select a place for evidence and every recorded affordance";
+      dom.visibleCount.textContent = `${plural(currentModel.section.places.length, "place")} · ${plural(currentModel.edges.length, "visible link")}`;
+    } else if (currentModel.mode === "journey") {
+      dom.currentCrumb.textContent = currentModel.journey.name;
+      dom.modeLabel.textContent = "Journey";
+      dom.caption.textContent = currentModel.journey.name;
+      dom.canvasHint.textContent = "Only this journey is visible; select a step for evidence";
+      dom.visibleCount.textContent = `${plural(currentModel.nodes.length, "step")} · ${plural(currentModel.edges.length, "link")}`;
+    } else {
+      dom.currentCrumb.textContent = "";
+      dom.modeLabel.textContent = "Overview";
+      dom.caption.textContent = "Entire app";
+      dom.canvasHint.textContent = "Select a section to go one layer deeper";
+      const suffix = currentModel.hiddenEdgeCount
+        ? ` · ${currentModel.hiddenEdgeCount} quieter links hidden`
+        : "";
+      const linkName = state.showAllOverviewLinks ? "section link" : "key link";
+      dom.visibleCount.textContent = `${plural(currentModel.nodes.length, "section")} · ${plural(currentModel.edges.length, linkName)}${suffix}`;
+    }
+  }
+
+  function renderView(fit = true) {
+    closeInspector();
+    currentModel = buildCurrentModel();
+    currentLayout = buildCurrentLayout(currentModel);
+    renderEdges();
+    renderNodes();
+    renderRail();
+    updateChrome();
+    updateVisualState();
+    state.hasInteracted = false;
+    if (fit) requestAnimationFrame(() => {
+      fitMap();
+      state.hasInteracted = false;
+    });
+  }
+
+  function openOverview() {
+    state.mode = "overview";
+    state.sectionId = null;
+    state.journeyId = "";
+    dom.journey.value = "";
+    state.selectedNodeKey = null;
+    state.selectedEdgeKey = null;
+    renderView(true);
+  }
+
+  function openSection(sectionId, placeId = null) {
+    state.mode = "section";
+    state.sectionId = sectionId;
+    state.journeyId = "";
+    dom.journey.value = "";
+    state.selectedNodeKey = null;
+    state.selectedEdgeKey = null;
+    renderView(true);
+    if (placeId) requestAnimationFrame(() => selectPlace(placeId, true));
+  }
+
+  function openJourney(journeyId) {
+    state.mode = "journey";
+    state.journeyId = journeyId;
+    state.sectionId = null;
+    state.selectedNodeKey = null;
+    state.selectedEdgeKey = null;
+    renderView(true);
+  }
+
+  function selectPlace(placeId, center = false) {
+    const sectionId = sectionIdByPlace.get(placeId);
+    if (state.mode !== "section" || state.sectionId !== sectionId) {
+      openSection(sectionId, placeId);
+      return;
+    }
+    const key = `place:${placeId}`;
+    state.selectedNodeKey = key;
+    state.selectedEdgeKey = null;
+    openInspector({ type: "place", place: placesById.get(placeId) });
+    renderRail();
+    updateVisualState();
+    if (center) centerNode(key);
+  }
+
+  function openPlaceInMap(placeId) {
+    closeInspector();
+    openSection(sectionIdByPlace.get(placeId), placeId);
+  }
+
+  function renderSearchResults() {
+    const query = state.query.trim().toLocaleLowerCase();
+    dom.searchResults.replaceChildren();
+    if (!query) {
+      dom.searchResults.hidden = true;
+      dom.search.setAttribute("aria-expanded", "false");
+      return;
+    }
+    const matches = [];
+    for (const section of sections) {
+      if (section.name.toLocaleLowerCase().includes(query)) matches.push({ type: "section", section, score: 0 });
+    }
+    for (const place of data.places) {
+      const text = searchablePlace(place);
+      if (text.includes(query)) {
+        const nameMatch = place.name.toLocaleLowerCase().includes(query);
+        matches.push({ type: "place", place, score: nameMatch ? 1 : 2 });
+      }
+    }
+    matches.sort((a, b) => a.score - b.score || (a.section?.name || a.place.name).localeCompare(b.section?.name || b.place.name));
+    const unique = [];
+    const seen = new Set();
+    for (const match of matches) {
+      const key = match.type === "section" ? match.section.id : match.place.id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      unique.push(match);
+      if (unique.length === 9) break;
+    }
+    if (!unique.length) {
+      const empty = htmlElement("p", "search-empty", `No section or place matches “${state.query.trim()}”.`);
+      dom.searchResults.appendChild(empty);
+    }
+    unique.forEach((match) => {
+      const button = htmlElement("button", "search-result");
+      button.type = "button";
+      button.setAttribute("role", "option");
+      const type = match.type === "section" ? "Section" : match.place.kind;
+      const title = match.type === "section" ? match.section.name : match.place.name;
+      const meta = match.type === "section"
+        ? plural(match.section.places.length, "place")
+        : `${match.place.group}${match.place.route ? ` · ${match.place.route}` : ""}`;
+      button.append(htmlElement("span", "result-type", type), htmlElement("strong", null, title), htmlElement("small", null, meta));
+      button.addEventListener("click", () => {
+        if (match.type === "section") openSection(match.section.id);
+        else openSection(sectionIdByPlace.get(match.place.id), match.place.id);
+        clearSearch();
+      });
+      dom.searchResults.appendChild(button);
+    });
+    dom.searchResults.hidden = false;
+    dom.search.setAttribute("aria-expanded", "true");
+  }
+
+  function clearSearch() {
+    state.query = "";
+    dom.search.value = "";
+    renderSearchResults();
+    updateVisualState();
+  }
+
+  function updateVisualState() {
+    if (!currentModel) return;
+    const query = state.query.trim().toLocaleLowerCase();
+    for (const node of currentModel.nodes) {
+      const confidenceVisible = node.type === "section"
+        ? node.section.places.some((place) => state.activeConfidence.has(place.confidence || "unknown"))
+        : node.type === "portal" || node.type === "gateway"
+          ? node.records.some((record) => state.activeConfidence.has(record.confidence || "unknown"))
+          : state.activeConfidence.has(node.confidence || "unknown");
+      const queryVisible = !query || node.searchText.includes(query);
+      const element = nodeElements.get(node.key);
+      element?.classList.toggle("is-dimmed", !(confidenceVisible && queryVisible));
+      element?.classList.toggle("is-selected", state.selectedNodeKey === node.key);
+    }
+    for (const edge of currentModel.edges) {
+      const confidenceVisible = edge.records.some((record) => state.activeConfidence.has(record.confidence || "unknown"));
+      const fromNode = currentModel.nodes.find((node) => node.key === edge.from);
+      const toNode = currentModel.nodes.find((node) => node.key === edge.to);
+      const queryVisible = !query || fromNode.searchText.includes(query) || toNode.searchText.includes(query) || edge.records.some((record) => record.affordance.label.toLocaleLowerCase().includes(query));
+      const element = edgeElements.get(edge.key);
+      element?.classList.toggle("is-dimmed", !(confidenceVisible && queryVisible));
+      element?.classList.toggle("is-selected", state.selectedEdgeKey === edge.key);
+    }
+  }
+
+  function applyTransform() {
+    dom.viewport.setAttribute("transform", `translate(${state.translateX} ${state.translateY}) scale(${state.scale})`);
+    dom.zoomReadout.textContent = `${Math.round(state.scale * 100)}%`;
+  }
+
+  function clampScale(value) {
+    return Math.max(MIN_SCALE, Math.min(MAX_SCALE, value));
+  }
+
+  function zoomAt(factor, clientX, clientY) {
+    const rect = dom.svg.getBoundingClientRect();
+    const pointX = clientX === undefined ? rect.width / 2 : clientX - rect.left;
+    const pointY = clientY === undefined ? rect.height / 2 : clientY - rect.top;
+    const nextScale = clampScale(state.scale * factor);
+    const worldX = (pointX - state.translateX) / state.scale;
+    const worldY = (pointY - state.translateY) / state.scale;
+    state.translateX = pointX - worldX * nextScale;
+    state.translateY = pointY - worldY * nextScale;
+    state.scale = nextScale;
+    state.hasInteracted = true;
+    applyTransform();
+  }
+
+  function fitMap() {
+    if (!currentLayout) return;
+    const rect = dom.svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const pad = window.innerWidth <= 720 ? 28 : 58;
+    const bounds = currentLayout.bounds;
+    const width = Math.max(1, bounds.width);
+    const height = Math.max(1, bounds.height);
+    const preferredMax = currentModel.mode === "overview" ? 1.12 : 1;
+    const fitScale = Math.min((rect.width - pad * 2) / width, (rect.height - pad * 2) / height, preferredMax);
+    if (window.innerWidth <= 720 && currentModel.mode !== "journey" && fitScale < 0.72) {
+      state.scale = 0.72;
+      const anchorNode = currentModel.mode === "section"
+        ? currentModel.nodes.find((node) => node.type === "place")
+        : currentModel.nodes[0];
+      const anchor = currentLayout.positions.get(anchorNode.key);
+      state.translateX = rect.width / 2 - (anchor.x + anchor.width / 2) * state.scale;
+      state.translateY = Math.max(48, rect.height * 0.18) - anchor.y * state.scale;
+    } else {
+      state.scale = clampScale(fitScale);
+      state.translateX = (rect.width - width * state.scale) / 2 - bounds.minX * state.scale;
+      state.translateY = (rect.height - height * state.scale) / 2 - bounds.minY * state.scale;
+    }
+    applyTransform();
+  }
+
+  function centerNode(nodeKey) {
+    const position = currentLayout.positions.get(nodeKey);
+    if (!position) return;
+    const rect = dom.svg.getBoundingClientRect();
+    state.scale = clampScale(Math.max(state.scale, 0.88));
+    state.translateX = rect.width / 2 - (position.x + position.width / 2) * state.scale;
+    state.translateY = rect.height / 2 - (position.y + position.height / 2) * state.scale;
+    state.hasInteracted = true;
+    applyTransform();
+  }
+
+  function bindControls() {
+    dom.homeCrumb.addEventListener("click", openOverview);
+    dom.backToApp.addEventListener("click", openOverview);
+    dom.search.addEventListener("input", () => {
+      state.query = dom.search.value;
+      renderSearchResults();
+      updateVisualState();
+    });
+    dom.search.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        const first = dom.searchResults.querySelector("button");
+        if (first) {
+          event.preventDefault();
+          first.click();
+        }
+      }
+    });
+    dom.journey.addEventListener("change", () => {
+      if (dom.journey.value) openJourney(dom.journey.value);
+      else openOverview();
+    });
+    document.querySelectorAll("[data-confidence]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const confidence = button.dataset.confidence;
+        if (state.activeConfidence.has(confidence)) state.activeConfidence.delete(confidence);
+        else state.activeConfidence.add(confidence);
+        const active = state.activeConfidence.has(confidence);
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+        button.querySelector("b").textContent = active ? "On" : "Off";
+        dom.evidenceCount.textContent = String(state.activeConfidence.size);
+        updateVisualState();
+      });
+    });
+    document.getElementById("zoom-in").addEventListener("click", () => zoomAt(1.22));
+    document.getElementById("zoom-out").addEventListener("click", () => zoomAt(1 / 1.22));
+    document.getElementById("fit-map").addEventListener("click", fitMap);
+    document.getElementById("mobile-zoom-in").addEventListener("click", () => zoomAt(1.22));
+    document.getElementById("mobile-zoom-out").addEventListener("click", () => zoomAt(1 / 1.22));
+    document.getElementById("mobile-fit-map").addEventListener("click", fitMap);
+    document.getElementById("open-help").addEventListener("click", () => {
+      if (typeof dom.help.showModal === "function") dom.help.showModal();
+      else dom.help.setAttribute("open", "");
+    });
+    dom.closeInspector.addEventListener("click", closeInspector);
+    dom.drawerScrim.addEventListener("click", closeInspector);
+
+    dom.svg.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      zoomAt(Math.exp(-event.deltaY * 0.0012), event.clientX, event.clientY);
+    }, { passive: false });
+    dom.svg.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || event.target.closest?.(".graph-node, .connection-hit")) return;
+      dom.svg.setPointerCapture(event.pointerId);
+      state.pointer = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        translateX: state.translateX,
+        translateY: state.translateY
+      };
+      dom.svg.classList.add("is-panning");
+    });
+    dom.svg.addEventListener("pointermove", (event) => {
+      if (!state.pointer || state.pointer.id !== event.pointerId) return;
+      state.translateX = state.pointer.translateX + event.clientX - state.pointer.x;
+      state.translateY = state.pointer.translateY + event.clientY - state.pointer.y;
+      state.hasInteracted = true;
+      applyTransform();
+    });
+    const endPan = (event) => {
+      if (!state.pointer || state.pointer.id !== event.pointerId) return;
+      state.pointer = null;
+      dom.svg.classList.remove("is-panning");
+    };
+    dom.svg.addEventListener("pointerup", endPan);
+    dom.svg.addEventListener("pointercancel", endPan);
+    dom.svg.addEventListener("click", (event) => {
+      if (event.target === dom.svg || event.target.classList.contains("grid-plane")) closeInspector();
+    });
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".search-wrap")) dom.searchResults.hidden = true;
+      if (!event.target.closest(".evidence-menu")) dom.evidenceMenu.open = false;
+    });
+    document.addEventListener("keydown", (event) => {
+      const tag = event.target.tagName?.toLowerCase();
+      const isTyping = ["input", "select", "textarea"].includes(tag);
+      if (event.key === "Escape") {
+        if (dom.help.open) dom.help.close();
+        else if (dom.inspector.classList.contains("is-open")) closeInspector();
+        else if (state.query) clearSearch();
+        else if (state.mode !== "overview") openOverview();
+        return;
+      }
+      if (isTyping) return;
+      if (event.key === "/") {
+        event.preventDefault();
+        dom.search.focus();
+      } else if (event.key === "+" || event.key === "=") {
+        event.preventDefault();
+        zoomAt(1.22);
+      } else if (event.key === "-" || event.key === "_") {
+        event.preventDefault();
+        zoomAt(1 / 1.22);
+      } else if (event.key === "0") {
+        event.preventDefault();
+        fitMap();
+      } else if (event.key === "?") {
+        event.preventDefault();
+        if (typeof dom.help.showModal === "function") dom.help.showModal();
+      } else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key) && event.target === dom.svg) {
+        event.preventDefault();
+        const distance = 42;
+        if (event.key === "ArrowLeft") state.translateX += distance;
+        if (event.key === "ArrowRight") state.translateX -= distance;
+        if (event.key === "ArrowUp") state.translateY += distance;
+        if (event.key === "ArrowDown") state.translateY -= distance;
+        state.hasInteracted = true;
+        applyTransform();
+      }
+    });
+  }
+
+  function initializeHeader() {
+    const affordanceCount = data.places.reduce((sum, place) => sum + (place.affordances || []).length, 0);
+    dom.title.textContent = data.title;
+    dom.summary.textContent = data.summary || "Places, affordances, and connections.";
+    dom.sectionCount.textContent = sections.length;
+    dom.placeCount.textContent = data.places.length;
+    dom.affordanceCount.textContent = affordanceCount;
+    dom.gapCount.textContent = (data.gaps || []).length;
+    for (const journey of data.journeys || []) {
+      const option = document.createElement("option");
+      option.value = journey.id;
+      option.textContent = journey.name;
+      dom.journey.appendChild(option);
+    }
+  }
+
+  function initialize() {
+    initializeHeader();
+    bindControls();
+    renderView(true);
+    let resizeFrame;
+    window.addEventListener("resize", () => {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => {
+        if (!state.hasInteracted) fitMap();
+      });
+    });
+  }
+
+  initialize();
+})();
+</script>
+</body>
+</html>

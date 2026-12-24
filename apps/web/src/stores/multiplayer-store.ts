@@ -3,9 +3,10 @@
 import { create } from 'zustand';
 import type { Socket } from 'socket.io-client';
 import type { RoomState, ClientGameState, Combination } from '@tienlen/shared';
-import { detectCombination, isValidPlay } from '@tienlen/engine';
-import { getSocket, disconnectSocket } from '@/lib/socket';
-import { getOrCreateToken } from '@/lib/auth';
+import { detectCombination } from '@tienlen/engine';
+import { createSocket } from '../lib/socket';
+import { canPlayCards, orderHand } from './hand';
+import { clearAuth, getOrCreateToken } from '../lib/auth';
 
 interface ChatMessage {
   playerId: string;
@@ -28,6 +29,7 @@ interface MultiplayerStore {
 
   // Game state
   gameState: ClientGameState | null;
+  descending: boolean;
   selectedCardIds: Set<string>;
 
   // Chat
@@ -37,8 +39,9 @@ interface MultiplayerStore {
   error: string | null;
 
   // Actions - Auth
-  connect: (name?: string) => Promise<void>;
+  connect: (name?: string) => Promise<boolean>;
   disconnect: () => void;
+  enterRoomPage: (code: string) => () => void;
 
   // Actions - Room
   createRoom: () => Promise<string | null>;
@@ -51,6 +54,7 @@ interface MultiplayerStore {
   // Actions - Game
   toggleCard: (cardId: string) => void;
   clearSelection: () => void;
+  sortMyHand: () => void;
   playSelected: () => void;
   pass: () => void;
 
@@ -67,243 +71,298 @@ interface MultiplayerStore {
   clearError: () => void;
 }
 
-export const useMultiplayerStore = create<MultiplayerStore>((set, get) => ({
-  socket: null,
-  isConnected: false,
-  authToken: null,
-  userId: null,
-  userName: null,
-  roomState: null,
-  roomCode: null,
-  gameState: null,
-  selectedCardIds: new Set(),
-  chatMessages: [],
-  error: null,
+const TIMEOUT = 8000;
 
-  connect: async (name?: string) => {
-    try {
-      const auth = await getOrCreateToken(name);
-      const socket = getSocket(auth.token);
+function emptyRoom() {
+  return {
+    roomState: null,
+    roomCode: null,
+    gameState: null,
+    descending: false,
+    selectedCardIds: new Set<string>(),
+    chatMessages: [],
+  };
+}
 
-      set({
-        socket,
-        authToken: auth.token,
-        userId: auth.userId,
-        userName: auth.name,
-      });
+type Reply = { error?: string; room?: RoomState; success?: boolean };
 
+export function createMultiplayerStore(authenticate = getOrCreateToken, openSocket = createSocket) {
+  return create<MultiplayerStore>((set, get) => {
+    let connecting: Promise<boolean> | null = null;
+    let finishConnect: ((connected: boolean) => void) | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let revision = 0;
+    let entering = false;
+    let restoring = false;
+    let activePage: symbol | null = null;
+
+    function reset(error: string | null = null) {
+      revision++;
+      entering = restoring = false;
+      clearTimeout(timer);
+      finishConnect?.(false);
+      const { socket } = get();
+      if (socket) {
+        socket.io.off('reconnect_failed', failed);
+        socket.removeAllListeners();
+        socket.disconnect();
+      }
+      set({ ...emptyRoom(), socket: null, isConnected: false, authToken: null, userId: null, userName: null, error });
+    }
+
+    function failed() {
+      reset('Could not reconnect. Return to the lobby and try again.');
+    }
+
+    function bind(socket: Socket, userId: string) {
       socket.on('connect', () => {
-        set({ isConnected: true, error: null });
+        const { roomCode, gameState } = get();
+        clearTimeout(timer);
+        finishConnect?.(true);
+        if (roomCode && gameState) {
+          // The server restores an active seat and sends a private snapshot.
+          // Never submit an action against the pre-disconnect snapshot.
+          restoring = true;
+          timer = setTimeout(failed, TIMEOUT);
+          return;
+        }
+        // Waiting players lose their seat on disconnect.
+        set({ ...emptyRoom(), isConnected: true, error: null });
+        if (roomCode) void get().joinRoom(roomCode);
       });
 
       socket.on('disconnect', () => {
-        set({ isConnected: false });
+        if (!socket.active) return failed();
+        revision++;
+        entering = restoring = false;
+        clearTimeout(timer);
+        set({ isConnected: false, selectedCardIds: new Set(), error: 'Connection lost. Reconnecting…' });
       });
 
-      socket.on('connect_error', (err) => {
-        const msg = err.message?.toLowerCase() ?? '';
-        if (msg.includes('websocket') || msg.includes('xhr') || msg.includes('transport')) {
-          set({ error: 'Unable to reach the game server. Check your connection or try disabling ad blockers.' });
-        } else {
-          set({ error: `Connection error: ${err.message}` });
+      socket.on('connect_error', (err: Error) => {
+        // A rotated signing key can invalidate a cached session before it expires.
+        if (err.message === 'Invalid or expired token') clearAuth();
+        const error = /websocket|xhr|transport/i.test(err.message)
+          ? 'Could not reach the game server. Check your connection and try again.'
+          : err.message || 'Could not connect to the game server.';
+        if (connecting || !socket.active) reset(error);
+        else set({ error: 'Could not reach the game server. Reconnecting…' });
+      });
+      socket.io.on('reconnect_failed', failed);
+
+      socket.on('room_updated', (room: RoomState) => {
+        if (!room.players.some(player => player.id === userId)) return;
+        if (get().roomCode && room.code !== get().roomCode) return;
+        if (restoring && !room.isGameInProgress) {
+          // A rematch can have started while this client was offline. The server
+          // sends any final private snapshot before the reconnect room update.
+          clearTimeout(timer);
+          restoring = false;
+          set({ ...emptyRoom(), isConnected: true, error: null });
         }
+        // An ordinary room update can follow the final move. Keep the results.
+        set({ roomState: room, roomCode: room.code });
       });
-
-      // Room events
-      socket.on('room_updated', (roomState: RoomState) => {
-        set({ roomState });
-      });
-
       socket.on('room_closed', () => {
-        set({ roomState: null, roomCode: null, gameState: null });
+        // Switching rooms closes the old one before the new join is acknowledged.
+        if (entering && get().roomCode) set(emptyRoom());
+        else reset('This room has closed.');
       });
-
       socket.on('player_kicked', ({ playerId }: { playerId: string }) => {
-        if (playerId === auth.userId) {
-          set({ roomState: null, roomCode: null, gameState: null, error: 'You were kicked from the room' });
+        if (playerId === userId) reset('You were kicked from the room.');
+      });
+      socket.on('rematch_started', (room: RoomState) => {
+        if (room.code !== get().roomCode || entering) return;
+        revision++;
+        clearTimeout(timer);
+        restoring = false;
+        set({
+          roomState: room, gameState: null, selectedCardIds: new Set(),
+          descending: false, error: null, isConnected: true,
+        });
+      });
+
+      function updateGame(state: ClientGameState) {
+        if (state.myPlayerId !== userId) return;
+        if (restoring) {
+          clearTimeout(timer);
+          restoring = false;
         }
-      });
-
-      // Game events
-      socket.on('game_started', (state: ClientGameState) => {
-        set({ gameState: state, selectedCardIds: new Set() });
-      });
-
+        set({
+          gameState: orderHand(state, get().descending),
+          selectedCardIds: new Set(), isConnected: true, error: null,
+        });
+      }
+      socket.on('game_started', updateGame);
       socket.on('game_state_updated', (state: ClientGameState) => {
-        set({ gameState: state, selectedCardIds: new Set() });
+        // During a fresh connection the private snapshot can precede room_updated.
+        if (get().roomCode && !get().gameState && !restoring && !get().roomState?.isGameInProgress) return;
+        updateGame(state);
       });
-
-      socket.on('game_ended', () => {
-        // Game state already has final state from game_state_updated
-      });
-
-      // Chat
       socket.on('chat_message', (msg: ChatMessage) => {
-        set(state => ({
-          chatMessages: [...state.chatMessages.slice(-50), msg],
-        }));
+        set(state => ({ chatMessages: [...state.chatMessages.slice(-49), msg] }));
       });
-
-      // Player events
-      socket.on('player_disconnected', ({ playerId }: { playerId: string }) => {
-        // Could show UI indicator
-      });
-
-      socket.on('player_reconnected', ({ playerId }: { playerId: string }) => {
-        // Could clear UI indicator
-      });
-
-    } catch (err: any) {
-      set({ error: err.message ?? 'Failed to connect' });
+      socket.on('error', (error: { message: string }) => set({ error: error.message }));
     }
-  },
 
-  disconnect: () => {
-    disconnectSocket();
-    set({
+    function connect(name?: string): Promise<boolean> {
+      if (connecting) return connecting;
+      if (get().socket) {
+        if (!name?.trim() || get().userName === name.trim()) {
+          if (!get().isConnected) set({ error: 'Reconnecting to the game server…' });
+          return Promise.resolve(get().isConnected);
+        }
+        reset();
+      }
+
+      const attempt = revision;
+      connecting = new Promise(resolve => {
+        finishConnect = ok => {
+          clearTimeout(timer);
+          finishConnect = undefined;
+          connecting = null;
+          resolve(ok);
+        };
+      });
+      timer = setTimeout(() => reset('Connection timed out. Please try again.'), TIMEOUT * 2);
+      authenticate(name).then(auth => {
+        if (attempt !== revision) return;
+        const socket = openSocket(auth.token);
+        bind(socket, auth.userId);
+        set({ socket, authToken: auth.token, userId: auth.userId, userName: auth.name });
+        socket.connect();
+      }).catch((err: unknown) => {
+        if (attempt === revision) reset(err instanceof Error ? err.message : 'Could not connect.');
+      });
+      return connecting;
+    }
+
+    async function request(event: string, data: object = {}): Promise<Reply | null> {
+      const { socket, isConnected } = get();
+      if (!socket?.connected || !isConnected) return null;
+      const attempt = revision;
+      set({ error: null });
+      let reply: Reply;
+      try {
+        reply = await socket.timeout(TIMEOUT).emitWithAck(event, data);
+      } catch {
+        reply = { error: 'The server did not respond. Please try again.' };
+      }
+      if (attempt !== revision) return null;
+      if (reply?.error || !reply) {
+        set({ error: reply?.error || 'Invalid response from the server.' });
+        return null;
+      }
+      return reply;
+    }
+
+    async function enter(code?: string) {
+      const { userName, roomCode } = get();
+      if (entering || !get().isConnected) return null;
+      if (code && roomCode === code) return roomCode;
+      entering = true;
+      const attempt = ++revision;
+      const reply = code
+        ? await request('join_room', { code, playerName: userName })
+        : await request('create_room', { playerName: userName });
+      if (attempt !== revision) return null;
+      entering = false;
+      if (!reply) return null;
+      if (!reply.room || (code && reply.room.code !== code)) {
+        set({ error: 'The server returned an invalid room.' });
+        return null;
+      }
+      const room = reply.room;
+      if (room.code !== get().roomCode) set(emptyRoom());
+      set({ roomState: room, roomCode: room.code });
+      return room.code;
+    }
+
+    return {
+      ...emptyRoom(),
       socket: null,
       isConnected: false,
-      roomState: null,
-      roomCode: null,
-      gameState: null,
-      selectedCardIds: new Set(),
-      chatMessages: [],
-    });
-  },
+      authToken: null,
+      userId: null,
+      userName: null,
+      error: null,
+      connect,
+      disconnect: () => reset(),
+      enterRoomPage: code => {
+        const page = Symbol(code);
+        activePage = page;
+        void connect().then(ok => {
+          if (ok && activePage === page && get().roomCode !== code.toUpperCase()) {
+            void get().joinRoom(code);
+          }
+        });
+        return () => {
+          if (activePage !== page) return;
+          activePage = null;
+          // React can immediately remount the room in Strict Mode. Only an actual
+          // departure should disconnect the socket and start the server grace period.
+          queueMicrotask(() => {
+            if (!activePage && (get().socket || connecting)) reset();
+          });
+        };
+      },
+      createRoom: () => enter(),
+      joinRoom: async code => !!(await enter(code.toUpperCase())),
+      leaveRoom: () => {
+        const { socket } = get();
+        if (socket?.connected) socket.emit('leave_room', {});
+        reset();
+      },
+      toggleReady: () => {
+        if (get().roomState && !get().gameState) void request('toggle_ready');
+      },
+      startGame: () => {
+        if (get().roomState && !get().gameState) void request('start_game');
+      },
+      requestRematch: () => {
+        if (get().gameState?.phase === 'gameEnd') void request('request_rematch');
+      },
+      toggleCard: cardId => {
+        if (!get().isMyTurn() || !get().gameState?.myHand.some(card => card.id === cardId)) return;
+        const selectedCardIds = new Set(get().selectedCardIds);
+        if (selectedCardIds.has(cardId)) selectedCardIds.delete(cardId);
+        else selectedCardIds.add(cardId);
+        set({ selectedCardIds });
+      },
+      clearSelection: () => set({ selectedCardIds: new Set() }),
+      sortMyHand: () => {
+        const { gameState, descending } = get();
+        if (gameState?.phase !== 'playing') return;
+        set({ descending: !descending, gameState: orderHand(gameState, !descending) });
+      },
+      playSelected: () => {
+        if (get().canPlaySelection()) void request('play_cards', { cardIds: [...get().selectedCardIds] });
+      },
+      pass: () => {
+        if (get().canPass()) void request('pass');
+      },
+      sendChat: message => {
+        if (get().roomState) void request('chat_message', { message });
+      },
+      isMyTurn: () => {
+        const { gameState, userId, isConnected } = get();
+        if (!isConnected || gameState?.phase !== 'playing' || !userId) return false;
+        return gameState.players[gameState.currentPlayerIndex]?.id === userId;
+      },
+      canPlaySelection: () => {
+        const { gameState, selectedCardIds } = get();
+        return !!gameState && get().isMyTurn() && canPlayCards(gameState, selectedCardIds);
+      },
+      canPass: () => get().isMyTurn() && !!get().gameState?.currentCombination,
+      getSelectedCombination: () => {
+        const { gameState, selectedCardIds } = get();
+        if (!gameState) return null;
+        const cards = gameState.myHand.filter(c => selectedCardIds.has(c.id));
+        return cards.length ? detectCombination(cards) : null;
+      },
+      clearError: () => set({ error: null }),
+    };
+  });
+}
 
-  createRoom: async () => {
-    const { socket, userName } = get();
-    if (!socket) return null;
-
-    return new Promise((resolve) => {
-      socket.emit('create_room', { playerName: userName }, (response: any) => {
-        if (response.error) {
-          set({ error: response.error });
-          resolve(null);
-        } else {
-          set({ roomCode: response.code, roomState: response.room });
-          resolve(response.code);
-        }
-      });
-    });
-  },
-
-  joinRoom: async (code: string) => {
-    const { socket, userName } = get();
-    if (!socket) return false;
-
-    return new Promise((resolve) => {
-      socket.emit('join_room', { code: code.toUpperCase(), playerName: userName }, (response: any) => {
-        if (response.error) {
-          set({ error: response.error });
-          resolve(false);
-        } else {
-          set({ roomCode: code.toUpperCase(), roomState: response.room });
-          resolve(true);
-        }
-      });
-    });
-  },
-
-  leaveRoom: () => {
-    const { socket } = get();
-    if (!socket) return;
-    socket.emit('leave_room', {}, () => {
-      set({ roomState: null, roomCode: null, gameState: null, selectedCardIds: new Set(), chatMessages: [] });
-    });
-  },
-
-  toggleReady: () => {
-    const { socket } = get();
-    socket?.emit('toggle_ready', {});
-  },
-
-  startGame: () => {
-    const { socket } = get();
-    socket?.emit('start_game', {}, (response: any) => {
-      if (response?.error) set({ error: response.error });
-    });
-  },
-
-  requestRematch: () => {
-    const { socket } = get();
-    socket?.emit('request_rematch', {}, (response: any) => {
-      if (response?.error) set({ error: response.error });
-    });
-  },
-
-  toggleCard: (cardId: string) => {
-    set(state => {
-      const newSet = new Set(state.selectedCardIds);
-      if (newSet.has(cardId)) {
-        newSet.delete(cardId);
-      } else {
-        newSet.add(cardId);
-      }
-      return { selectedCardIds: newSet };
-    });
-  },
-
-  clearSelection: () => set({ selectedCardIds: new Set() }),
-
-  playSelected: () => {
-    const { socket, selectedCardIds } = get();
-    if (!socket || selectedCardIds.size === 0) return;
-
-    socket.emit('play_cards', { cardIds: [...selectedCardIds] }, (response: any) => {
-      if (response?.error) {
-        set({ error: response.error });
-      } else {
-        set({ selectedCardIds: new Set() });
-      }
-    });
-  },
-
-  pass: () => {
-    const { socket } = get();
-    if (!socket) return;
-
-    socket.emit('pass', {}, (response: any) => {
-      if (response?.error) set({ error: response.error });
-    });
-  },
-
-  sendChat: (message: string) => {
-    const { socket } = get();
-    socket?.emit('chat_message', { message });
-  },
-
-  isMyTurn: () => {
-    const { gameState, userId } = get();
-    if (!gameState || !userId) return false;
-    const currentPlayer = gameState.players[gameState.currentPlayerIndex];
-    return currentPlayer?.id === userId;
-  },
-
-  canPlaySelection: () => {
-    const { gameState, selectedCardIds } = get();
-    if (!gameState || selectedCardIds.size === 0) return false;
-    if (!get().isMyTurn()) return false;
-
-    const cards = gameState.myHand.filter(c => selectedCardIds.has(c.id));
-    const result = isValidPlay(cards, gameState.currentCombination);
-    return result.valid;
-  },
-
-  canPass: () => {
-    const { gameState } = get();
-    if (!gameState) return false;
-    if (!get().isMyTurn()) return false;
-    return gameState.currentCombination !== null;
-  },
-
-  getSelectedCombination: () => {
-    const { gameState, selectedCardIds } = get();
-    if (!gameState) return null;
-    const cards = gameState.myHand.filter(c => selectedCardIds.has(c.id));
-    if (cards.length === 0) return null;
-    return detectCombination(cards);
-  },
-
-  clearError: () => set({ error: null }),
-}));
+export const useMultiplayerStore = createMultiplayerStore();

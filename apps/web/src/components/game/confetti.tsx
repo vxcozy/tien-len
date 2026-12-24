@@ -30,7 +30,7 @@ export function Confetti({ active, count = 50 }: ConfettiProps) {
   return (
     <AnimatePresence>
       {active && (
-        <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">
+        <div className="celebration fixed inset-0 pointer-events-none z-50 overflow-hidden">
           {pieces.map((piece) => (
             <motion.div
               key={piece.id}

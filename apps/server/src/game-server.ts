@@ -1,0 +1,120 @@
+import http from 'node:http';
+import { Server } from 'socket.io';
+import { config } from './config.js';
+import { RoomManager } from './rooms/room-manager.js';
+import { authMiddleware } from './socket/auth-middleware.js';
+import { registerRoomHandlers } from './socket/handlers/room-handler.js';
+import { registerGameHandlers } from './socket/handlers/game-handler.js';
+import { registerChatHandlers } from './socket/handlers/chat-handler.js';
+import { gameActionLimiter, chatLimiter, joinLimiter } from './socket/rate-limiter.js';
+import { broadcastGameState, playerChannel } from './socket/room-events.js';
+
+export function createGameServer(handleWeb?: http.RequestListener) {
+  const server = http.createServer((req, res) => {
+    // Health check endpoint
+    if (req.url === '/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'ok', rooms: roomManager.getRoomCount() }));
+      return;
+    }
+
+    if (handleWeb) {
+      handleWeb(req, res);
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  const io = new Server(server, {
+    cors: {
+      origin: config.CORS_ORIGIN.split(',').map(s => s.trim()),
+      methods: ['GET', 'POST'],
+    },
+    transports: ['polling', 'websocket'],
+    allowUpgrades: true,
+    pingTimeout: 20_000,
+    pingInterval: 10_000,
+  });
+
+  const roomManager = new RoomManager((room, playerId, reason, wasPlaying) => {
+    const channel = playerChannel(playerId);
+    io.in(channel).socketsLeave(room.code);
+    if (reason === 'kick') {
+      io.to(channel).emit('player_kicked', { playerId });
+    } else if (reason === 'timeout') {
+      io.to(room.code).emit('player_disconnected_timeout', { playerId });
+    } else {
+      io.to(channel).emit('room_closed');
+    }
+
+    if (room.isEmpty() || reason === 'expired') return;
+    io.to(room.code).emit('room_updated', room.getState());
+    if (wasPlaying) broadcastGameState(io, room);
+  });
+
+  // Authentication middleware
+  io.use(authMiddleware);
+
+  // Connection handling
+  io.on('connection', (socket) => {
+    const userId = socket.data.userId as string;
+    const userName = socket.data.name as string;
+    console.log(`[connect] ${userName} (${userId}) - ${socket.id}`);
+
+    // Check for reconnection to existing room
+    const channel = playerChannel(userId);
+    socket.join(channel);
+    const wasDisconnected = roomManager.getRoomForPlayer(userId)?.getPlayer(userId)?.isConnected === false;
+    const existingRoom = roomManager.handlePlayerReconnect(userId);
+    if (existingRoom) {
+      socket.join(existingRoom.code);
+      console.log(`[reconnect] ${userName} rejoined room ${existingRoom.code}`);
+
+      // Send current state
+      const gameState = existingRoom.getGameStateForPlayer(userId);
+      if (gameState) {
+        socket.emit('game_state_updated', gameState);
+      }
+      if (wasDisconnected) {
+        io.to(existingRoom.code).emit('player_reconnected', { playerId: userId });
+        io.to(existingRoom.code).emit('room_updated', existingRoom.getState());
+      } else {
+        socket.emit('room_updated', existingRoom.getState());
+      }
+    }
+
+    // Register event handlers
+    registerRoomHandlers(io, socket, roomManager);
+    registerGameHandlers(io, socket, roomManager);
+    registerChatHandlers(io, socket, roomManager);
+
+    // Disconnect handling
+    socket.on('disconnect', (reason) => {
+      console.log(`[disconnect] ${userName} (${userId}) - reason: ${reason}`);
+
+      // Cleanup rate limiters
+      gameActionLimiter.remove(socket.id);
+      chatLimiter.remove(socket.id);
+      joinLimiter.remove(socket.id);
+
+      // Socket.IO has already removed this socket from the adapter.
+      if (io.sockets.adapter.rooms.has(channel)) return;
+      roomManager.handlePlayerDisconnect(userId);
+
+      // Notify room of temporary disconnect
+      const room = roomManager.getRoomForPlayer(userId);
+      if (room) {
+        io.to(room.code).emit('player_disconnected', { playerId: userId });
+        io.to(room.code).emit('room_updated', room.getState());
+      }
+    });
+  });
+
+  function close() {
+    roomManager.destroy();
+    io.close();
+  }
+
+  return { server, close };
+}
