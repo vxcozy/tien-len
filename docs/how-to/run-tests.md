@@ -23,11 +23,12 @@ Choose **Design demo** on the home screen to open `/design/`. It uses sample mov
 
 ### Play through the browser
 
-Use Node 22 LTS for the browser tests. Install the optional test package from the project root and run the suite.
+Use Node 22 LTS. The workspace install includes Playwright so TypeScript can check the browser tests in CI. If you previously installed Playwright with npm in `apps/web/tests/browser`, move that folder’s `node_modules` aside to avoid loading two copies.
+
+To run the suite, install the browser binaries and start the tests from the project root.
 
 ```bash
-npm --prefix apps/web/tests/browser ci
-npm --prefix apps/web/tests/browser run install:browsers
+pnpm --filter web exec playwright install chromium webkit
 pnpm --filter web test:browser
 ```
 

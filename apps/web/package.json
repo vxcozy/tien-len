@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:browser": "npm --prefix tests/browser test --",
+    "test:browser": "cd tests/browser && playwright test --config playwright.config.mts",
     "test": "tsx --test src/stores/__tests__/*.test.ts tests/card-spacing.test.ts tests/game-screen.test.tsx"
   },
   "dependencies": {
@@ -27,6 +27,7 @@
     "zustand": "^5.0.11"
   },
   "devDependencies": {
+    "@playwright/test": "1.58.2",
     "tsx": "^4.19.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20.19.33",
