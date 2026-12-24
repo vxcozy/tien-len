@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMultiplayerStore } from '@/stores/multiplayer-store';
 import { GameScreen } from '@/components/game/game-screen';
 import { Avatar } from '@/components/game/avatar';
+import { unlockSound } from '@/lib/sounds';
 
 export default function WaitingRoomPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params);
@@ -75,11 +76,11 @@ export default function WaitingRoomPage({ params }: { params: Promise<{ code: st
         {error ? <p role="alert" className="text-center text-gold">{error}</p> :
           (!room || !isConnected) && <p role="status" className="text-center">Connecting…</p>}
         {isHost ? (
-          <button onClick={store.startGame} disabled={!isConnected || !canStart} className="btn-primary py-3 text-xl">
+          <button onClick={() => { unlockSound(); store.startGame(); }} disabled={!isConnected || !canStart} className="btn-primary py-3 text-xl">
             Start Game
           </button>
         ) : (
-          <button onClick={store.toggleReady} disabled={!isConnected || !room} className="btn-primary py-3 text-xl">
+          <button onClick={() => { unlockSound(); store.toggleReady(); }} disabled={!isConnected || !room} className="btn-primary py-3 text-xl">
             {ready ? 'Not Ready' : 'Ready Up'}
           </button>
         )}

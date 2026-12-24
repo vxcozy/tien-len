@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Dealer } from '@/components/dealer';
 import { Harbor } from '@/components/harbor';
 import { Panel } from '@/components/game/panel';
+import { unlockSound } from '@/lib/sounds';
 
 export default function HomePage() {
   const router = useRouter();
@@ -23,7 +24,7 @@ export default function HomePage() {
           <p className="sr-only">Vietnamese card game</p>
         </header>
         <div className="home-modes">
-          <button type="button" className="btn-primary mode" onClick={() => router.push('/game/solo')}>
+          <button type="button" className="btn-primary mode" onClick={() => { unlockSound(); router.push('/game/solo'); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 4Q5 1 8 3L21 11Q23 12 21 14L8 22Q5 23 5 20Z"/></svg>
             Solo
           </button>
@@ -37,6 +38,8 @@ export default function HomePage() {
         <Panel title="How to play" trigger={<><span aria-hidden="true" className="help-mark">?</span>How to play</>}>
           <div className="space-y-4 text-base leading-relaxed">
             <p>Empty your hand first. Play solo against three opponents or invite friends to a room for 2–8 players.</p>
+            <p><strong>Try a hint in Solo.</strong> Tap Hint to select a move, then Play to use it or Clear to pick your own cards.</p>
+            <p><strong>Multiplayer clock.</strong> You have 30 seconds by default. When time runs out, you pass or lead with your lowest card. Solo has no time limit.</p>
             <p><strong>Opening move.</strong> If you hold the 3♠, include it in the first play of a new game. Follow the turn indicator when it wasn’t dealt.</p>
             <p><strong>Beat the table.</strong> Match the type and length with a higher single, pair, triple or straight. Straights need at least three consecutive ranks and can’t include a 2.</p>
             <p><strong>Card order.</strong> From low to high, 3 through ace, then 2. Suits break ties in this order — ♠, ♣, ♦, ♥.</p>

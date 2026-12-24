@@ -4,12 +4,13 @@ import { RECONNECT_TIMEOUT_MS } from '@tienlen/shared';
 import { RoomManager } from '../rooms/room-manager.js';
 import type { Room } from '../rooms/room.js';
 
-function start(t: TestContext, guests = ['b', 'c']) {
+function start(t: TestContext, guests = ['b', 'c'], turnTimeoutSeconds = 30, onAutoMove?: (room: Room) => void) {
   const removals: string[] = [];
-  const manager = new RoomManager((_room, id, reason) => removals.push(`${id}:${reason}`));
+  const manager = new RoomManager((_room, id, reason) => removals.push(`${id}:${reason}`), onAutoMove);
   t.after(() => manager.destroy());
   const room = manager.createRoom('a', 'A');
   room.updateSettings({
+    turnTimeoutSeconds,
     instantWins: {
       dragon: false, fourTwos: false, sixPairs: false,
       fiveConsecutivePairs: false, threeConsecutiveTriples: false, twoPlusBombs: false,
@@ -52,7 +53,8 @@ test('an offline opener keeps their seat through grace, then the next player can
 
 test('reconnecting before expiry preserves the hand and cancels the forfeit', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const { manager, room, removals } = start(t, ['b']);
+  // Let the disconnect grace period elapse twice within a single legal turn.
+  const { manager, room, removals } = start(t, ['b'], 90);
   const id = current(room);
   const before = room.getGameStateForPlayer(id);
   manager.handlePlayerDisconnect(id);
@@ -70,7 +72,7 @@ test('reconnecting before expiry preserves the hand and cancels the forfeit', t 
   assert.deepEqual(removals, [`${id}:timeout`]);
 });
 
-test('host departure promotes a connected player and kicking cancels a pending timeout', t => {
+test('host departure promotes a connected player without granting power to force a win', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { manager, room, removals } = start(t);
   manager.handlePlayerDisconnect('b');
@@ -79,7 +81,10 @@ test('host departure promotes a connected player and kicking cancels a pending t
   assert.deepEqual(room.getState().players.filter(p => p.isHost).map(p => p.id), ['c']);
   assert.throws(() => manager.kickPlayer('a', 'b'), /Only the host/);
   assert.throws(() => manager.kickPlayer('c', 'c'), /Cannot kick/);
-  manager.kickPlayer('c', 'b');
+  assert.throws(() => manager.kickPlayer('c', 'b'), /lobby/);
+  assert.equal(room.isGameInProgress(), true);
+  assert.equal(manager.getRoomForPlayer('b'), room);
+  t.mock.timers.tick(RECONNECT_TIMEOUT_MS);
   assert.equal(room.isGameOver(), true);
   assert.equal(room.getFinishOrder()[0], 'c');
   for (const id of ['a', 'b']) {
@@ -91,7 +96,82 @@ test('host departure promotes a connected player and kicking cancels a pending t
   assert.throws(() => manager.kickPlayer('c', 'b'), /Player not found/);
   t.mock.timers.tick(RECONNECT_TIMEOUT_MS);
   assert.equal(manager.getRoomForPlayer('b'), other);
-  assert.deepEqual(removals, ['a:leave', 'b:kick']);
+  assert.deepEqual(removals, ['a:leave', 'b:timeout']);
+});
+
+test('lobby kicks remove the seat and cancel any prior disconnect timer', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { manager, room, removals } = start(t, ['b']);
+  manager.removePlayerFromCurrentRoom('b');
+  room.endGame('a');
+  manager.joinRoom(room.code, 'b', 'B');
+  room.markDisconnected('b', () => assert.fail('obsolete timer fired'));
+  manager.kickPlayer('a', 'b');
+  const other = manager.createRoom('b', 'B');
+  t.mock.timers.tick(RECONNECT_TIMEOUT_MS);
+  assert.equal(room.hasPlayer('b'), false);
+  assert.equal(manager.getRoomForPlayer('b'), other);
+  assert.deepEqual(removals, ['b:leave', 'b:kick']);
+});
+
+test('turn clock leads 3♠, auto-passes, and stops on game end and destruction', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
+  const moves: string[] = [];
+  const { room, manager } = start(t, ['b', 'c', 'd'], 10, r => {
+    moves.push(r.getGameStateForPlayer('a')!.turnHistory.at(-1)!.action);
+  });
+  const opener = current(room);
+  assert.equal(room.getGameStateForPlayer(opener)?.turnDeadline, 11000);
+  t.mock.timers.tick(9999);
+  assert.throws(() => room.pass(opener));
+  assert.equal(moves.length, 0);
+  t.mock.timers.tick(1);
+  const after = room.getGameStateForPlayer(opener)!;
+  assert.equal(after.currentCombination?.highCard.id, '3s');
+  assert.equal(after.turnDeadline, 21000);
+  t.mock.timers.tick(10000);
+  assert.deepEqual(moves, ['play', 'pass']);
+  for (const id of ['b', 'c', 'd']) manager.removePlayerFromCurrentRoom(id);
+  assert.equal(room.isGameOver(), true);
+  assert.equal(room.getGameStateForPlayer('a')?.turnDeadline, undefined);
+  t.mock.timers.tick(10000);
+  room.endGame('a');
+  manager.joinRoom(room.code, 'b', 'B');
+  room.setReady('b', true);
+  room.startGame();
+  manager.destroy();
+  t.mock.timers.tick(10000);
+  assert.deepEqual(moves, ['play', 'pass']);
+});
+
+test('a reconnect cannot renew a turn, and a real play cancels the old timeout', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const { room, manager } = start(t, ['b'], 10);
+  const opener = current(room);
+  t.mock.timers.tick(4000);
+  room.playCards(opener, [room.getGameStateForPlayer(opener)!.myHand[0].id]);
+  const next = current(room);
+  t.mock.timers.tick(6000);
+  assert.equal(current(room), next);
+  manager.handlePlayerDisconnect(next);
+  t.mock.timers.tick(5000);
+  assert.equal(current(room), next);
+  manager.handlePlayerReconnect(next);
+  assert.equal(current(room), opener);
+  assert.equal(room.getGameStateForPlayer(opener)?.turnHistory.at(-1)?.action, 'pass');
+  assert.equal(room.getGameStateForPlayer(opener)?.turnDeadline, 25000);
+});
+
+test('the host cannot kick an active opponent, and idle play eventually finishes', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const { room, manager } = start(t, ['b']);
+  assert.throws(() => manager.kickPlayer('a', 'b'), /lobby/);
+  assert.deepEqual(room.getFinishOrder(), []);
+  const leader = current(room);
+  for (let i = 0; i < 25; i++) t.mock.timers.tick(30000);
+  assert.equal(room.isGameOver(), true);
+  assert.equal(room.getFinishOrder()[0], leader);
+  assert.throws(() => manager.kickPlayer('a', 'b'), /lobby/);
 });
 
 test('only the host can reset a finished game and the winner can lead the rematch', t => {

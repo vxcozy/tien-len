@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 
 interface PlayingCardProps {
+  handCardId?: string;
   rank: string;
   suit: 'hearts' | 'diamonds' | 'clubs' | 'spades';
   faceUp?: boolean;
@@ -34,6 +35,7 @@ const SIZES = {
 };
 
 export function PlayingCard({
+  handCardId,
   rank,
   suit,
   faceUp = true,
@@ -58,7 +60,7 @@ export function PlayingCard({
         ${disabled ? 'cursor-not-allowed' : ''}
         ${selected
           ? 'ring-2 ring-yellow-400 shadow-[0_0_16px_rgba(255,193,7,0.6),0_0_4px_rgba(255,193,7,0.3)]'
-          : 'shadow-[1px_2px_8px_rgba(0,0,0,0.5)]'
+          : faceUp ? '' : 'shadow-[1px_2px_8px_rgba(0,0,0,0.5)]'
         }
       `}
       onClick={disabled ? undefined : onClick}
@@ -73,12 +75,13 @@ export function PlayingCard({
     >
       {faceUp ? (
         <span
+          data-hand-card={handCardId}
           className={`
             absolute inset-0 ${s.radius}
             bg-gradient-to-br from-white via-card-white to-gray-50
             border-2 border-gray-200 ${s.pad}
             flex flex-col justify-between
-            shadow-[inset_0_1px_2px_rgba(0,0,0,0.05)]
+            shadow-[1px_2px_8px_rgba(0,0,0,0.5),inset_0_1px_2px_rgba(0,0,0,0.05)]
             ${suitColor}
           `}
         >

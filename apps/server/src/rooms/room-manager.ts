@@ -12,7 +12,10 @@ export class RoomManager {
   private playerRoomMap: Map<string, string> = new Map(); // playerId -> roomCode
   private cleanupInterval: NodeJS.Timeout;
 
-  constructor(private readonly onRemoval?: OnRemoval) {
+  constructor(
+    private readonly onRemoval?: OnRemoval,
+    private readonly onAutoMove?: (room: Room) => void,
+  ) {
     // Cleanup stale rooms every 5 minutes
     this.cleanupInterval = setInterval(() => this.cleanupStaleRooms(), 5 * 60 * 1000);
   }
@@ -30,7 +33,7 @@ export class RoomManager {
       if (attempts > 100) throw new Error('Failed to generate unique room code');
     } while (this.rooms.has(code));
 
-    const room = new Room(code, hostId, hostName);
+    const room = new Room(code, hostId, hostName, this.onAutoMove);
     this.removePlayerFromCurrentRoom(hostId);
     this.rooms.set(code, room);
     this.playerRoomMap.set(hostId, code);
@@ -68,6 +71,7 @@ export class RoomManager {
     if (!room || room.hostId !== hostId) throw new Error('Only the host can kick players');
     if (hostId === playerId) throw new Error('Cannot kick the host');
     if (!room.hasPlayer(playerId)) throw new Error('Player not found');
+    if (room.isGameInProgress() || room.isGameOver()) throw new Error('Players can only be kicked in the lobby');
     this.removePlayerFromCurrentRoom(playerId, 'kick');
   }
 

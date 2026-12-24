@@ -9,6 +9,7 @@ interface PokerTableProps {
   players: PlayerState[];
   currentPlayerId: string;
   myPlayerId: string;
+  myHandSize?: number;
   currentCombination: Combination | null;
   lastPlayedBy: string | null;
 }
@@ -17,6 +18,7 @@ export function PokerTable({
   players,
   currentPlayerId,
   myPlayerId,
+  myHandSize,
   currentCombination,
   lastPlayedBy,
 }: PokerTableProps) {
@@ -27,6 +29,12 @@ export function PokerTable({
     : players;
 
   const positions = OPPONENT_SEATS[players.length];
+  const leaderId = currentCombination ? lastPlayedBy : currentPlayerId;
+  const type = currentCombination?.type;
+  const bomb = type === 'quad' || type === 'threePairBomb' || type === 'fourPairBomb';
+  const local = players[myIndex];
+  const localLastCard = local?.isActive && local.finishPosition === null &&
+    (myHandSize ?? local.handSize) === 1;
 
   return (
     <div className="table-stage" data-seats={players.length}>
@@ -49,6 +57,9 @@ export function PokerTable({
             player={player}
             position={positions[i]}
             isCurrentTurn={player.id === currentPlayerId}
+            isLeading={player.id === leaderId}
+            facingBomb={bomb && lastPlayedBy !== null && player.id !== lastPlayedBy}
+            facingLastCard={localLastCard && player.id === currentPlayerId}
           />
         ))}
       </div>

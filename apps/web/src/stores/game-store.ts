@@ -14,10 +14,12 @@ interface GameStore {
 
   // Actions
   startSinglePlayer: (playerCount?: number) => void;
+  exitSinglePlayer: () => void;
   selectCard: (cardId: string) => void;
   deselectCard: (cardId: string) => void;
   toggleCard: (cardId: string) => void;
   clearSelection: () => void;
+  selectHint: () => boolean;
   playSelected: () => void;
   pass: () => void;
   sortMyHand: () => void;
@@ -29,7 +31,21 @@ interface GameStore {
   isMyTurn: () => boolean;
 }
 
-const AI_NAMES = ['Minh', 'Linh', 'Duc', 'Hoa', 'Tuan', 'Mai', 'Nam'];
+const opponents: Record<string, SimpleAI> = {
+  Minh: new SimpleAI('bold'),
+  Linh: new SimpleAI('careful'),
+  Duc: new SimpleAI(),
+  Hoa: new SimpleAI('bold'),
+  Tuan: new SimpleAI('careful'),
+  Mai: new SimpleAI(),
+  Nam: new SimpleAI('bold'),
+};
+
+function choosePlay(state: ClientGameState, ai: SimpleAI) {
+  const danger = state.players.some(player => player.id !== state.myPlayerId &&
+    player.isActive && !player.hasPassed && player.handSize === 1);
+  return ai.selectPlay(state.myHand, state.currentCombination, state.isFirstTurnOfGame, danger);
+}
 
 let aiTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -43,7 +59,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   startSinglePlayer: (playerCount = 4) => {
     clearTimeout(aiTimer);
     const playerIds = ['human', ...Array.from({ length: playerCount - 1 }, (_, i) => `ai${i}`)];
-    const shuffledNames = [...AI_NAMES].sort(() => Math.random() - 0.5);
+    const shuffledNames = Object.keys(opponents).sort(() => Math.random() - 0.5);
     const playerNames = new Map<string, string>([
       ['human', 'You'],
       ...playerIds.slice(1).map((id, i) => [id, shuffledNames[i]] as [string, string]),
@@ -73,6 +89,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
   },
 
+  exitSinglePlayer: () => {
+    clearTimeout(aiTimer);
+    aiTimer = undefined;
+    set({ game: null, clientState: null, selectedCardIds: new Set(), descending: false, mode: 'idle' });
+  },
+
   selectCard: (cardId) => {
     if (!get().isMyTurn() || !get().clientState?.myHand.some(card => card.id === cardId)) return;
     set(state => {
@@ -100,6 +122,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   clearSelection: () => set({ selectedCardIds: new Set() }),
+
+  selectHint: () => {
+    const { clientState, isMyTurn } = get();
+    if (!clientState || !isMyTurn()) return false;
+    const cards = choosePlay(clientState, new SimpleAI());
+    if (!cards) return false;
+    set({ selectedCardIds: new Set(cards) });
+    return true;
+  },
 
   playSelected: () => {
     const { game, selectedCardIds } = get();
@@ -188,36 +219,11 @@ function processAITurns(
   const currentId = game.getCurrentPlayerId();
   if (currentId === 'human') return;
 
-  // AI's turn
-  const ai = new SimpleAI();
   const aiState = game.getStateForPlayer(currentId);
-
-  const isFirstPlay = aiState.isFirstTurnOfGame;
-  const play = ai.selectPlay(aiState.myHand, aiState.currentCombination, isFirstPlay);
-
-  try {
-    if (play === null) {
-      if (aiState.currentCombination === null) {
-        // Must play something when leading
-        game.playCards(currentId, [aiState.myHand[0].id]);
-      } else {
-        game.pass(currentId);
-      }
-    } else {
-      game.playCards(currentId, play);
-    }
-  } catch {
-    // Fallback: pass or play lowest card
-    try {
-      if (aiState.currentCombination !== null) {
-        game.pass(currentId);
-      } else {
-        game.playCards(currentId, [aiState.myHand[0].id]);
-      }
-    } catch {
-      // Last resort
-    }
-  }
+  const name = aiState.players[aiState.currentPlayerIndex].name;
+  const play = choosePlay(aiState, opponents[name] ?? new SimpleAI());
+  if (play) game.playCards(currentId, play);
+  else game.pass(currentId);
 
   // Update client state
   set({ clientState: orderHand(game.getStateForPlayer('human'), get().descending) });

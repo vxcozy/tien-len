@@ -1,12 +1,14 @@
 'use client';
 
 import { MotionConfig } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ClientGameState, Combination } from '@tienlen/shared';
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from '../../lib/sounds';
+import { useTableFeedback } from './use-table-feedback';
+import { standingsDelay } from './table-feedback';
 import { CardFan } from '../card/card-fan';
 import { CardGrid } from '../card/card-grid';
-import { Avatar } from './avatar';
-import { Confetti } from './confetti';
+import { Standings } from './standings';
 import { GameControls } from './game-controls';
 import { GameLog } from './game-log';
 import { Panel } from './panel';
@@ -18,6 +20,8 @@ interface GameScreenProps {
   actions: {
     selectedCardIds: Set<string>;
     toggleCard: (id: string) => void;
+    selectHint?: () => boolean;
+    clearSelection: () => void;
     isMyTurn: () => boolean;
     canPlaySelection: () => boolean;
     canPass: () => boolean;
@@ -33,7 +37,36 @@ interface GameScreenProps {
   onExit: () => void;
 }
 
+function SoundSwitch() {
+  const [enabled, setEnabled] = useState(soundEnabled);
+  return (
+    <button type="button" role="switch" aria-label="Game sounds" aria-checked={enabled}
+      className="panel-trigger" onClick={() => {
+        setSoundEnabled(!enabled);
+        setEnabled(!enabled);
+      }}>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+        strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" />
+        {enabled ? <path d="M16 9q3 3 0 6M19 5q6 7 0 14" /> : <path d="m16 10 5 5m0-5-5 5" />}
+      </svg>
+    </button>
+  );
+}
+
 export function GameScreen({ state, actions, code, connected = true, error, onReplay, onExit }: GameScreenProps) {
+  const { table, interruptDeal, rememberHand, closingPlay } = useTableFeedback(state, connected);
+  const ended = state.phase === 'gameEnd';
+  const hold = ended ? standingsDelay(state.currentCombination) : 0;
+  const [results, setResults] = useState(ended);
+  if (results && !ended) setResults(false);
+  useEffect(() => {
+    if (!ended || results) return;
+    // Let the last play land before replacing the table with the standings.
+    const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : hold;
+    const timer = window.setTimeout(() => setResults(true), delay);
+    return () => window.clearTimeout(timer);
+  }, [ended, hold, results]);
   const [grid, setGrid] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia('(max-width: 640px), (pointer: coarse)').matches
   );
@@ -44,39 +77,15 @@ export function GameScreen({ state, actions, code, connected = true, error, onRe
   const message = error || (!connected && 'Reconnecting…');
   const alert = message && <p role="alert" className="text-center text-sm font-bold text-gold">{message}</p>;
 
-  if (state.phase === 'gameEnd') {
-    const won = state.finishOrder[0] === state.myPlayerId;
-    return (
-      <main className="flex min-h-dvh flex-col items-center justify-center p-5">
-        <Confetti active={won} />
-        <div className="flex w-full max-w-sm flex-col gap-5 text-center">
-          <h1 className="font-brush text-5xl font-extrabold text-gold">{won ? 'You Won!' : 'Game Over'}</h1>
-          <ol className="divide-y divide-border rounded-3xl bg-background/70 px-4">
-            {state.finishOrder.map((id, i) => {
-              const name = state.players.find(player => player.id === id)?.name ?? 'Player';
-              return (
-                <li key={id} className="flex items-center gap-3 py-2">
-                  <span className="w-7 font-bold text-gold">#{i + 1}</span>
-                  <Avatar name={name} size="sm" />
-                  <span className="truncate font-semibold">{name}</span>
-                  {id === state.myPlayerId && name !== 'You' && <span className="text-text-muted">(you)</span>}
-                </li>
-              );
-            })}
-          </ol>
-          {alert}
-          {onReplay ? (
-            <button className="btn-primary py-3 text-xl" disabled={!connected} onClick={onReplay}>Play Again</button>
-          ) : <p>Waiting for the host to start a rematch.</p>}
-          <button className="min-h-11 font-bold text-text-muted" onClick={onExit}>{code ? 'Leave Room' : 'Back to home'}</button>
-        </div>
-      </main>
-    );
+  if (results && ended) {
+    return <Standings state={state} code={code} connected={connected} alert={alert}
+      onReplay={onReplay} onExit={onExit} />;
   }
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="match">
+      <main ref={table} className="match" onPointerDownCapture={interruptDeal}
+        onClickCapture={unlockSound} onKeyDownCapture={interruptDeal}>
         <header className="flex items-center justify-between gap-2 px-2 py-1">
           {code ? (
             <Panel title="Leave room?" trigger={<span className="text-sm">Exit</span>}>
@@ -86,8 +95,9 @@ export function GameScreen({ state, actions, code, connected = true, error, onRe
           ) : (
             <button aria-label="Back to home" className="size-11 text-3xl" onClick={onExit}>‹</button>
           )}
-          <h1 className="font-brush text-lg font-extrabold text-gold">{code || 'Tiến Lên'}</h1>
+          <h1 className="shrink-0 font-brush text-lg font-extrabold text-gold max-[480px]:text-sm">{code || 'Tiến Lên'}</h1>
           <TurnIndicator playerName={current.name} isMyTurn={myTurn} />
+          <SoundSwitch />
           <Panel title="Play history" trigger={
             <svg viewBox="0 0 24 24" width="23" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M3 4v6h6M4 9a9 9 0 1 1 1 9M12 7v6l4 2"/>
@@ -98,7 +108,9 @@ export function GameScreen({ state, actions, code, connected = true, error, onRe
         </header>
         {alert}
         <PokerTable players={state.players} currentPlayerId={current.id} myPlayerId={state.myPlayerId}
-          currentCombination={state.currentCombination} lastPlayedBy={state.lastPlayedBy} />
+          myHandSize={state.myHand.length}
+          currentCombination={state.currentCombination ?? closingPlay?.combination ?? null}
+          lastPlayedBy={state.lastPlayedBy ?? closingPlay?.playerId ?? null} />
         <section aria-label="Your hand" className="hand-dock">
           {place > 0 ? (
             <div role="status" className="grid min-h-48 place-content-center text-center">
@@ -108,13 +120,16 @@ export function GameScreen({ state, actions, code, connected = true, error, onRe
           ) : (
             <>
               <Hand cards={state.myHand} selectedCardIds={actions.selectedCardIds}
-                onToggleSelect={actions.toggleCard} disabled={!myTurn} />
+                onToggleSelect={id => { actions.toggleCard(id); playSound('card-play'); }} disabled={!myTurn} />
               <GameControls
+                deadline={connected && !ended ? state.turnDeadline : undefined}
                 grid={grid} onSwitchView={() => setGrid(value => !value)}
                 canPlay={actions.canPlaySelection()} canPass={actions.canPass()} isMyTurn={myTurn}
                 opening={state.isFirstTurnOfGame} selectedCount={actions.selectedCardIds.size}
                 selectedCombination={actions.getSelectedCombination()}
-                onPlay={actions.playSelected} onPass={actions.pass} onSort={actions.sortMyHand}
+                onHint={actions.selectHint} onClear={actions.clearSelection}
+                onPlay={() => { rememberHand(); actions.playSelected(); }}
+                onPass={actions.pass} onSort={actions.sortMyHand}
               />
             </>
           )}

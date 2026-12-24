@@ -1,0 +1,63 @@
+/* The translated pile establishes a stacking context. Keep the light on the
+   felt, behind the faces, and stop it before the player label. */
+.play-effects {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: none;
+  user-select: none;
+  clip-path: inset(-32px -32px -7px);
+  color: var(--gold);
+  --foam: oklch(92% .105 178);
+}
+
+.play-effects > span {
+  position: absolute;
+  opacity: 0;
+}
+
+.play-effects .impact-ring {
+  inset: -19px -22px -6px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  box-shadow:
+    0 0 8px currentColor,
+    inset 0 0 12px currentColor,
+    inset 0 0 0 4px oklch(95% .09 90 / .35);
+}
+
+.play-effects .impact-spark,
+.play-effects .straight-glint {
+  top: 0;
+  translate: -50% -50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--foreground);
+  box-shadow: 0 0 3px 1px currentColor, 0 0 9px 2px currentColor;
+}
+
+.play-effects .impact-spark:nth-child(3n),
+.play-effects .straight-glint:nth-child(even) {
+  color: var(--foam);
+}
+
+.play-effects .straight-glint::after {
+  content: '';
+  position: absolute;
+  inset: -4px -2px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+.play-effects .two-flash {
+  inset: -1px;
+  border-radius: calc(.5rem + 1px);
+  box-shadow: 0 0 0 1px var(--foam), 0 0 12px 3px var(--foam);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-effects { display: none; }
+}

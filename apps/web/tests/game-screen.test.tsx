@@ -19,12 +19,16 @@ test('the shared table exposes the hand and distinguishes legal and illegal open
   const game = useGameStore.getState();
   game.startSinglePlayer();
   const opening = renderMatch();
+  assert.match(opening, /role="switch" aria-label="Game sounds" aria-checked="true"/);
+  assert.equal(opening.match(/data-hand-card=/g)?.length, 13);
+  assert.equal(opening.match(/class="deal-back"/g)?.length, 3);
   assert.equal(opening.match(/aria-pressed="false"/g)?.length, 13);
   assert.match(opening, /aria-label="Grid view"/);
   assert.match(opening, /<button[^>]*aria-label="Play history"[^>]*aria-haspopup="dialog"/);
   assert.match(opening, /<dialog[^>]*aria-label="Play history"[^>]*>[\s\S]*?<form method="dialog"><button[^>]*aria-label="Close"/);
   assert.match(opening, /No cards played yet/);
   assert.match(opening, /Include the 3♠/);
+  assert.match(opening, />Hint<\/button>/);
   assert.match(opening, /<button[^>]*disabled[^>]*>Pass<\/button>/);
   assert.doesNotMatch(opening, /card-back-pattern/);
 
@@ -33,6 +37,7 @@ test('the shared table exposes the hand and distinguishes legal and illegal open
   game.clearSelection();
   game.toggleCard('3s');
   const selected = renderMatch();
+  assert.match(selected, />Clear<\/button>/);
   assert.match(selected, /<button[^>]*aria-label="3 of spades"[^>]*aria-pressed="true"/);
   assert.match(selected, /<button[^>]*>Play 1<\/button>/);
   assert.doesNotMatch(selected, /<button[^>]*disabled[^>]*>Play 1<\/button>/);
@@ -48,6 +53,7 @@ test('grid and fan use the same card selection and keep the grid locked between 
   const { clientState, selectedCardIds } = useGameStore.getState();
   const hand = { cards: clientState!.myHand, selectedCardIds, onToggleSelect: game.toggleCard };
   const grid = renderToStaticMarkup(<CardGrid {...hand} />);
+  assert.equal(grid.match(/data-hand-card=/g)?.length, 13);
   const labels = (html: string) => [...html.matchAll(/aria-label="([^"]+ of [^"]+)"/g)].map(match => match[1]);
   assert.equal(labels(grid).length, 13);
   assert.deepEqual(labels(grid), labels(renderMatch()));

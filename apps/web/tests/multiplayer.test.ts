@@ -132,6 +132,10 @@ test('private hands, full match, reconnection and rematch on the built server', 
     return deal;
   }
   let hands = await start();
+  const kick = await host.socket.emitWithAck('kick_player', { playerId: guest.userId });
+  assert.match(kick.error, /lobby/i);
+  assert.ok(hands[0].turnDeadline && hands[0].turnDeadline > Date.now());
+  assert.equal(hands[1].turnDeadline, hands[0].turnDeadline);
   assert.deepEqual(hands.map(h => h.myHand.length), [13, 13]);
   assert.equal(new Set(hands.flatMap(h => h.myHand.map(c => c.id))).size, 26);
   assert.deepEqual(hands.map(h => h.myPlayerId), players.map(p => p.userId));
@@ -170,6 +174,8 @@ test('private hands, full match, reconnection and rematch on the built server', 
     assert.ok(room.players.every(p => !p.isReady));
   }
   assert.equal(hostState().gameState, null);
+  const shortTurn = await host.socket.emitWithAck('update_settings', { settings: { turnTimeoutSeconds: 10 } });
+  assert.equal(shortTurn.success, true);
   const [again] = await start();
   assert.equal(again.phase, 'playing');
   assert.equal(again.players[again.currentPlayerIndex].id, players[leader].userId);
@@ -183,9 +189,24 @@ test('private hands, full match, reconnection and rematch on the built server', 
   assert.equal(hostState().socket, null);
   const returned = nextEvent<{ playerId: string }>(guest.socket, 'player_reconnected');
   assert.equal(await hostState().connect(), true);
+  host.socket = hostState().socket!;
   assert.equal((await returned).playerId, host.userId);
   if (!hostState().gameState) {
     await nextEvent(hostState().socket!, 'game_state_updated');
   }
   assert.deepEqual(hostState().gameState?.myHand, again.myHand);
+  assert.equal(hostState().gameState?.turnDeadline, again.turnDeadline);
+  assert.equal(again.settings.turnTimeoutSeconds, 10);
+  const expired = await states('game_state_updated');
+  for (const snapshot of expired) {
+    assert.equal(snapshot.turnHistory.length, 1);
+    assert.equal(snapshot.turnHistory[0].playerId, players[leader].userId);
+    assert.equal(snapshot.turnHistory[0].action, 'play');
+    // Rematches rotate the winner to seat zero. Socket order stays fixed.
+    assert.equal(snapshot.currentPlayerIndex, 1);
+    assert.equal(snapshot.players[snapshot.currentPlayerIndex].id, players[follower].userId);
+    assert.ok(snapshot.turnDeadline! > again.turnDeadline!);
+  }
+  assert.equal(expired[leader].myHand.length, 12);
+  assert.equal(expired[follower].myHand.length, 13);
 });
