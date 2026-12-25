@@ -5,6 +5,7 @@ import type {
   ClientGameState,
   InternalGameState,
   PlayerState,
+  PlayStats,
   TurnHistoryEntry,
 } from '@tienlen/shared';
 import { DEFAULT_GAME_SETTINGS } from '@tienlen/shared';
@@ -242,6 +243,24 @@ export class TienLenGame {
     }
   }
 
+  private playStats(playerId: string): PlayStats {
+    const stats = { cards: 0, red: 0, black: 0, twos: 0, groups: 0, pairs: 0, straights: 0 };
+    for (const turn of this.state.turnHistory) {
+      if (turn.playerId !== playerId || !turn.combination) continue;
+      const { cards, type } = turn.combination;
+      stats.cards += cards.length;
+      if (cards.length > 1) stats.groups++;
+      if (type === 'pair') stats.pairs++;
+      if (type === 'sequence') stats.straights++;
+      for (const card of cards) {
+        if (card.suit === 'hearts' || card.suit === 'diamonds') stats.red++;
+        else stats.black++;
+        if (card.rank === '2') stats.twos++;
+      }
+    }
+    return stats;
+  }
+
   /** Get game state redacted for a specific player */
   getStateForPlayer(playerId: string): ClientGameState {
     const players: PlayerState[] = this.state.playerIds.map(id => ({
@@ -259,6 +278,7 @@ export class TienLenGame {
       phase: this.state.phase,
       players,
       myHand: sortHand(this.state.hands.get(playerId) ?? []),
+      myPlayStats: this.playStats(playerId),
       myPlayerId: playerId,
       currentPlayerIndex: this.state.currentPlayerIndex,
       currentCombination: this.state.currentCombination,

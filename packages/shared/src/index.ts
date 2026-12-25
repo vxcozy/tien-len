@@ -5,6 +5,7 @@ export type {
   CombinationType,
   Combination,
   PlayerState,
+  PlayStats,
   PrivatePlayerState,
   TurnHistoryEntry,
   GameSettings,
