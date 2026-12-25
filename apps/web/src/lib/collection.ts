@@ -1,7 +1,8 @@
 import type { ClientGameState } from '@tienlen/shared';
+import { advanceGoals, prizes, type Progress } from './challenges';
 
 export type ThemeId = 'harbor' | 'blossom' | 'bamboo' | 'market';
-export type BackId = 'ruby' | 'sakura' | 'jade' | 'moon';
+export type BackId = 'ruby' | 'sakura' | 'jade' | 'moon' | typeof prizes[number]['id'];
 export type PortraitId = 'pig' | 'cat' | 'panda' | 'fox' | 'rabbit' | 'seal' | 'otter' | 'puppy' | 'flower-pig';
 export type Loadout = { theme: ThemeId; back: BackId; portrait: PortraitId };
 export type Category = keyof Loadout;
@@ -12,6 +13,9 @@ export interface Profile {
   wins: number;
   xp: number;
   dailyGames: number;
+  date: string;
+  lanterns: number;
+  progress: Progress;
   equipped: Loadout;
 }
 
@@ -34,6 +38,10 @@ export const catalog = {
   back: [
     item('ruby', 'Ruby Diamond'), item('jade', 'Jade Bamboo'),
     item('moon', 'Moonlight', 'games', 2), item('sakura', 'Sakura', 'wins', 3),
+    ...prizes.map(({ id, name, cost }) => ({
+      id, name, goal: `Earn ${cost} ${cost === 1 ? 'lantern' : 'lanterns'}`,
+      unlocked: (profile: Profile) => profile.lanterns >= cost,
+    })),
   ],
   portrait: [
     item('pig', 'Lucky Pig'), item('cat', 'Calico Cat'), item('panda', 'Panda', 'games', 1),
@@ -54,18 +62,19 @@ export interface Reward {
   matchId: string;
   xp: number;
   dailyBonus: boolean;
+  challenges: string[];
   newLevel: boolean;
   unlocks: string[];
 }
 
 export interface Collection extends Profile {
-  date: string;
   recent: string[];
   reward?: Reward;
 }
 
 export function newCollection(date: string): Collection {
-  return { equipped: { ...starter }, games: 0, wins: 0, xp: 0, date, dailyGames: 0, recent: [] };
+  return { equipped: { ...starter }, games: 0, wins: 0, xp: 0, date, dailyGames: 0,
+    lanterns: 0, progress: {}, recent: [] };
 }
 
 export function equip(profile: Collection, choice: Loadout): Collection {
@@ -87,15 +96,18 @@ export function creditMatch(profile: Collection, game: ClientGameState): Collect
   const won = finishOrder[0] === myPlayerId;
   const dailyBonus = profile.dailyGames === 1;
   const xp = 20 + (won ? 20 : 0) + (dailyBonus ? 20 : 0);
+  const { progress, earned } = advanceGoals(profile, game);
   const next: Collection = {
     ...profile, games: profile.games + 1, wins: profile.wins + Number(won),
     xp: profile.xp + xp, dailyGames: profile.dailyGames + 1,
+    progress, lanterns: profile.lanterns + earned.length,
     // Multiple clients can receive the same final snapshot. Bound the local history.
     recent: [matchId, ...profile.recent.slice(0, 63)],
   };
   const unlocks = categories.flatMap(key => catalog[key]
     .filter(entry => !entry.unlocked(profile) && entry.unlocked(next))
     .map(entry => entry.name));
-  next.reward = { matchId, xp, dailyBonus, newLevel: levelFor(next.xp) > levelFor(profile.xp), unlocks };
+  next.reward = { matchId, xp, dailyBonus, challenges: earned,
+    newLevel: levelFor(next.xp) > levelFor(profile.xp), unlocks };
   return next;
 }

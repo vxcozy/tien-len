@@ -108,7 +108,8 @@ test('a loss counts toward the daily goal, which pays only once per local day', 
 });
 
 test('the fifth win opens the blossom table and crown; every item is earnable', () => {
-  let profile = newCollection('today');
+  let profile = newCollection('2026-11-30');
+  assert.equal(isUnlocked(profile, 'back', 'lotus'), false);
   for (let i = 0; i < 4; i++) profile = creditMatch(profile, finish());
   const choice = { theme: 'blossom', back: 'sakura', portrait: 'flower-pig' } as const;
   assert.equal(equip(profile, choice), profile);
@@ -116,9 +117,75 @@ test('the fifth win opens the blossom table and crown; every item is earnable', 
   assert.deepEqual(profile.reward?.unlocks, ['Cherry Blossom', 'Flower Crown Pig']);
   assert.deepEqual(equip(profile, choice).equipped, choice);
   for (let i = 0; i < 5; i++) profile = creditMatch(profile, finish(false));
+  assert.equal(isUnlocked(profile, 'back', 'koi'), false);
+  // Finish with an empty hand on nine different days with a card-count goal.
+  for (let day = 3; day <= 27; day += 3) {
+    profile = creditMatch({ ...profile, date: '2026-12-' + day, dailyGames: 0, progress: {} }, finish());
+  }
+  assert.ok(profile.lanterns >= 9);
   for (const key of categories) {
     for (const item of catalog[key]) assert.ok(isUnlocked(profile, key, item.id), item.name);
   }
+});
+
+test('an older server can credit a win without inventing missing card counts', () => {
+  const match = finish();
+  delete match.myPlayStats;
+  const profile = creditMatch(newCollection('2026-12-9'), match);
+  assert.equal(profile.xp, 40);
+  assert.deepEqual(profile.progress, { cards: 0, pairs: 0, wins: 1 });
+  assert.equal(profile.lanterns, 1);
+  assert.deepEqual(profile.reward?.challenges, ['Win a game']);
+  assert.equal(isUnlocked(profile, 'back', 'lotus'), true);
+  assert.equal(isUnlocked(profile, 'back', 'koi'), false);
+});
+
+test('two tabs earn lanterns once, retain equipped rewards and reset goals at midnight', async () => {
+  let date = '2026-12-9';
+  const memory = storage();
+  const first = openTab(() => memory, () => date);
+  const second = openTab(() => memory, () => date);
+  const result = finish();
+  await Promise.all([first.finish(result), second.finish(structuredClone(result))]);
+  const profile = () => second.store.getState().profile;
+  second.refresh();
+  assert.equal(profile().games, 1);
+  assert.equal(profile().lanterns, 2);
+  assert.deepEqual(profile().progress, { cards: 8, pairs: 0, wins: 1 });
+  await first.finish(finish());
+  await second.equip({ category: 'back', id: 'lotus' });
+  assert.equal(profile().lanterns, 2);
+  assert.equal(profile().xp, 100);
+  const reload = openTab(() => memory, () => date);
+  reload.refresh();
+  assert.equal(reload.store.getState().profile.equipped.back, 'lotus');
+  date = '2026-12-10';
+  second.refresh();
+  await second.finish(result);
+  assert.deepEqual(profile().progress, {});
+  assert.equal(profile().dailyGames, 0);
+  assert.equal(profile().lanterns, 2);
+  assert.equal(profile().equipped.back, 'lotus');
+  await second.finish(finish(false));
+  assert.equal(profile().progress.topTwo, 1);
+  await second.finish(finish(false));
+  assert.equal(profile().progress.topTwo, 2);
+  assert.equal(profile().lanterns, 3);
+});
+
+test('older saves retain equipment and XP, and malformed counts cannot bypass locks', () => {
+  const memory = storage();
+  const date = '2026-12-9';
+  const session = openTab(() => memory, () => date);
+  const old = { games: 2, wins: 1, xp: 80, dailyGames: 2, date, equipped: { ...starter, back: 'moon' } };
+  memory.setItem('', JSON.stringify(old));
+  session.refresh();
+  assert.deepEqual(session.store.getState().profile, { ...newCollection(date), ...old });
+  memory.setItem('', JSON.stringify({ ...old, lanterns: '9', progress: { cards: -1, pairs: '1', red: 4 } }));
+  session.refresh();
+  const { lanterns, progress } = session.store.getState().profile;
+  assert.equal(lanterns, 0);
+  assert.deepEqual(progress, { cards: 0, pairs: 0, wins: 0 });
 });
 
 test('overlapping finishes preserve both matches and pay the daily bonus once', async () => {
