@@ -10,6 +10,7 @@ import type { ClientGameState, RoomState } from '@tienlen/shared';
 import { createServer } from 'node:http';
 import next from 'next';
 import { createMultiplayerStore } from '../src/stores/multiplayer-store';
+import { creditMatch, newCollection } from '../src/lib/collection';
 
 async function startWebApp() {
   const app = next({ dev: false });
@@ -34,6 +35,7 @@ async function checkHomeScreen(origin: string, markup: string) {
     .map(([, , body]) => body.replace(/<[^>]+>/g, '').trim());
   assert.ok(buttons.includes('Solo'));
   assert.ok(buttons.includes('Multiplayer'));
+  assert.match(markup, /href="\/collection"/);
   assert.match(markup, /<dialog[^>]*aria-label="How to play"/);
   // The visible title is part of the illustration. Check that the PNG
   // actually loads, since the heading alone is for screen readers.
@@ -72,7 +74,7 @@ test('private hands, full match, reconnection and rematch on the built server', 
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, userId: 'client-chosen-id' }),
   });
-  for (const [path, label] of [['/', 'How to play'], ['/lobby', 'Join Room'], ['/game/solo', 'Dealing cards']]) {
+  for (const [path, label] of [['/', 'How to play'], ['/collection', 'Lantern Harbor'], ['/lobby', 'Join Room'], ['/game/solo', 'Dealing cards']]) {
     const response = await fetch(web.origin + path);
     assert.equal(response.status, 200, path);
     const markup = await response.text();
@@ -132,6 +134,9 @@ test('private hands, full match, reconnection and rematch on the built server', 
     return deal;
   }
   let hands = await start();
+  assert.ok(hands[0].matchId);
+  assert.equal(hands[0].matchId, hands[1].matchId);
+  const firstMatch = hands[0].matchId;
   const kick = await host.socket.emitWithAck('kick_player', { playerId: guest.userId });
   assert.match(kick.error, /lobby/i);
   assert.ok(hands[0].turnDeadline && hands[0].turnDeadline > Date.now());
@@ -146,6 +151,7 @@ test('private hands, full match, reconnection and rematch on the built server', 
   guest.socket = connect(guest.token);
   const restored = await nextEvent<ClientGameState>(guest.socket, 'game_state_updated');
   assert.deepEqual(restored.myHand, hands[1].myHand);
+  assert.equal(restored.matchId, firstMatch);
   const leader = hands[0].currentPlayerIndex;
   const follower = 1 - leader;
   const illegal = await players[follower].socket.emitWithAck('pass', {});
@@ -165,6 +171,13 @@ test('private hands, full match, reconnection and rematch on the built server', 
   }
   assert.deepEqual(hands.map(h => h.phase), ['gameEnd', 'gameEnd']);
   assert.equal(hands[0].finishOrder[0], players[leader].userId);
+  for (const [seat, result] of hands.entries()) {
+    assert.equal(result.matchId, firstMatch);
+    const profile = creditMatch(newCollection('today'), result);
+    assert.equal(profile.games, 1);
+    assert.equal(profile.xp, seat === leader ? 40 : 20);
+    assert.equal(creditMatch(profile, result), profile);
+  }
   assert.ok((await guest.socket.emitWithAck('request_rematch', {})).error);
   assert.equal(hostState().gameState?.phase, 'gameEnd');
   const reset = players.map(p => nextEvent<RoomState>(p.socket, 'rematch_started'));
@@ -177,6 +190,8 @@ test('private hands, full match, reconnection and rematch on the built server', 
   const shortTurn = await host.socket.emitWithAck('update_settings', { settings: { turnTimeoutSeconds: 10 } });
   assert.equal(shortTurn.success, true);
   const [again] = await start();
+  assert.ok(again.matchId);
+  assert.notEqual(again.matchId, firstMatch);
   assert.equal(again.phase, 'playing');
   assert.equal(again.players[again.currentPlayerIndex].id, players[leader].userId);
   assert.equal(again.turnHistory.length, 0);
@@ -195,6 +210,7 @@ test('private hands, full match, reconnection and rematch on the built server', 
     await nextEvent(hostState().socket!, 'game_state_updated');
   }
   assert.deepEqual(hostState().gameState?.myHand, again.myHand);
+  assert.equal(hostState().gameState?.matchId, again.matchId);
   assert.equal(hostState().gameState?.turnDeadline, again.turnDeadline);
   assert.equal(again.settings.turnTimeoutSeconds, 10);
   const expired = await states('game_state_updated');

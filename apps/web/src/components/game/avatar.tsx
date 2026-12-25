@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
+import type { PortraitId } from '../../lib/collection';
 
 export type AvatarMood = 'idle' | 'leading' | 'last-card' | 'worried' | 'shocked' | 'passed' | 'happy';
 
 interface AvatarProps {
   name: string;
+  portrait?: PortraitId;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
   mood?: AvatarMood;
@@ -100,6 +102,28 @@ function Markings({ animal }: { animal: Animal }) {
   }
 }
 
+function FlowerCrown() {
+  const flower = 'M-3-4C-3-11 5-10 4-4C11-5 10 3 5 3C8 9 0 11 0 6C-4 11-10 6-5 2C-11 1-9-7-3-4Z';
+  return (
+    <g strokeWidth="1.7">
+      <Mirror>
+        <path d="M26 17Q15 16 14 6Q23 6 26 17ZM22 18Q15 13 9 21Q17 26 22 18Z"
+          fill="oklch(76% 0.14 153)" />
+        <g transform="translate(19 16) rotate(-17) scale(.8)">
+          <path d={flower} fill={cream} />
+          <circle r="3.2" fill={gold} />
+        </g>
+      </Mirror>
+      <g transform="translate(32 12)">
+        <path d={flower} fill="oklch(72% 0.18 357)" />
+        <path d="M0-6V0L6-2M4 5 0 0-4 5M0 0-6-2" stroke={cream} fill="none" />
+        <circle r="3.6" fill={gold} />
+        <circle cx="-1" cy="-1" r="1.3" fill={cream} stroke="none" />
+      </g>
+    </g>
+  );
+}
+
 function Headwear({ animal }: { animal: Animal }) {
   if (animal === 'pig' || animal === 'seal') {
     return (
@@ -175,14 +199,15 @@ function Muzzle({ animal, mood }: { animal: Animal; mood: AvatarMood }) {
   );
 }
 
-export function Avatar({ name, size = 'md', className = '', mood = 'idle' }: AvatarProps) {
+export function Avatar({ name, portrait: selected, size = 'md', className = '', mood = 'idle' }: AvatarProps) {
   const px = { sm: 44, md: 56, lg: 76 }[size];
-  const animal = portrait(name);
+  const override = selected === 'flower-pig' ? 'pig' : selected;
+  const animal = override && animals.includes(override) ? override : portrait(name);
   const { sky, fur } = crew[animal];
 
   return (
     <svg aria-hidden="true" focusable="false" width={px} height={px} viewBox="0 0 64 64"
-      data-animal={animal} data-mood={mood}
+      data-animal={animal} data-mood={mood} data-portrait={override === animal ? selected : undefined}
       className={`harbor-avatar shrink-0 rounded-full border-2 border-white/80 shadow-md ${className}`}>
       <circle cx="32" cy="32" r="32" fill={sky} />
       <path d="M0 30Q15 24 32 30T64 30V50H0Z" opacity=".22" fill={cream} />
@@ -200,7 +225,7 @@ export function Avatar({ name, size = 'md', className = '', mood = 'idle' }: Ava
             <Eyes mood={mood} panda={animal === 'panda'} />
           </g>
           <Muzzle animal={animal} mood={mood} />
-          <Headwear animal={animal} />
+          {selected === 'flower-pig' ? <FlowerCrown /> : <Headwear animal={animal} />}
         </g>
         {mood === 'worried' && (
           <path d="M9 17Q-2 32 9 32Q18 32 9 17" fill="oklch(83% 0.09 215)" strokeWidth="1.8" />

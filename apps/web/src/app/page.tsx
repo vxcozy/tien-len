@@ -1,6 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useCollection } from '../stores/collection-store';
+import { levelFor } from '../lib/collection';
+import { Avatar } from '../components/game/avatar';
 import { Dealer } from '@/components/dealer';
 import { Harbor } from '@/components/harbor';
 import { Panel } from '@/components/game/panel';
@@ -8,10 +12,15 @@ import { unlockSound } from '@/lib/sounds';
 
 export default function HomePage() {
   const router = useRouter();
+  const { profile } = useCollection();
 
   return (
     <main className="home-screen home-port">
       <Harbor showBoats />
+      <Link className="collection-link" href="/collection" aria-label={`Collection, level ${levelFor(profile.xp)}`}>
+        <Avatar name="You" portrait={profile.equipped.portrait} size="sm" />
+        <span>Collection<small>Level {levelFor(profile.xp)}</small></span>
+      </Link>
       {process.env.NEXT_PUBLIC_DESIGN_PREVIEW === '1' && (
         <a className="absolute top-2 right-2 z-10 grid min-h-11 place-items-center rounded-xl bg-background/90 px-3 text-sm font-bold text-gold" href="/design/">
           Design demo
@@ -39,6 +48,7 @@ export default function HomePage() {
           <div className="space-y-4 text-base leading-relaxed">
             <p>Empty your hand first. Play solo against three opponents or invite friends to a room for 2–8 players.</p>
             <p><strong>Try a hint in Solo.</strong> Tap Hint to select a move, then Play to use it or Clear to pick your own cards.</p>
+            <p><strong>Fill your collection.</strong> Finish a game for 20 XP, earn 20 more for winning and get a daily bonus of 20 XP for finishing two games. Every 100 XP adds a level.</p>
             <p><strong>Multiplayer clock.</strong> You have 30 seconds by default. When time runs out, you pass or lead with your lowest card. Solo has no time limit.</p>
             <p><strong>Opening move.</strong> If you hold the 3♠, include it in the first play of a new game. Follow the turn indicator when it wasn’t dealt.</p>
             <p><strong>Beat the table.</strong> Match the type and length with a higher single, pair, triple or straight. Straights need at least three consecutive ranks and can’t include a 2.</p>

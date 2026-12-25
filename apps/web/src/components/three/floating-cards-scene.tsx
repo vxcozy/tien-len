@@ -1,5 +1,6 @@
 'use client';
 
+import { particlePositions, sceneRandom } from '../../lib/scene-layout';
 import { useRef, useMemo } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -134,25 +135,27 @@ function FloatingCard({ index, total }: { index: number; total: number }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const cardData = CARD_FACES[index % CARD_FACES.length];
 
-  // Randomized orbital parameters (stable per card via useMemo)
-  const params = useMemo(() => ({
-    // Position in a loose ring
-    angle: (index / total) * Math.PI * 2 + (Math.random() - 0.5) * 0.8,
-    radius: 2.5 + Math.random() * 2.5,
-    height: (Math.random() - 0.5) * 3,
-    // Motion speeds
-    orbitSpeed: 0.05 + Math.random() * 0.08,
-    floatSpeed: 0.3 + Math.random() * 0.4,
-    floatAmp: 0.3 + Math.random() * 0.3,
-    // Flip timing
-    flipSpeed: 0.15 + Math.random() * 0.2,
-    flipOffset: Math.random() * Math.PI * 2,
-    // Tilt
-    tiltX: (Math.random() - 0.5) * 0.4,
-    tiltZ: (Math.random() - 0.5) * 0.3,
-    // Initial flip state — some start face-down
-    startFlipped: Math.random() > 0.5,
-  }), [index, total]);
+  const params = useMemo(() => {
+    const random = sceneRandom((index + 1) * 3571);
+    return {
+      // Position in a loose ring
+      angle: (index / total) * Math.PI * 2 + (random() - 0.5) * 0.8,
+      radius: 2.5 + random() * 2.5,
+      height: (random() - 0.5) * 3,
+      // Motion speeds
+      orbitSpeed: 0.05 + random() * 0.08,
+      floatSpeed: 0.3 + random() * 0.4,
+      floatAmp: 0.3 + random() * 0.3,
+      // Flip timing
+      flipSpeed: 0.15 + random() * 0.2,
+      flipOffset: random() * Math.PI * 2,
+      // Tilt
+      tiltX: (random() - 0.5) * 0.4,
+      tiltZ: (random() - 0.5) * 0.3,
+      // Initial flip state — some start face-down
+      startFlipped: random() > 0.5,
+    };
+  }, [index, total]);
 
   // Create textures
   const frontTexture = useMemo(
@@ -205,15 +208,7 @@ function FloatingCard({ index, total }: { index: number; total: number }) {
 function GoldDust({ count = 30 }: { count?: number }) {
   const ref = useRef<THREE.Points>(null);
 
-  const particles = useMemo(() => {
-    const pos = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 12;
-      pos[i * 3 + 1] = (Math.random() - 0.5) * 8;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 6 - 2;
-    }
-    return { positions: pos };
-  }, [count]);
+  const positions = useMemo(() => particlePositions(count, 3, 12, 8, 6, -2), [count]);
 
   useFrame((state) => {
     if (ref.current) {
@@ -231,7 +226,7 @@ function GoldDust({ count = 30 }: { count?: number }) {
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
-          args={[particles.positions, 3]}
+          args={[positions, 3]}
         />
       </bufferGeometry>
       <pointsMaterial

@@ -1,5 +1,6 @@
 'use client';
 
+import { sceneRandom } from '../../lib/scene-layout';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMemo } from 'react';
 
@@ -12,20 +13,20 @@ interface ConfettiProps {
 }
 
 export function Confetti({ active, count = 50 }: ConfettiProps) {
-  const pieces = useMemo(() =>
-    Array.from({ length: count }, (_, i) => ({
+  const pieces = useMemo(() => {
+    const random = sceneRandom(5);
+    return Array.from({ length: count }, (_, i) => ({
       id: i,
-      x: 5 + Math.random() * 90,
-      delay: Math.random() * 2,
-      duration: 2 + Math.random() * 2,
+      x: 5 + random() * 90,
+      delay: random() * 2,
+      duration: 2 + random() * 2,
       color: COLORS[i % COLORS.length],
-      rotation: Math.random() * 360,
-      drift: -40 + Math.random() * 80,
-      size: 5 + Math.random() * 7,
-      isCircle: Math.random() > 0.6,
-    })),
-    [count],
-  );
+      rotation: random() * 360,
+      drift: -40 + random() * 80,
+      size: 5 + random() * 7,
+      isCircle: random() > 0.6,
+    }));
+  }, [count]);
 
   return (
     <AnimatePresence>

@@ -1,20 +1,23 @@
 'use client';
 
 import { PlayingCard } from '../card/playing-card';
+import { CardBack } from '../collection/card-back';
+import type { BackId } from '../../lib/collection';
 import type { Combination } from '@tienlen/shared';
 
 interface PlayAreaProps {
+  back: BackId;
   combination: Combination | null;
   leadName: string;
   lastPlayedBy: string | null;
   playerNames: Record<string, string>;
 }
 
-export function PlayArea({ combination, leadName, lastPlayedBy, playerNames }: PlayAreaProps) {
+export function PlayArea({ back, combination, leadName, lastPlayedBy, playerNames }: PlayAreaProps) {
   if (!combination) {
     return (
       <div className="pile text-center">
-        <div aria-hidden="true" className="mx-auto mb-2 grid h-16 w-12 -rotate-6 place-items-center rounded-lg border-2 border-dashed border-white/50 text-3xl text-white/70">♠</div>
+        <div aria-hidden="true" className="pile-deck"><CardBack back={back} /></div>
         <p className="truncate text-sm font-bold">{leadName}</p>
       </div>
     );

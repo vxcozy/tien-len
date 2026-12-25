@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { renderToStaticMarkup as render } from 'react-dom/server';
+import { CardBack } from '../src/components/collection/card-back';
+import { Avatar } from '../src/components/game/avatar';
+import { catalog, type BackId, type PortraitId } from '../src/lib/collection';
+
+test('every back has distinct artwork even without color or metadata', () => {
+  const shapes = new Set<string>();
+  for (const { id } of catalog.back) {
+    const svg = render(<CardBack back={id} />);
+    assert.match(svg, /^<svg /);
+    assert.match(svg, /viewBox="0 0 32 44"/);
+    assert.match(svg, /width="100%" height="auto"/);
+    assert.match(svg, /style="display:block"/);
+    assert.match(svg, /aria-hidden="true" focusable="false"/);
+    assert.doesNotMatch(svg, /\s(?:id|href|tabindex)=|url\(|<image/i);
+    const paths = svg.match(/ d="[^"]+"/g);
+    assert.ok(paths && paths.length > 1, id);
+    shapes.add(paths.join(''));
+  }
+  assert.equal(shapes.size, 4);
+});
+
+test('portrait overrides draw the original animals, preserving size and mood', () => {
+  const names = {
+    pig: 'You', cat: 'Minh', panda: 'Linh', fox: 'Duc',
+    rabbit: 'Hoa', seal: 'Tuan', otter: 'Mai', puppy: 'Nam',
+  };
+  for (const { id } of catalog.portrait) {
+    if (id === 'flower-pig') continue;
+    const name = id === 'pig' ? 'Minh' : 'You';
+    const selected = render(<Avatar name={name} portrait={id} size="sm" mood="leading" />);
+    const original = render(<Avatar name={names[id]} size="sm" mood="leading" />);
+    assert.equal(selected.replace(/ data-portrait="[^"]+"/, ''), original, id);
+    assert.notEqual(selected, render(<Avatar name={name} size="sm" mood="leading" />));
+  }
+});
+
+test('the prize replaces the sailor hat on the expressive pig only for its wearer', () => {
+  const pair = render(<><Avatar name="Minh" portrait="flower-pig" mood="happy" /><Avatar name="You" /></>);
+  const [winner, opponent] = pair.split('</svg>');
+  const ordinary = render(<Avatar name="You" mood="happy" />);
+  assert.match(winner, /data-animal="pig" data-mood="happy" data-portrait="flower-pig"/);
+  assert.match(winner, /class="harbor-avatar-head"/);
+  assert.match(winner, /cx="32" cy="41" rx="10" ry="7"/);
+  assert.match(ordinary, /rotate\(-12 32 16\)/);
+  assert.doesNotMatch(winner, /rotate\(-12 32 16\)/);
+  assert.ok((winner.match(/<circle /g)?.length ?? 0) > (ordinary.match(/<circle /g)?.length ?? 0));
+  assert.equal(opponent + '</svg>', render(<Avatar name="You" />));
+});
+
+test('opponent names retain the original normalized crew and hash assignments', () => {
+  for (const [name, animal] of [['  mINH ', 'cat'], ['Đan', 'panda'], [' Sam ', 'rabbit']]) {
+    const svg = render(<Avatar name={name} />);
+    assert.equal(svg.match(/data-animal="(\w+)"/)?.[1], animal);
+    assert.doesNotMatch(svg, /data-portrait/);
+  }
+});
+
+test('unknown and inherited keys fall back to the normal portrait and ruby back', () => {
+  for (const id of ['retired', 'constructor', '__proto__']) {
+    assert.equal(render(<Avatar name="Mai" portrait={id as PortraitId} />), render(<Avatar name="Mai" />));
+    assert.equal(render(<CardBack back={id as BackId} />), render(<CardBack back="ruby" />));
+  }
+});

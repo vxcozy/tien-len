@@ -1,8 +1,11 @@
 import type { PlayerState } from '@tienlen/shared';
 import type { SeatPosition } from '@/constants/seat-positions';
 import { Avatar, type AvatarMood } from './avatar';
+import type { BackId } from '../../lib/collection';
+import { CardBack } from '../collection/card-back';
 
 interface PlayerSeatProps {
+  back: BackId;
   player: PlayerState;
   position: SeatPosition;
   isCurrentTurn: boolean;
@@ -31,7 +34,7 @@ export function PlayerSeat(props: PlayerSeatProps) {
     <div className="seat" data-seat={player.id} aria-current={isCurrentTurn ? 'true' : undefined}
       style={{ left: `${position.x}%`, top: `${position.y}%` }}>
       <div className="relative">
-        <span aria-hidden="true" className="deal-back" />
+        <span aria-hidden="true" className="deal-back"><CardBack back={props.back} /></span>
         <Avatar name={player.name} size="sm" mood={seatMood(props)} className={status ? 'opacity-65' : ''} />
         {!finished && (
           <span className="card-count" aria-label={`${player.handSize} cards left`}>{player.handSize}</span>

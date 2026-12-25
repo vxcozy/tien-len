@@ -14,6 +14,9 @@ import { GameLog } from './game-log';
 import { Panel } from './panel';
 import { PokerTable } from './poker-table';
 import { TurnIndicator } from './turn-indicator';
+import { Avatar } from './avatar';
+import { TableArt } from '../collection/table-art';
+import { collection, useCollection } from '../../stores/collection-store';
 
 interface GameScreenProps {
   state: ClientGameState;
@@ -57,6 +60,11 @@ function SoundSwitch() {
 export function GameScreen({ state, actions, code, connected = true, error, onReplay, onExit }: GameScreenProps) {
   const { table, interruptDeal, rememberHand, closingPlay } = useTableFeedback(state, connected);
   const ended = state.phase === 'gameEnd';
+  const { profile, saved } = useCollection();
+  const { theme, back, portrait } = profile.equipped;
+  useEffect(() => {
+    if (state.phase === 'gameEnd') collection.finish(state);
+  }, [state]);
   const hold = ended ? standingsDelay(state.currentCombination) : 0;
   const [results, setResults] = useState(ended);
   if (results && !ended) setResults(false);
@@ -79,13 +87,15 @@ export function GameScreen({ state, actions, code, connected = true, error, onRe
 
   if (results && ended) {
     return <Standings state={state} code={code} connected={connected} alert={alert}
+      profile={profile} saved={saved}
       onReplay={onReplay} onExit={onExit} />;
   }
 
   return (
     <MotionConfig reducedMotion="user">
-      <main ref={table} className="match" onPointerDownCapture={interruptDeal}
+      <main ref={table} className="match" data-theme={theme} onPointerDownCapture={interruptDeal}
         onClickCapture={unlockSound} onKeyDownCapture={interruptDeal}>
+        <TableArt theme={theme} />
         <header className="flex items-center justify-between gap-2 px-2 py-1">
           {code ? (
             <Panel title="Leave room?" trigger={<span className="text-sm">Exit</span>}>
@@ -95,7 +105,10 @@ export function GameScreen({ state, actions, code, connected = true, error, onRe
           ) : (
             <button aria-label="Back to home" className="size-11 text-3xl" onClick={onExit}>‹</button>
           )}
-          <h1 className="shrink-0 font-brush text-lg font-extrabold text-gold max-[480px]:text-sm">{code || 'Tiến Lên'}</h1>
+          <h1 className="player-badge font-brush text-lg font-extrabold text-gold max-[480px]:text-sm">
+            <Avatar name="You" size="sm" portrait={portrait} mood={place === 1 ? 'happy' : state.myHand.length === 1 ? 'last-card' : 'idle'} />
+            <span>{code || 'Tiến Lên'}</span>
+          </h1>
           <TurnIndicator playerName={current.name} isMyTurn={myTurn} />
           <SoundSwitch />
           <Panel title="Play history" trigger={
@@ -108,7 +121,7 @@ export function GameScreen({ state, actions, code, connected = true, error, onRe
         </header>
         {alert}
         <PokerTable players={state.players} currentPlayerId={current.id} myPlayerId={state.myPlayerId}
-          myHandSize={state.myHand.length}
+          myHandSize={state.myHand.length} back={back}
           currentCombination={state.currentCombination ?? closingPlay?.combination ?? null}
           lastPlayedBy={state.lastPlayedBy ?? closingPlay?.playerId ?? null} />
         <section aria-label="Your hand" className="hand-dock">

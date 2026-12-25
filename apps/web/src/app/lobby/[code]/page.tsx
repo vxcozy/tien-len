@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation';
 import { useMultiplayerStore } from '@/stores/multiplayer-store';
 import { GameScreen } from '@/components/game/game-screen';
 import { Avatar } from '@/components/game/avatar';
+import { useCollection } from '@/stores/collection-store';
 import { unlockSound } from '@/lib/sounds';
 
 export default function WaitingRoomPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params);
   const router = useRouter();
   const store = useMultiplayerStore();
+  const { profile } = useCollection();
   const { roomState, gameState, userId, isConnected, error, enterRoomPage } = store;
   const [copyStatus, setCopyStatus] = useState('');
   useEffect(() => enterRoomPage(code), [code, enterRoomPage]);
@@ -63,7 +65,7 @@ export default function WaitingRoomPage({ params }: { params: Promise<{ code: st
             <ul className="divide-y divide-border">
               {room.players.map(player => (
                 <li key={player.id} className="flex items-center gap-3 py-2">
-                  <Avatar name={player.name} size="sm" />
+                  <Avatar name={player.name} size="sm" portrait={player.id === userId ? profile.equipped.portrait : undefined} />
                   <span className="min-w-0 flex-1 truncate font-semibold">{player.name}{player.id === userId && ' (you)'}</span>
                   <span className={player.isHost || player.isReady ? 'text-gold' : 'text-text-muted'}>
                     {!player.isConnected ? 'Offline' : player.isHost ? 'Host' : player.isReady ? 'Ready' : 'Waiting'}

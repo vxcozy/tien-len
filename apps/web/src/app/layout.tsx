@@ -4,6 +4,9 @@ import "./globals.css";
 import "../components/game/avatar.css";
 import "../components/game/play-effects.css";
 import "../components/game/standings.css";
+import "../components/collection/themes.css";
+import "../components/collection/collection-screen.css";
+import "../components/collection/rewards.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
