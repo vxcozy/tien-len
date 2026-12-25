@@ -74,6 +74,26 @@ test('gameEnd survives room updates, rematch returns to a fresh waiting room', a
   assert.equal(state().isMyTurn(), true);
 });
 
+test('a multiplayer swipe updates once, ignores stale cards and never sends a move', async () => {
+  const { socket, state, store } = setup();
+  await state().connect();
+  await state().joinRoom(room.code);
+  socket.emit('game_started', game);
+  const updates: string[][] = [];
+  const unsubscribe = store.subscribe(next => updates.push([...next.selectedCardIds]));
+  state().toggleCards(['3s', '4c']);
+  state().toggleCards(['3s', '5d']);
+  assert.deepEqual(updates, [['3s', '4c']]);
+  assert.equal(state().canPlaySelection(), false);
+  state().clearSelection();
+  unsubscribe();
+  assert.deepEqual(updates, [['3s', '4c'], []]);
+  socket.emit('game_state_updated', { ...game, currentPlayerIndex: 1 });
+  state().toggleCards(['3s', '4c']);
+  assert.equal(state().selectedCardIds.size, 0);
+  assert.deepEqual(socket.sent.map(([event]) => event), ['join_room']);
+});
+
 test('multiplayer validates 3s when required, including rematches, and sorts both ways', async () => {
   const { socket, state } = setup();
   await state().connect();

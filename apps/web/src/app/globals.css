@@ -482,6 +482,9 @@ button { -webkit-tap-highlight-color: transparent; }
   margin: 0 max(-10px, (100% - 435px) / 2) 8px;
 }
 .card-grid button {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
   flex: 0 0 clamp(44px, (100% - 1px) / 7, 62px);
   height: 56px;
   padding: 2px;
