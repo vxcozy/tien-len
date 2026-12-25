@@ -19,9 +19,15 @@ export default function LobbyPage() {
     setPending(action);
     clearError();
     try {
-      if (!(await connect(name.trim() || undefined))) return;
-      if (action !== 'join') {
-        const code = action === 'together' ? await enterTableForTwo() : await createRoom();
+      const playerName = name.trim() || undefined;
+      if (action === 'together') {
+        const code = await enterTableForTwo(undefined, playerName);
+        if (code) router.push(`/lobby/${code}`);
+        return;
+      }
+      if (!(await connect(playerName))) return;
+      if (action === 'create') {
+        const code = await createRoom();
         if (code) router.push(`/lobby/${code}`);
       } else if (await joinRoom(joinCode)) {
         router.push(`/lobby/${joinCode}`);

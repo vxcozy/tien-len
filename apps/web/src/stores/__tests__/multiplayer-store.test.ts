@@ -44,6 +44,28 @@ function setup() {
   return { socket, state: store.getState, store };
 }
 
+test('an invitation keeps the session and sends an edited name only with the join', async () => {
+  const socket = new TestSocket();
+  const logins: Array<string | undefined> = [];
+  const store = createMultiplayerStore(async name => {
+    logins.push(name);
+    return session;
+  }, () => socket as unknown as Socket);
+  const state = store.getState;
+  assert.equal(await state().enterTableForTwo(room.code, '  Mai  '), room.code);
+  assert.deepEqual(logins, [undefined]);
+  assert.equal(state().userId, session.userId);
+  assert.deepEqual(socket.sent[0], ['join_room', { code: room.code, tableForTwo: true, playerName: 'Mai' }]);
+
+  // The socket may have already restored the seat before the invite is submitted.
+  socket.emit('room_updated', { ...room, settings: { ...room.settings, tableForTwo: true } });
+  assert.equal(await state().enterTableForTwo(room.code, 'Linh'), room.code);
+  assert.deepEqual(logins, [undefined]);
+  assert.deepEqual(socket.sent[1], ['join_room', { code: room.code, tableForTwo: true, playerName: 'Linh' }]);
+  assert.equal(await state().enterTableForTwo(room.code, '  '), room.code);
+  assert.deepEqual(socket.sent[2], ['join_room', { code: room.code, tableForTwo: true, playerName: undefined }]);
+});
+
 test('gameEnd survives room updates, rematch returns to a fresh waiting room', async () => {
   const { socket, state, store } = setup();
   assert.equal(await state().connect(), true);

@@ -139,6 +139,23 @@ test('private hands, full match, reconnection and rematch on the built server', 
   await nextEvent(third, 'connect');
   const extra = await third.emitWithAck('join_room', { code: invite });
   assert.match(extra.error, /full/);
+
+  // A second identity cannot take the reserved seat, even using its old name.
+  const offline = nextEvent<{ playerId: string }>(guest.socket, 'player_disconnected');
+  hostState().disconnect();
+  assert.equal((await offline).playerId, host.userId);
+  const impostor = await third.emitWithAck('join_room', { code: invite, tableForTwo: true, playerName: 'Host' });
+  assert.match(impostor.error, /full/);
+  assert.equal(await hostState().enterTableForTwo(invite, '  Mai  '), invite);
+  host.socket = hostState().socket!;
+  const seats = hostState().roomState!.players;
+  assert.equal(seats.length, 2);
+  assert.equal(hostState().roomState!.hostId, host.userId);
+  assert.equal(seats.find(p => p.id === host.userId)?.name, 'Mai');
+  const message = nextEvent<{ playerName: string }>(guest.socket, 'chat_message');
+  assert.ok((await host.socket.emitWithAck('chat_message', { message: 'Ready?' })).success);
+  assert.equal((await message).playerName, 'Mai');
+
   // Require a playable deal even when the shuffle would produce an instant win.
   const instantWins = Object.fromEntries(Object.keys(guestInvite.room.settings.instantWins).map(key => [key, false]));
   assert.ok((await host.socket.emitWithAck('update_settings', { settings: { instantWins } })).success);
@@ -148,8 +165,11 @@ test('private hands, full match, reconnection and rematch on the built server', 
   for (const snapshot of await Promise.all(moonDeal)) {
     assert.equal(snapshot.settings.tableForTwo, true);
     assert.equal(snapshot.players.length, 2);
+    assert.equal(snapshot.players.find(p => p.id === host.userId)?.name, 'Mai');
     assert.equal(snapshot.myHand.length, 13);
   }
+  assert.equal(await hostState().enterTableForTwo(invite, 'Another name'), invite);
+  assert.equal(hostState().roomState!.players.find(p => p.id === host.userId)?.name, 'Mai');
   assert.ok((await guest.socket.emitWithAck('leave_room', {})).success);
   const code = await hostState().createRoom();
   assert.ok(code);

@@ -10,7 +10,6 @@ export function registerChatHandlers(
   roomManager: RoomManager,
 ): void {
   const userId = socket.data.userId as string;
-  const userName = socket.data.name as string;
 
   socket.on('chat_message', (data, callback) => {
     try {
@@ -25,14 +24,15 @@ export function registerChatHandlers(
       }
 
       const room = roomManager.getRoomForPlayer(userId);
-      if (!room) return callback?.({ error: 'Not in a room' });
+      const player = room?.getPlayer(userId);
+      if (!room || !player) return callback?.({ error: 'Not in a room' });
 
       const sanitizedMessage = sanitizeString(parsed.data.message, 200);
       if (sanitizedMessage.length === 0) return;
 
       io.to(room.code).emit('chat_message', {
         playerId: userId,
-        playerName: userName,
+        playerName: player.name,
         message: sanitizedMessage,
         timestamp: Date.now(),
       });

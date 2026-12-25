@@ -26,9 +26,7 @@ export function TableEntry({ code, invalid }: { code?: string; invalid?: boolean
     setPending(true);
     setError('');
     void unlockSound();
-    const store = useMultiplayerStore.getState();
-    const connected = await store.connect(name.trim() || undefined);
-    const room = connected && joining.current && await store.enterTableForTwo(code);
+    const room = await useMultiplayerStore.getState().enterTableForTwo(code, name);
     if (!joining.current) return;
     joining.current = false;
     if (room) {

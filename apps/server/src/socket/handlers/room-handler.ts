@@ -49,6 +49,9 @@ export function registerRoomHandlers(
       }
       const name = sanitizeName(parsed.data.playerName ?? userName);
       const room = roomManager.joinRoom(parsed.data.code, userId, name);
+      if (parsed.data.tableForTwo && parsed.data.playerName) {
+        room.renameWaitingPlayer(userId, name);
+      }
 
       io.in(playerChannel(userId)).socketsJoin(room.code);
       callback?.({ room: room.getState() });

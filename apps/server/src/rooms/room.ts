@@ -89,6 +89,12 @@ export class Room {
     if (player) player.isReady = ready;
   }
 
+  renameWaitingPlayer(id: string, name: string): void {
+    // A dealt game has its own snapshot of the player names.
+    const player = this.players.get(id);
+    if (player && !this.game) player.name = name;
+  }
+
   hasPlayer(id: string): boolean {
     return this.players.has(id);
   }

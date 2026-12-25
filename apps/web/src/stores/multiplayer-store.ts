@@ -45,7 +45,7 @@ interface MultiplayerStore {
 
   // Actions - Room
   createRoom: () => Promise<string | null>;
-  enterTableForTwo: (inviteCode?: string) => Promise<string | null>;
+  enterTableForTwo: (inviteCode?: string, name?: string) => Promise<string | null>;
   joinRoom: (code: string) => Promise<boolean>;
   leaveRoom: () => void;
   toggleReady: () => void;
@@ -259,15 +259,17 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       return reply;
     }
 
-    async function enter(code?: string, tableForTwo = false) {
+    async function enter(code?: string, tableForTwo = false, displayName?: string) {
       const { userName, roomCode } = get();
       if (entering || !get().isConnected) return null;
-      if (code && roomCode === code && (!tableForTwo || get().roomState?.settings.tableForTwo)) return roomCode;
+      // An explicit invitation can rename a seat already restored by the socket.
+      if (code && roomCode === code && !tableForTwo) return roomCode;
       entering = true;
       const attempt = ++revision;
+      const playerName = code && tableForTwo ? displayName : userName;
       const reply = code
-        ? await request('join_room', { code, playerName: userName, ...(tableForTwo && { tableForTwo }) })
-        : await request('create_room', { playerName: userName, ...(tableForTwo && { settings: { tableForTwo, maxPlayers: 2 } }) });
+        ? await request('join_room', { code, playerName, ...(tableForTwo && { tableForTwo }) })
+        : await request('create_room', { playerName, ...(tableForTwo && { settings: { tableForTwo, maxPlayers: 2 } }) });
       if (attempt !== revision) return null;
       entering = false;
       if (!reply) return null;
@@ -310,7 +312,13 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
         };
       },
       createRoom: () => enter(),
-      enterTableForTwo: code => enter(code, true),
+      enterTableForTwo: async (code, name) => {
+        const displayName = name?.trim() || undefined;
+        // A reservation belongs to the signed session. An invite name applies
+        // only to the seat, so it must never trigger a new login on return.
+        if (!(await connect(code ? undefined : displayName))) return null;
+        return enter(code, true, displayName);
+      },
       joinRoom: async code => !!(await enter(code.toUpperCase())),
       leaveRoom: () => {
         const { socket } = get();
