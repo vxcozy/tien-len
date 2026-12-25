@@ -143,6 +143,12 @@ test('Table for Two borrows the Moonlit set only for that room', t => {
   const html = renderToStaticMarkup(<GameScreen code="ABC234" state={table} actions={game} onExit={() => {}} />);
   assert.match(html, /data-theme="moonlit"/);
   assert.match(html, /data-back="moonlit"/);
+  assert.ok(html.includes(`aria-label="Send a heart to ${state.players.find(p => p.id !== state.myPlayerId)!.name}"`));
+  assert.doesNotMatch(renderMatch(), /Send a heart/);
+  const offline = renderToStaticMarkup(
+    <GameScreen code="ABC234" state={table} actions={game} connected={false} onExit={() => {}} />
+  );
+  assert.doesNotMatch(offline, /Send a heart/);
   assert.match(renderMatch(), /data-theme="harbor"/);
   assert.match(renderMatch(), /data-back="ruby"/);
 });

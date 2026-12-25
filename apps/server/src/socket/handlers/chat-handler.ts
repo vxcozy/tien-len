@@ -11,6 +11,13 @@ export function registerChatHandlers(
 ): void {
   const userId = socket.data.userId as string;
 
+  socket.on('send_heart', (data, callback) => {
+    const room = roomManager.getRoomForPlayer(userId);
+    const heart = room?.sendHeart(userId, data?.matchId);
+    if (room && heart) io.to(room.code).emit('table_heart', heart);
+    if (typeof callback === 'function') callback({ success: !!heart });
+  });
+
   socket.on('chat_message', (data, callback) => {
     try {
       // Rate limit

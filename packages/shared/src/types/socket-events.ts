@@ -2,8 +2,19 @@ import type { Card } from './card';
 import type { GameSettings, ClientGameState, GameEvent } from './game';
 import type { RoomInfo, RoomPlayer } from './room';
 
+export interface TableHeart {
+  matchId: string;
+  playerId: string;
+  paired: boolean;
+}
+
 /** Client -> Server events */
 export interface ClientToServerEvents {
+  send_heart: (
+    data: { matchId: string },
+    callback: (response: { success: boolean }) => void,
+  ) => void;
+
   'room:create': (
     data: { playerName: string; settings: Partial<GameSettings> },
     callback: (response: { success: boolean; code?: string; error?: string }) => void,
@@ -61,6 +72,7 @@ export interface ClientToServerEvents {
 
 /** Server -> Client events */
 export interface ServerToClientEvents {
+  table_heart: (heart: TableHeart) => void;
   'room:updated': (room: RoomInfo) => void;
   'room:player_joined': (player: RoomPlayer) => void;
   'room:player_left': (data: { playerId: string }) => void;

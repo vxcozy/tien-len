@@ -1,6 +1,6 @@
 import { TienLenGame } from '@tienlen/engine';
-import type { GameSettings, ClientGameState, RoomState, RoomPlayer } from '@tienlen/shared';
-import { DEFAULT_GAME_SETTINGS, RECONNECT_TIMEOUT_MS } from '@tienlen/shared';
+import type { GameSettings, ClientGameState, RoomState, RoomPlayer, TableHeart } from '@tienlen/shared';
+import { DEFAULT_GAME_SETTINGS, HEART_COOLDOWN_MS, HEART_REPLY_MS, RECONNECT_TIMEOUT_MS } from '@tienlen/shared';
 
 type SettingsUpdate = Partial<Omit<GameSettings, 'instantWins'>> & {
   instantWins?: Partial<GameSettings['instantWins']>;
@@ -15,6 +15,8 @@ export class Room {
   private game: TienLenGame | null = null;
   private settings: GameSettings;
   private previousWinner?: string;
+  private lastHeartAt = new Map<string, number>();
+  private awaitingReply?: { playerId: string; until: number };
   private disconnectTimers: Map<string, NodeJS.Timeout> = new Map();
   private turn?: { playerId: string; deadline: number; timer: NodeJS.Timeout };
 
@@ -70,6 +72,7 @@ export class Room {
     if (!player?.isConnected) return;
 
     player.isConnected = false;
+    this.awaitingReply = undefined;
     const timer = setTimeout(onTimeout, RECONNECT_TIMEOUT_MS);
     this.disconnectTimers.set(id, timer);
   }
@@ -163,6 +166,8 @@ export class Room {
     );
 
     this.game = new TienLenGame(playerIds, playerNames, this.settings, winnerIndex < 0);
+    this.lastHeartAt.clear();
+    this.awaitingReply = undefined;
     this.game.start();
     this.startTurnClock();
   }
@@ -172,6 +177,22 @@ export class Room {
     const state = this.game.getStateForPlayer(playerId);
     if (this.turn) state.turnDeadline = this.turn.deadline;
     return state;
+  }
+
+  sendHeart(playerId: string, matchId: string): TableHeart | null {
+    if (!this.settings.tableForTwo || !this.game || this.game.matchId !== matchId ||
+        !this.isGameInProgress() || !this.hasPlayer(playerId) || this.players.size !== 2 ||
+        ![...this.players.values()].every(player => player.isConnected)) return null;
+
+    const now = Date.now();
+    const last = this.lastHeartAt.get(playerId);
+    if (last !== undefined && now - last < HEART_COOLDOWN_MS) return null;
+
+    const pending = this.awaitingReply;
+    const paired = !!pending && pending.playerId !== playerId && now < pending.until;
+    this.lastHeartAt.set(playerId, now);
+    this.awaitingReply = paired ? undefined : { playerId, until: now + HEART_REPLY_MS };
+    return { matchId, playerId, paired };
   }
 
   getFinishOrder(): string[] {

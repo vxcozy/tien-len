@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { io, type Socket } from 'socket.io-client';
-import type { ClientGameState, RoomState } from '@tienlen/shared';
+import type { ClientGameState, RoomState, TableHeart } from '@tienlen/shared';
 import { createServer } from 'node:http';
 import next from 'next';
 import { createMultiplayerStore } from '../src/stores/multiplayer-store';
@@ -168,6 +168,23 @@ test('private hands, full match, reconnection and rematch on the built server', 
     assert.equal(snapshot.players.find(p => p.id === host.userId)?.name, 'Mai');
     assert.equal(snapshot.myHand.length, 13);
   }
+  const matchId = hostState().gameState!.matchId;
+  assert.ok(matchId);
+  const hearts = () => Promise.all(players.map(p => nextEvent<TableHeart>(p.socket, 'table_heart')));
+  assert.deepEqual(await third.emitWithAck('send_heart', { matchId }), { success: false });
+  const sent = hearts();
+  assert.ok((await host.socket.volatile.timeout(2500).emitWithAck('send_heart', {
+    matchId, playerId: guest.userId, paired: true,
+  })).success);
+  for (const event of await sent) {
+    assert.deepEqual(event, { matchId, playerId: host.userId, paired: false });
+  }
+  assert.deepEqual(await host.socket.emitWithAck('send_heart', { matchId }), { success: false });
+  const reply = hearts();
+  assert.ok((await guest.socket.emitWithAck('send_heart', { matchId })).success);
+  for (const event of await reply) {
+    assert.deepEqual(event, { matchId, playerId: guest.userId, paired: true });
+  }
   assert.equal(await hostState().enterTableForTwo(invite, 'Another name'), invite);
   assert.equal(hostState().roomState!.players.find(p => p.id === host.userId)?.name, 'Mai');
   assert.ok((await guest.socket.emitWithAck('leave_room', {})).success);
@@ -192,6 +209,7 @@ test('private hands, full match, reconnection and rematch on the built server', 
   assert.ok(hands[0].matchId);
   assert.equal(hands[0].matchId, hands[1].matchId);
   const firstMatch = hands[0].matchId;
+  assert.deepEqual(await host.socket.emitWithAck('send_heart', { matchId: firstMatch }), { success: false });
   const kick = await host.socket.emitWithAck('kick_player', { playerId: guest.userId });
   assert.match(kick.error, /lobby/i);
   assert.ok(hands[0].turnDeadline && hands[0].turnDeadline > Date.now());

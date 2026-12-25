@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { RECONNECT_TIMEOUT_MS } from '@tienlen/shared';
+import { HEART_COOLDOWN_MS, HEART_REPLY_MS, RECONNECT_TIMEOUT_MS } from '@tienlen/shared';
 import { RoomManager } from '../rooms/room-manager.js';
 import type { Room } from '../rooms/room.js';
 
@@ -29,6 +29,42 @@ function current(room: Room) {
   const state = room.getGameStateForPlayer(room.hostId)!;
   return state.players[state.currentPlayerIndex].id;
 }
+
+test('table hearts pair once per exchange without changing either hand or the turn deadline', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const manager = new RoomManager();
+  t.after(() => manager.destroy());
+  const room = manager.createRoom('a', 'A');
+  room.updateSettings({
+    tableForTwo: true,
+    instantWins: {
+      dragon: false, fourTwos: false, sixPairs: false,
+      fiveConsecutivePairs: false, threeConsecutiveTriples: false, twoPlusBombs: false,
+    },
+  });
+  manager.joinRoom(room.code, 'b', 'B');
+  room.setReady('b', true);
+  assert.equal(room.sendHeart('a', 'old'), null);
+  room.startGame();
+  const before = room.getPlayerIds().map(id => room.getGameStateForPlayer(id)!);
+  const matchId = before[0].matchId!;
+  assert.equal(room.sendHeart('c', matchId), null);
+  assert.equal(room.sendHeart('a', 'old'), null);
+  assert.deepEqual(room.sendHeart('a', matchId), { matchId, playerId: 'a', paired: false });
+  t.mock.timers.tick(HEART_REPLY_MS - 1);
+  assert.equal(room.sendHeart('a', matchId), null);
+  assert.equal(room.sendHeart('b', matchId)?.paired, true);
+  t.mock.timers.tick(HEART_COOLDOWN_MS - HEART_REPLY_MS + 1);
+  assert.equal(room.sendHeart('a', matchId)?.paired, false);
+  t.mock.timers.tick(HEART_REPLY_MS);
+  assert.equal(room.sendHeart('b', matchId)?.paired, false);
+  room.markDisconnected('b', () => {});
+  t.mock.timers.tick(HEART_COOLDOWN_MS - HEART_REPLY_MS);
+  assert.equal(room.sendHeart('a', matchId), null);
+  room.markReconnected('b');
+  assert.equal(room.sendHeart('a', matchId)?.paired, false);
+  assert.deepEqual(room.getPlayerIds().map(id => room.getGameStateForPlayer(id)), before);
+});
 
 test('a two-seat invite survives sharing, reserves both seats and expires after grace', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });

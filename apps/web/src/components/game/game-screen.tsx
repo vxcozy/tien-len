@@ -13,6 +13,7 @@ import { GameControls } from './game-controls';
 import { GameLog } from './game-log';
 import { Panel } from './panel';
 import { PokerTable } from './poker-table';
+import { TableHearts } from './table-hearts';
 import { TurnIndicator } from './turn-indicator';
 import { Avatar } from './avatar';
 import { RivalPanel, type SoloTable } from './solo-series';
@@ -88,6 +89,9 @@ export function GameScreen({ state, actions, code, solo, connected = true, error
   );
   const Hand = grid ? CardGrid : CardFan;
   const current = state.players[state.currentPlayerIndex];
+  const partner = code && state.settings.tableForTwo && state.phase === 'playing'
+    ? state.players.find(player => player.id !== state.myPlayerId)
+    : undefined;
   const myTurn = actions.isMyTurn();
   const place = state.finishOrder.indexOf(state.myPlayerId) + 1;
   const mood = place === 1 ? 'happy' : state.myHand.length === 1 ? 'last-card' : 'idle';
@@ -141,7 +145,11 @@ export function GameScreen({ state, actions, code, solo, connected = true, error
         <PokerTable players={state.players} currentPlayerId={current.id} myPlayerId={state.myPlayerId}
           myHandSize={state.myHand.length} back={back} solo={!!solo}
           currentCombination={state.currentCombination ?? closingPlay?.combination ?? null}
-          lastPlayedBy={state.lastPlayedBy ?? closingPlay?.playerId ?? null} />
+          lastPlayedBy={state.lastPlayedBy ?? closingPlay?.playerId ?? null}>
+          {partner && state.matchId && connected && (
+            <TableHearts key={state.matchId} matchId={state.matchId} me={state.myPlayerId} partner={partner} />
+          )}
+        </PokerTable>
         <section aria-label="Your hand" className="hand-dock">
           {place > 0 ? (
             <div role="status" className="grid min-h-48 place-content-center text-center">
