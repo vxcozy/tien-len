@@ -17,16 +17,18 @@ function clearGiftLink() {
 
 function GiftComposer({ onBack }: { onBack: () => void }) {
   const [draft, setDraft] = useState(defaultNote);
-  const [copied, setCopied] = useState(false);
-  const [fallback, setFallback] = useState('');
+  const [copyResult, setCopyResult] = useState<'copied' | { fallback: string } | null>(null);
+  const copyAttempt = useRef(0);
 
   async function copy() {
+    const attempt = ++copyAttempt.current;
+    setCopyResult(null);
     const url = giftLink(window.location.origin, draft);
     try {
       await navigator.clipboard.writeText(url);
-      setCopied(true);
+      if (attempt === copyAttempt.current) setCopyResult('copied');
     } catch {
-      setFallback(url);
+      if (attempt === copyAttempt.current) setCopyResult({ fallback: url });
     }
   }
 
@@ -38,18 +40,18 @@ function GiftComposer({ onBack }: { onBack: () => void }) {
       <textarea id="gift-note" rows={4} maxLength={noteLimit} value={draft}
         onChange={event => {
           setDraft(event.target.value);
-          setCopied(false);
-          setFallback('');
+          // A pending clipboard request belongs to the previous draft.
+          copyAttempt.current++;
+          setCopyResult(null);
         }} />
       <p>Anyone with the link can read your note. Nothing is sent until you share it.</p>
       <button type="button" className="btn-primary" disabled={!draft.trim()} onClick={copy}>
         Copy gift link
       </button>
       <div role="status">
-        {copied && 'Link copied. Send it to your favorite player.'}
-        {fallback && (
+        {copyResult === 'copied' ? 'Link copied. Send it to your favorite player.' : copyResult && (
           <label>Copy this link to share your gift
-            <input readOnly value={fallback} onFocus={e => e.target.select()} />
+            <input readOnly value={copyResult.fallback} onFocus={e => e.target.select()} />
           </label>
         )}
       </div>
@@ -163,6 +165,7 @@ export function HarborGift({ equipped, opened, saved, onPlay }: {
       <dialog ref={dialog} className="gift-dialog" aria-label="Moonlit Harbor gift"
         onClose={() => {
           setPage(null);
+          setNote(null);
           clearGiftLink();
         }}>
         <button type="button" className="gift-close" aria-label="Close gift"
