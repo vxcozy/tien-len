@@ -5,7 +5,7 @@ import type { Socket } from 'socket.io-client';
 import type { RoomState, ClientGameState, Combination } from '@tienlen/shared';
 import { detectCombination } from '@tienlen/engine';
 import { createSocket } from '../lib/socket';
-import { canPlayCards, orderHand } from './hand';
+import { canPlayCards, orderHand, toggleCards } from './hand';
 import { clearAuth, getOrCreateToken } from '../lib/auth';
 
 interface ChatMessage {
@@ -53,6 +53,7 @@ interface MultiplayerStore {
 
   // Actions - Game
   toggleCard: (cardId: string) => void;
+  toggleCards: (ids: string[]) => void;
   clearSelection: () => void;
   sortMyHand: () => void;
   playSelected: () => void;
@@ -322,12 +323,12 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       requestRematch: () => {
         if (get().gameState?.phase === 'gameEnd') void request('request_rematch');
       },
-      toggleCard: cardId => {
-        if (!get().isMyTurn() || !get().gameState?.myHand.some(card => card.id === cardId)) return;
-        const selectedCardIds = new Set(get().selectedCardIds);
-        if (selectedCardIds.has(cardId)) selectedCardIds.delete(cardId);
-        else selectedCardIds.add(cardId);
-        set({ selectedCardIds });
+      toggleCard: id => get().toggleCards([id]),
+      toggleCards: ids => {
+        const { gameState, selectedCardIds, isMyTurn } = get();
+        if (!gameState || !isMyTurn()) return;
+        const next = toggleCards(gameState, selectedCardIds, ids);
+        if (next !== selectedCardIds) set({ selectedCardIds: next });
       },
       clearSelection: () => set({ selectedCardIds: new Set() }),
       sortMyHand: () => {

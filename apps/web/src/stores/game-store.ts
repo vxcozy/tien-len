@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { TienLenGame, SimpleAI, detectCombination, type Difficulty } from '@tienlen/engine';
 import type { ClientGameState, Combination } from '@tienlen/shared';
-import { canPlayCards, orderHand } from './hand';
+import { canPlayCards, orderHand, toggleCards } from './hand';
 import { drawRivals, newSeries, rivalFor, scoreGame, type Series } from '../lib/rivalries';
 
 interface GameStore {
@@ -21,8 +21,7 @@ interface GameStore {
   // Actions
   startSinglePlayer: (playerCount?: number) => void;
   exitSinglePlayer: () => void;
-  selectCard: (cardId: string) => void;
-  deselectCard: (cardId: string) => void;
+  toggleCards: (ids: string[]) => void;
   toggleCard: (cardId: string) => void;
   clearSelection: () => void;
   selectHint: () => boolean;
@@ -129,30 +128,12 @@ export const useGameStore = create<GameStore>((set, get) => {
         series: newSeries(), mode: 'idle' });
     },
 
-    selectCard: (cardId) => {
-      if (!get().isMyTurn() || !get().clientState?.myHand.some(card => card.id === cardId)) return;
-      set(state => {
-        const newSet = new Set(state.selectedCardIds);
-        newSet.add(cardId);
-        return { selectedCardIds: newSet };
-      });
-    },
-
-    deselectCard: (cardId) => {
-      set(state => {
-        const newSet = new Set(state.selectedCardIds);
-        newSet.delete(cardId);
-        return { selectedCardIds: newSet };
-      });
-    },
-
-    toggleCard: (cardId) => {
-      const { selectedCardIds } = get();
-      if (selectedCardIds.has(cardId)) {
-        get().deselectCard(cardId);
-      } else {
-        get().selectCard(cardId);
-      }
+    toggleCard: id => get().toggleCards([id]),
+    toggleCards: ids => {
+      const { clientState, selectedCardIds, isMyTurn } = get();
+      if (!clientState || !isMyTurn()) return;
+      const next = toggleCards(clientState, selectedCardIds, ids);
+      if (next !== selectedCardIds) set({ selectedCardIds: next });
     },
 
     clearSelection: () => set({ selectedCardIds: new Set() }),

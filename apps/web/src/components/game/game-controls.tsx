@@ -61,17 +61,14 @@ export function GameControls({
         <p role="status" className="truncate">{prompt()}</p>
         {deadline !== undefined && <Countdown key={deadline} deadline={deadline} />}
       </div>
-      <div className={onHint
-        ? 'grid grid-cols-[repeat(4,1fr)_1.45fr] gap-1 text-sm sm:gap-2 sm:text-lg'
-        : 'grid grid-cols-[1fr_1fr_1fr_1.4fr] gap-2 text-base sm:text-lg'}>
+      <div className="grid grid-cols-[repeat(4,1fr)_1.45fr] gap-1 text-sm sm:gap-2 sm:text-lg">
         <button type="button" onClick={onSwitchView} className="btn-utility"
           aria-label={grid ? 'Fan view' : 'Grid view'}>{grid ? 'Fan' : 'Grid'}</button>
         <button onClick={onSort} className="btn-utility h-12">Sort</button>
-        {onHint && (
-          <button onClick={selectedCount ? onClear : () => setNoMove(!onHint())}
-            disabled={!isMyTurn} className="btn-utility">
-            {selectedCount ? 'Clear' : 'Hint'}
-          </button>
+        {onHint && !selectedCount ? (
+          <button onClick={() => setNoMove(!onHint())} disabled={!isMyTurn} className="btn-utility">Hint</button>
+        ) : (
+          <button onClick={onClear} disabled={!isMyTurn || !selectedCount} className="btn-utility">Clear</button>
         )}
         <button onClick={onPass} disabled={!isMyTurn || !canPass} className="btn-ghost">Pass</button>
         <button onClick={onPlay} disabled={!isMyTurn || !canPlay} className="btn-primary">

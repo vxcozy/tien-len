@@ -61,6 +61,7 @@ export default function HomePage() {
             <div className="space-y-4 text-base leading-relaxed">
               <p>Empty your hand first. Play solo against three opponents or invite friends to a room for 2–8 players.</p>
               <p><strong>Solo rivals.</strong> Choose Relaxed, Classic or Expert on Home. Tap the game number to see your rivals and table scores. Rematch to keep your seats and let the winner lead. Choose New rivals to reset the scores.</p>
+              <p><strong>Select cards.</strong> Tap cards or swipe across a row in Grid view. Start on a selected card to deselect a range. Slide back to adjust, then lift to confirm your selection. Tap Play to play the cards or Clear to start over.</p>
               <p><strong>Try a hint in Solo.</strong> Tap Hint to select a move, then Play to use it or Clear to pick your own cards.</p>
               <p><strong>Fill your collection.</strong> Finish a game for 20 XP, earn 20 more for winning and get a daily bonus of 20 XP for finishing two games. Every 100 XP adds a level.</p>
               <p><strong>Earn lanterns.</strong> Open Daily for three challenges. Check Play history during a game to see progress. Finish the game to count your plays toward exclusive card backs.</p>

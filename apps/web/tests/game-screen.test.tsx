@@ -3,6 +3,8 @@ import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { GameScreen } from '../src/components/game/game-screen';
 import { CardGrid } from '../src/components/card/card-grid';
+import { swipeChanges, type Swipe } from '../src/components/card/card-swipe';
+import { GameControls } from '../src/components/game/game-controls';
 import { useGameStore } from '../src/stores/game-store';
 
 function renderMatch() {
@@ -11,6 +13,80 @@ function renderMatch() {
     <GameScreen state={game.clientState!} actions={game} onExit={() => {}} />
   );
 }
+
+function phoneSwipe(start: number, selected: string[] = []): Swipe {
+  const cards = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'] as const;
+  const bounds = cards.map((_, index) => {
+    const top = index < 7 ? 0 : 56;
+    const left = (index < 7 ? 6 : 28) + index % 7 * 44;
+    return { left, right: left + 44, top, bottom: top + 56 };
+  });
+  return {
+    cards: cards.map(rank => ({ rank, suit: 'spades', id: rank + 's' })),
+    bounds, pointerId: 1, x: bounds[start].left + 22, start,
+    selected: new Set(selected), dragging: false,
+  };
+}
+
+test('a swipe previews every crossed card, reverses and cancels outside its row', () => {
+  const swipe = phoneSwipe(3, ['3s', '7s']);
+  assert.equal(swipeChanges(swipe, swipe.x + 8, 20), null);
+  assert.equal(swipeChanges(swipe, swipe.x + 16, 20), null);
+  assert.deepEqual(swipeChanges(swipe, 305, 20), ['6s', '8s', '9s']);
+  swipe.dragging = true;
+  assert.deepEqual(swipeChanges(swipe, swipe.x, 20), ['6s']);
+  assert.deepEqual(swipeChanges(swipe, 10, 20), ['4s', '5s', '6s']);
+  assert.deepEqual(swipeChanges(swipe, 10, 60), []);
+  assert.deepEqual(swipeChanges(swipe, 318, 20), []);
+  assert.deepEqual([...swipe.selected], ['3s', '7s']);
+});
+
+test('small movements keep a tap inside the row but cancel a release past its edge', () => {
+  const swipe = phoneSwipe(0);
+  swipe.x = 8;
+  assert.equal(swipeChanges(swipe, 6, 24), null);
+  assert.deepEqual(swipeChanges(swipe, 5, 24), []);
+  swipe.x = 49;
+  assert.equal(swipeChanges(swipe, 52, 24), null);
+  assert.deepEqual(swipeChanges(swipe, 59, 24), ['3s', '4s']);
+});
+
+test('swiping from a selected card removes only selected cards on the centered lower row', () => {
+  const swipe = phoneSwipe(12, ['3s', '10s', 'Qs', '2s']);
+  assert.deepEqual(swipeChanges(swipe, 29, 80), ['10s', 'Qs', '2s']);
+  assert.deepEqual(swipeChanges(swipe, 27, 80), []);
+  assert.deepEqual(swipeChanges(swipe, 275, 35), []);
+});
+
+test('a legal swipe primes an opening straight but does not submit it', t => {
+  t.mock.method(Math, 'random', () => 0.99999);
+  t.after(() => useGameStore.setState(useGameStore.getInitialState(), true));
+  const game = useGameStore.getState();
+  game.startSinglePlayer();
+  const swipe = phoneSwipe(0);
+  swipe.cards = useGameStore.getState().clientState!.myHand;
+  const changes = swipeChanges(swipe, 115, 15);
+  assert.deepEqual(changes, ['3s', '4s', '5s']);
+  game.toggleCards(changes);
+  assert.equal(game.canPlaySelection(), true);
+  assert.equal(useGameStore.getState().clientState!.myHand.length, 13);
+  assert.equal(useGameStore.getState().clientState!.turnHistory.length, 0);
+  game.clearSelection();
+  assert.equal(useGameStore.getState().selectedCardIds.size, 0);
+});
+
+test('multiplayer offers Clear for an invalid selection without Solo hints', () => {
+  const noop = () => {};
+  const controls = (selectedCount: number) => renderToStaticMarkup(
+    <GameControls grid isMyTurn canPlay={false} canPass opening={false}
+      selectedCount={selectedCount} selectedCombination={null}
+      onSwitchView={noop} onPlay={noop} onPass={noop} onSort={noop} onClear={noop} />
+  );
+  assert.match(controls(0), /<button[^>]*disabled[^>]*>Clear</);
+  assert.match(controls(2), /<button class="btn-utility">Clear</);
+  assert.match(controls(2), /<button[^>]*disabled[^>]*>Play 2</);
+  assert.doesNotMatch(controls(2), />Hint</);
+});
 
 test('the shared table exposes the hand and distinguishes legal and illegal openings', t => {
   // Deal in order so the local player holds 3♠.

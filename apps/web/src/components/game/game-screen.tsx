@@ -26,6 +26,7 @@ interface GameScreenProps {
   actions: {
     selectedCardIds: Set<string>;
     toggleCard: (id: string) => void;
+    toggleCards: (ids: string[]) => void;
     selectHint?: () => boolean;
     finishTable?: () => void;
     clearSelection: () => void;
@@ -152,6 +153,10 @@ export function GameScreen({ state, actions, code, solo, connected = true, error
           ) : (
             <>
               <Hand cards={state.myHand} selectedCardIds={actions.selectedCardIds}
+                onToggleRange={ids => {
+                  actions.toggleCards(ids);
+                  playSound('card-play');
+                }}
                 onToggleSelect={id => { actions.toggleCard(id); playSound('card-play'); }} disabled={!myTurn} />
               <GameControls
                 deadline={connected && !ended ? state.turnDeadline : undefined}
