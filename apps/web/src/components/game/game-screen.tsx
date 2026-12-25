@@ -15,6 +15,8 @@ import { Panel } from './panel';
 import { PokerTable } from './poker-table';
 import { TurnIndicator } from './turn-indicator';
 import { Avatar } from './avatar';
+import { RivalPanel, type SoloTable } from './solo-series';
+import { RivalEffects } from './rival-effects';
 import { TableArt } from '../collection/table-art';
 import { collection, useCollection } from '../../stores/collection-store';
 
@@ -24,6 +26,7 @@ interface GameScreenProps {
     selectedCardIds: Set<string>;
     toggleCard: (id: string) => void;
     selectHint?: () => boolean;
+    finishTable?: () => void;
     clearSelection: () => void;
     isMyTurn: () => boolean;
     canPlaySelection: () => boolean;
@@ -34,6 +37,7 @@ interface GameScreenProps {
     sortMyHand: () => void;
   };
   code?: string;
+  solo?: SoloTable;
   connected?: boolean;
   error?: string | null;
   onReplay?: () => void;
@@ -57,7 +61,7 @@ function SoundSwitch() {
   );
 }
 
-export function GameScreen({ state, actions, code, connected = true, error, onReplay, onExit }: GameScreenProps) {
+export function GameScreen({ state, actions, code, solo, connected = true, error, onReplay, onExit }: GameScreenProps) {
   const { table, interruptDeal, rememberHand, closingPlay } = useTableFeedback(state, connected);
   const ended = state.phase === 'gameEnd';
   const { profile, saved } = useCollection();
@@ -82,12 +86,13 @@ export function GameScreen({ state, actions, code, connected = true, error, onRe
   const current = state.players[state.currentPlayerIndex];
   const myTurn = actions.isMyTurn();
   const place = state.finishOrder.indexOf(state.myPlayerId) + 1;
+  const mood = place === 1 ? 'happy' : state.myHand.length === 1 ? 'last-card' : 'idle';
   const message = error || (!connected && 'Reconnecting…');
   const alert = message && <p role="alert" className="text-center text-sm font-bold text-gold">{message}</p>;
 
   if (results && ended) {
     return <Standings state={state} code={code} connected={connected} alert={alert}
-      profile={profile} saved={saved}
+      profile={profile} saved={saved} solo={solo}
       onReplay={onReplay} onExit={onExit} />;
   }
 
@@ -96,6 +101,7 @@ export function GameScreen({ state, actions, code, connected = true, error, onRe
       <main ref={table} className="match" data-theme={theme} onPointerDownCapture={interruptDeal}
         onClickCapture={unlockSound} onKeyDownCapture={interruptDeal}>
         <TableArt theme={theme} />
+        {solo && <RivalEffects state={state} />}
         <header className="flex items-center justify-between gap-2 px-2 py-1">
           {code ? (
             <Panel title="Leave room?" trigger={<span className="text-sm">Exit</span>}>
@@ -105,10 +111,17 @@ export function GameScreen({ state, actions, code, connected = true, error, onRe
           ) : (
             <button aria-label="Back to home" className="size-11 text-3xl" onClick={onExit}>‹</button>
           )}
-          <h1 className="player-badge font-brush text-lg font-extrabold text-gold max-[480px]:text-sm">
-            <Avatar name="You" size="sm" portrait={portrait} mood={place === 1 ? 'happy' : state.myHand.length === 1 ? 'last-card' : 'idle'} />
-            <span>{code || 'Tiến Lên'}</span>
-          </h1>
+          {solo ? (
+            <>
+              <h1 className="sr-only">Tiến Lên Solo</h1>
+              <RivalPanel state={state} solo={solo} portrait={portrait} mood={mood} />
+            </>
+          ) : (
+            <h1 className="player-badge font-brush text-lg font-extrabold text-gold max-[480px]:text-sm">
+              <Avatar name="You" size="sm" portrait={portrait} mood={mood} />
+              <span>{code || 'Tiến Lên'}</span>
+            </h1>
+          )}
           <TurnIndicator playerName={current.name} isMyTurn={myTurn} />
           <SoundSwitch />
           <Panel title="Play history" trigger={
@@ -121,14 +134,18 @@ export function GameScreen({ state, actions, code, connected = true, error, onRe
         </header>
         {alert}
         <PokerTable players={state.players} currentPlayerId={current.id} myPlayerId={state.myPlayerId}
-          myHandSize={state.myHand.length} back={back}
+          myHandSize={state.myHand.length} back={back} solo={!!solo}
           currentCombination={state.currentCombination ?? closingPlay?.combination ?? null}
           lastPlayedBy={state.lastPlayedBy ?? closingPlay?.playerId ?? null} />
         <section aria-label="Your hand" className="hand-dock">
           {place > 0 ? (
             <div role="status" className="grid min-h-48 place-content-center text-center">
               <p className="font-brush text-3xl font-bold text-gold">You finished #{place}</p>
-              <p className="text-sm text-text-muted">Waiting for the final standings…</p>
+              {solo && actions.finishTable && !ended ? (
+                <button type="button" className="btn-utility mt-3 min-h-12 px-4" onClick={actions.finishTable}>
+                  Skip to results
+                </button>
+              ) : <p className="text-sm text-text-muted">Waiting for the final standings…</p>}
             </div>
           ) : (
             <>

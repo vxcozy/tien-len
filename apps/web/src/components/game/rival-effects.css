@@ -1,0 +1,44 @@
+/* After the scenery, below the isolated table, header and hand. */
+.match > .rival-effects {
+  position: absolute;
+  z-index: -1;
+  inset: calc(52px + env(safe-area-inset-top)) 0 auto;
+  width: min(100%, 1080px, 143dvh);
+  margin-inline: auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  user-select: none;
+}
+
+.rival-effects svg {
+  opacity: 0;
+  width: min(18%, 124px, 18dvh);
+  height: auto;
+  color: var(--gold);
+  background: radial-gradient(closest-side, #ffaf42a6, #ff72313d 62%, transparent);
+}
+
+.rival-bomb,
+.rival-last-card {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rival-bomb {
+  background: radial-gradient(ellipse closest-side, transparent 40%, #ff762124 80%, #ffd06b80);
+  box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 22px #ffae37b3, 0 0 16px var(--inlay-color);
+}
+
+.rival-last-card {
+  background:
+    radial-gradient(ellipse 20% 56% at left, #ff865570, transparent),
+    radial-gradient(ellipse 20% 56% at right, #ff865570, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rival-effects, .rival-bomb, .rival-last-card { display: none; }
+}

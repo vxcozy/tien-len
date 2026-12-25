@@ -11,6 +11,7 @@ interface PokerTableProps {
   currentPlayerId: string;
   myPlayerId: string;
   myHandSize?: number;
+  solo?: boolean;
   back?: BackId;
   currentCombination: Combination | null;
   lastPlayedBy: string | null;
@@ -21,6 +22,7 @@ export function PokerTable({
   currentPlayerId,
   myPlayerId,
   myHandSize,
+  solo = false,
   back = 'ruby',
   currentCombination,
   lastPlayedBy,
@@ -60,6 +62,10 @@ export function PokerTable({
             back={back}
             key={player.id}
             player={player}
+            solo={solo}
+            leadingPlay={player.id === lastPlayedBy && currentCombination
+              ? { id: currentCombination.highCard.id, bomb }
+              : undefined}
             position={positions[i]}
             isCurrentTurn={player.id === currentPlayerId}
             isLeading={player.id === leaderId}

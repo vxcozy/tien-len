@@ -8,10 +8,14 @@ import { Avatar } from '../components/game/avatar';
 import { Dealer } from '@/components/dealer';
 import { Harbor } from '@/components/harbor';
 import { Panel } from '@/components/game/panel';
+import { DifficultyPicker } from '@/components/game/solo-series';
+import { useGameStore } from '@/stores/game-store';
 import { unlockSound } from '@/lib/sounds';
 
 export default function HomePage() {
   const router = useRouter();
+  const difficulty = useGameStore(state => state.difficulty);
+  const setDifficulty = useGameStore(state => state.setDifficulty);
   const { profile } = useCollection();
 
   return (
@@ -44,19 +48,23 @@ export default function HomePage() {
             Multiplayer
           </button>
         </div>
-        <Panel title="How to play" trigger={<><span aria-hidden="true" className="help-mark">?</span>How to play</>}>
-          <div className="space-y-4 text-base leading-relaxed">
-            <p>Empty your hand first. Play solo against three opponents or invite friends to a room for 2–8 players.</p>
-            <p><strong>Try a hint in Solo.</strong> Tap Hint to select a move, then Play to use it or Clear to pick your own cards.</p>
-            <p><strong>Fill your collection.</strong> Finish a game for 20 XP, earn 20 more for winning and get a daily bonus of 20 XP for finishing two games. Every 100 XP adds a level.</p>
-            <p><strong>Multiplayer clock.</strong> You have 30 seconds by default. When time runs out, you pass or lead with your lowest card. Solo has no time limit.</p>
-            <p><strong>Opening move.</strong> If you hold the 3♠, include it in the first play of a new game. Follow the turn indicator when it wasn’t dealt.</p>
-            <p><strong>Beat the table.</strong> Match the type and length with a higher single, pair, triple or straight. Straights need at least three consecutive ranks and can’t include a 2.</p>
-            <p><strong>Card order.</strong> From low to high, 3 through ace, then 2. Suits break ties in this order — ♠, ♣, ♦, ♥.</p>
-            <p><strong>Pass.</strong> Sit out until the table clears. When everyone else passes, the last player to play leads again.</p>
-            <p><strong>Bombs.</strong> Four of a kind or three consecutive pairs beat a single 2. Four consecutive pairs beat a pair of 2s.</p>
-          </div>
-        </Panel>
+        <div className="home-options">
+          <DifficultyPicker value={difficulty} onChange={setDifficulty} />
+          <Panel title="How to play" trigger={<><span aria-hidden="true" className="help-mark">?</span>How to play</>}>
+            <div className="space-y-4 text-base leading-relaxed">
+              <p>Empty your hand first. Play solo against three opponents or invite friends to a room for 2–8 players.</p>
+              <p><strong>Solo rivals.</strong> Choose Relaxed, Classic or Expert on Home. Tap the game number to see your rivals and table scores. Rematch to keep your seats and let the winner lead. Choose New rivals to reset the scores.</p>
+              <p><strong>Try a hint in Solo.</strong> Tap Hint to select a move, then Play to use it or Clear to pick your own cards.</p>
+              <p><strong>Fill your collection.</strong> Finish a game for 20 XP, earn 20 more for winning and get a daily bonus of 20 XP for finishing two games. Every 100 XP adds a level.</p>
+              <p><strong>Multiplayer clock.</strong> You have 30 seconds by default. When time runs out, you pass or lead with your lowest card. Solo has no time limit.</p>
+              <p><strong>Opening move.</strong> If you hold the 3♠, include it in the first play of a new game. Follow the turn indicator when it wasn’t dealt.</p>
+              <p><strong>Beat the table.</strong> Match the type and length with a higher single, pair, triple or straight. Straights need at least three consecutive ranks and can’t include a 2.</p>
+              <p><strong>Card order.</strong> From low to high, 3 through ace, then 2. Suits break ties in this order — ♠, ♣, ♦, ♥.</p>
+              <p><strong>Pass.</strong> Sit out until the table clears. When everyone else passes, the last player to play leads again.</p>
+              <p><strong>Bombs.</strong> Four of a kind or three consecutive pairs beat a single 2. Four consecutive pairs beat a pair of 2s.</p>
+            </div>
+          </Panel>
+        </div>
       </div>
     </main>
   );

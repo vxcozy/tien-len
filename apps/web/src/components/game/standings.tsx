@@ -8,6 +8,8 @@ import { unlockSound } from '../../lib/sounds';
 import { Harbor } from '../harbor';
 import { Avatar } from './avatar';
 import { Confetti } from './confetti';
+import { winCount, type SoloTable } from './solo-series';
+import { levels } from '../../lib/rivalries';
 import { levelFor, type Collection, type PortraitId } from '../../lib/collection';
 
 interface StandingsProps {
@@ -15,6 +17,7 @@ interface StandingsProps {
   saved?: boolean;
   state: ClientGameState;
   code?: string;
+  solo?: SoloTable;
   connected: boolean;
   alert: ReactNode;
   onReplay?: () => void;
@@ -65,28 +68,41 @@ function WinnerCrest({ name, portrait }: { name: string; portrait?: PortraitId }
   );
 }
 
-export function Standings({ state, code, connected, alert, onReplay, onExit, profile, saved }: StandingsProps) {
+export function Standings({ state, code, solo, connected, alert, onReplay, onExit, profile, saved }: StandingsProps) {
   const places = state.finishOrder.map(id => ({
     id,
     name: state.players.find(player => player.id === id)?.name ?? 'Player',
   }));
   const winner = places[0];
   const won = winner?.id === state.myPlayerId;
+  const series = solo?.series;
+  const broken = series?.brokenStreak;
+  const previous = broken && places.find(player => player.id === broken.playerId);
+  const rematch = won ? 'Defend your win' : `Rematch ${winner?.name ?? 'rivals'}`;
   const portrait = profile?.equipped.portrait;
   const reward = profile?.reward;
 
   return (
-    <main className="standings">
+    <main className="standings" data-series={solo ? 'solo' : undefined}>
       <Harbor showBoats />
       {won && <VictoryConfetti />}
       <div className="standings-content">
         <header>
+          {solo && <p className="series-heading">{levels[solo.difficulty]} · Game {solo.series.games}</p>}
           {winner && <WinnerCrest name={winner.name} portrait={won ? portrait : undefined} />}
           <h1 className="font-brush">{won ? 'You Won!' : 'Game Over'}</h1>
           {winner && (
             <p className="standings-winner">
               <span>Winner</span>
               <bdi title={winner.name}>{winner.name}</bdi>
+              {series && series.streak > 1 && (
+                <strong className="series-streak">{series.streak} in a row</strong>
+              )}
+            </p>
+          )}
+          {broken && previous && winner && (
+            <p className="series-comeback">
+              {won ? 'You' : winner.name} ended {previous.id === state.myPlayerId ? 'your' : `${previous.name}’s`} {broken.length}-game streak!
             </p>
           )}
         </header>
@@ -111,6 +127,7 @@ export function Standings({ state, code, connected, alert, onReplay, onExit, pro
                 portrait={id === state.myPlayerId ? portrait : undefined} />
               <bdi>{name}</bdi>
               {id === state.myPlayerId && name !== 'You' && <span className="standings-me">(you)</span>}
+              {series && <span className="series-wins">{winCount(series.wins[id])}</span>}
             </li>
           ))}
         </ol>
@@ -118,14 +135,23 @@ export function Standings({ state, code, connected, alert, onReplay, onExit, pro
         {onReplay ? (
           <button type="button" className="btn-primary" disabled={!connected}
             onClick={() => { unlockSound(); onReplay(); }}>
-            Play Again
+            {solo ? rematch : 'Play Again'}
           </button>
         ) : (
           <p role="status">Waiting for the host to start a rematch.</p>
         )}
-        <button type="button" className="standings-exit" onClick={onExit}>
-          {code ? 'Leave Room' : 'Back to home'}
-        </button>
+        {solo && <p className="series-note">Same rivals · Winner leads</p>}
+        <div className="standings-actions">
+          {solo && (
+            <button type="button" className="standings-exit" onClick={() => {
+              unlockSound();
+              solo.newRivals();
+            }}>New rivals</button>
+          )}
+          <button type="button" className="standings-exit" onClick={onExit}>
+            {code ? 'Leave Room' : 'Back to home'}
+          </button>
+        </div>
       </div>
     </main>
   );
