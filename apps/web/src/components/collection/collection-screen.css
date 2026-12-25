@@ -61,6 +61,18 @@
 .collection-progress progress::-webkit-progress-value { background: var(--gold); border-radius: inherit; }
 .collection-progress progress::-moz-progress-bar { background: var(--gold); border-radius: inherit; }
 .collection-daily { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
+.collection-goals { border-top: 1px solid var(--border); margin-top: 8px; }
+.collection-goals summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 13px;
+  color: var(--foreground);
+  font-weight: 700;
+}
+.collection-goals summary:focus-visible { outline: 2px solid var(--gold); }
+.collection-goals summary b { float: right; margin-left: 6px; color: var(--gold); }
+.collection-goals li { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.collection-goals li b { white-space: nowrap; color: var(--mint); }
 .collection-daily strong { color: var(--mint); font-size: 1rem; }
 
 /* The frame clips the wooden rim so the table continues toward the player. */

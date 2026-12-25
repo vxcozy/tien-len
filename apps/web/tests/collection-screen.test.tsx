@@ -28,6 +28,20 @@ test('the initial collection shows every theme goal and lets players inspect loc
   assert.match(html, /0\/2/);
 });
 
+test('Collection explains each active challenge and shows progress separately from lifetime lanterns', () => {
+  const html = render({ date: '2026-12-9', games: 3, dailyGames: 1, lanterns: 4,
+    progress: { cards: 5, pairs: 1, wins: 0, black: 4 } });
+  const details = html.match(/<details class="collection-goals">.*?<\/details>/)?.[0];
+  assert.ok(details);
+  assert.match(details, /<summary>.*4 lanterns.*Daily challenges<\/summary>/);
+  assert.match(details, /Play 8 cards<\/span><b>5\/8/);
+  assert.match(details, /Play a pair<\/span><b>✓ 1\/1/);
+  assert.match(details, /Win a game<\/span><b>0\/1/);
+  assert.doesNotMatch(details, /black cards/);
+  assert.match(details, /1 lantern per completed goal.*local midnight/);
+  assert.match(render({ date: '' }), /Loading today’s challenges/);
+});
+
 test('mixed equipment and level progress come from the current profile on first render', () => {
   const html = render({
     xp: 140, games: 5, wins: 2, dailyGames: 4,
