@@ -80,7 +80,9 @@ test('private hands, full match, reconnection and rematch on the built server', 
     body: JSON.stringify({ name, userId: 'client-chosen-id' }),
   });
   for (const [path, label] of [['/', 'How to play'], ['/collection', 'Lantern Harbor'],
-    ['/collection?category=back', 'Golden Dragon'], ['/lobby', 'Join Room'], ['/game/solo', 'Dealing cards']]) {
+    ['/collection?category=back', 'Golden Dragon'], ['/lobby', 'Join Room'], ['/game/solo', 'Dealing cards'],
+    ['/together', 'Create a table'], ['/together/ABC234', 'Join the table'],
+    ['/together/bad', 'invitation is incomplete']]) {
     const response = await fetch(web.origin + path);
     assert.equal(response.status, 200, path);
     const markup = await response.text();
@@ -124,12 +126,39 @@ test('private hands, full match, reconnection and rematch on the built server', 
   }));
   const [host, guest] = players;
   const hostState = host.store!.getState;
+  const invite = await hostState().enterTableForTwo();
+  assert.ok(invite);
+  const guestInvite = await guest.socket.emitWithAck('join_room', { code: invite, tableForTwo: true });
+  assert.equal(guestInvite.room.settings.tableForTwo, true);
+  assert.equal(guestInvite.room.settings.maxPlayers, 2);
+  assert.equal(guestInvite.room.players.length, 2);
+  const expand = await host.socket.emitWithAck('update_settings', { settings: { maxPlayers: 8 } });
+  assert.match(expand.error, /two seats/);
+  const thirdSession = await session('Third');
+  const third = connect((await thirdSession.json()).token);
+  await nextEvent(third, 'connect');
+  const extra = await third.emitWithAck('join_room', { code: invite });
+  assert.match(extra.error, /full/);
+  // Require a playable deal even when the shuffle would produce an instant win.
+  const instantWins = Object.fromEntries(Object.keys(guestInvite.room.settings.instantWins).map(key => [key, false]));
+  assert.ok((await host.socket.emitWithAck('update_settings', { settings: { instantWins } })).success);
+  const moonDeal = players.map(p => nextEvent<ClientGameState>(p.socket, 'game_started'));
+  assert.ok((await guest.socket.emitWithAck('toggle_ready', {})).success);
+  assert.ok((await host.socket.emitWithAck('start_game', {})).success);
+  for (const snapshot of await Promise.all(moonDeal)) {
+    assert.equal(snapshot.settings.tableForTwo, true);
+    assert.equal(snapshot.players.length, 2);
+    assert.equal(snapshot.myHand.length, 13);
+  }
+  assert.ok((await guest.socket.emitWithAck('leave_room', {})).success);
   const code = await hostState().createRoom();
   assert.ok(code);
+  const wrongTable = await third.emitWithAck('join_room', { code, tableForTwo: true });
+  assert.match(wrongTable.error, /invitation has expired/);
+  third.disconnect();
   const joined = await guest.socket.emitWithAck('join_room', { code });
   assert.equal(joined.room.players.length, 2);
   // A legal instant win would skip the turn sequence exercised here.
-  const instantWins = Object.fromEntries(Object.keys(joined.room.settings.instantWins).map(key => [key, false]));
   assert.ok((await host.socket.emitWithAck('update_settings', { settings: { instantWins } })).success);
 
   const states = (event: string) => Promise.all(players.map(p => nextEvent<ClientGameState>(p.socket, event)));

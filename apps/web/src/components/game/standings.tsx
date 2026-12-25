@@ -89,7 +89,7 @@ export function Standings({ state, code, solo, connected, alert, onReplay, onExi
   return (
     <main className="standings" data-series={solo ? 'solo' : undefined}>
       <Harbor showBoats />
-      {won && (profile?.equipped.theme === 'moonlit'
+      {won && (state.settings.tableForTwo || profile?.equipped.theme === 'moonlit'
         ? <div className="moonlit-victory"><Fireworks /></div>
         : <VictoryConfetti />)}
       <div className="standings-content">

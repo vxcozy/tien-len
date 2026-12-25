@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMultiplayerStore } from '@/stores/multiplayer-store';
 import { GameScreen } from '@/components/game/game-screen';
 import { Avatar } from '@/components/game/avatar';
+import { TableInvite } from '@/components/gift/table-invite';
 import { useCollection } from '@/stores/collection-store';
 import { unlockSound } from '@/lib/sounds';
 
@@ -47,9 +48,11 @@ export default function WaitingRoomPage({ params }: { params: Promise<{ code: st
   const ready = room?.players.find(player => player.id === userId)?.isReady;
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center p-4">
+    <main className={room?.settings.tableForTwo ? 'together' : 'flex min-h-dvh flex-col items-center justify-center p-4'}>
       <div className="flex w-full max-w-md flex-col gap-5">
-        <div className="text-center">
+        {room?.settings.tableForTwo ? (
+          <TableInvite key={room.code} code={room.code} connected={isConnected} full={room.players.length === 2} />
+        ) : <div className="text-center">
           <h1 className="font-brush text-xl font-bold">Room code</h1>
           <div className="flex items-center justify-center gap-3">
             <span className="select-all font-mono text-[clamp(1.75rem,10vw,3rem)] font-black tracking-[0.18em] text-gold">
@@ -58,7 +61,7 @@ export default function WaitingRoomPage({ params }: { params: Promise<{ code: st
             <button onClick={copyCode} className="btn-utility px-3">Copy</button>
           </div>
           <p role="status" className="mt-2 text-sm text-text-muted">{copyStatus || 'Share this code with friends to invite them.'}</p>
-        </div>
+        </div>}
         {room && (
           <section className="rounded-3xl bg-background/70 px-4 py-3">
             <h2 className="mb-1 font-bold">Players ({room.players.length}/{room.settings.maxPlayers})</h2>

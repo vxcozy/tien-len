@@ -3,23 +3,25 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Harbor } from '@/components/harbor';
+import { unlockSound } from '@/lib/sounds';
 import { useMultiplayerStore } from '@/stores/multiplayer-store';
 
 export default function LobbyPage() {
   const router = useRouter();
-  const { connect, createRoom, joinRoom, error, clearError } = useMultiplayerStore();
+  const { connect, createRoom, enterTableForTwo, joinRoom, error, clearError } = useMultiplayerStore();
   const [joinCode, setJoinCode] = useState('');
   const [name, setName] = useState('');
-  const [pending, setPending] = useState<'create' | 'join' | null>(null);
+  const [pending, setPending] = useState<'create' | 'together' | 'join' | null>(null);
 
-  async function enter(action: 'create' | 'join') {
+  async function enter(action: 'create' | 'together' | 'join') {
     if (pending || (action === 'join' && joinCode.length !== 6)) return;
+    if (action === 'together') void unlockSound();
     setPending(action);
     clearError();
     try {
       if (!(await connect(name.trim() || undefined))) return;
-      if (action === 'create') {
-        const code = await createRoom();
+      if (action !== 'join') {
+        const code = action === 'together' ? await enterTableForTwo() : await createRoom();
         if (code) router.push(`/lobby/${code}`);
       } else if (await joinRoom(joinCode)) {
         router.push(`/lobby/${joinCode}`);
@@ -41,6 +43,9 @@ export default function LobbyPage() {
             className="mb-4 w-full rounded-xl border border-border bg-surface px-4 py-3 text-base" />
           <button className="btn-primary w-full py-3 text-lg" onClick={() => enter('create')}>
             {pending === 'create' ? 'Creating…' : 'Create Room'}
+          </button>
+          <button type="button" className="moon-link mt-4 w-full" onClick={() => enter('together')}>
+            <span aria-hidden="true">♥</span> {pending === 'together' ? 'Creating…' : 'Table for Two'}
           </button>
           <div className="my-5 flex items-center gap-3 text-sm text-text-muted">
             <span className="h-px flex-1 bg-border" />or join a friend<span className="h-px flex-1 bg-border" />

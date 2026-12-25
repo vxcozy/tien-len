@@ -133,6 +133,20 @@ test('the shared table exposes the hand and distinguishes legal and illegal open
   assert.doesNotMatch(selected, /<button[^>]*disabled[^>]*>Play 1<\/button>/);
 });
 
+test('Table for Two borrows the Moonlit set only for that room', t => {
+  t.mock.method(Math, 'random', () => 0.99999);
+  t.after(() => useGameStore.setState(useGameStore.getInitialState(), true));
+  useGameStore.getState().startSinglePlayer(2);
+  const game = useGameStore.getState();
+  const state = game.clientState!;
+  const table = { ...state, settings: { ...state.settings, tableForTwo: true, maxPlayers: 2 } };
+  const html = renderToStaticMarkup(<GameScreen code="ABC234" state={table} actions={game} onExit={() => {}} />);
+  assert.match(html, /data-theme="moonlit"/);
+  assert.match(html, /data-back="moonlit"/);
+  assert.match(renderMatch(), /data-theme="harbor"/);
+  assert.match(renderMatch(), /data-back="ruby"/);
+});
+
 test('grid and fan use the same card selection and keep the grid locked between turns', t => {
   t.mock.method(Math, 'random', () => 0.99999);
   t.after(() => useGameStore.setState(useGameStore.getInitialState(), true));

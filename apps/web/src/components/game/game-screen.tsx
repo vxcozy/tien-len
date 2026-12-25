@@ -67,7 +67,9 @@ export function GameScreen({ state, actions, code, solo, connected = true, error
   const { table, interruptDeal, rememberHand, closingPlay } = useTableFeedback(state, connected);
   const ended = state.phase === 'gameEnd';
   const { profile, saved } = useCollection();
-  const { theme, back, portrait } = profile.equipped;
+  const { portrait } = profile.equipped;
+  const theme = state.settings.tableForTwo ? 'moonlit' : profile.equipped.theme;
+  const back = state.settings.tableForTwo ? 'moonlit' : profile.equipped.back;
   useEffect(() => {
     if (state.phase === 'gameEnd') collection.finish(state);
   }, [state]);

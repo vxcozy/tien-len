@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { collection } from '../../stores/collection-store';
 import { defaultNote, giftLink, giftNote, noteLimit } from '../../lib/gift-link';
 import { playGiftChime, unlockSound } from '../../lib/sounds';
@@ -91,6 +92,9 @@ export function GiftReveal({ note, saved, equipped, busy, onEquip, onWrite }: {
         <button type="button" disabled={busy} className="btn-primary" onClick={() => onEquip(true)}>
           {equipped ? 'Play Solo' : 'Equip & play Solo'}
         </button>
+        {!busy && <Link href="/together" className="moon-link mt-3">
+          <span aria-hidden="true">♥</span> Table for Two
+        </Link>}
         <div className="gift-actions">
           <button type="button" disabled={busy} onClick={() => onEquip(false)}>
             {equipped ? 'Done' : 'Equip only'}

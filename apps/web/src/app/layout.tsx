@@ -14,6 +14,7 @@ import "../components/game/rival-reactions.css";
 import "../components/game/rival-effects.css";
 import "../components/gift/moonlit-scene.css";
 import "../components/gift/harbor-gift.css";
+import "../components/gift/together.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

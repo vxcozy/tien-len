@@ -45,6 +45,7 @@ interface MultiplayerStore {
 
   // Actions - Room
   createRoom: () => Promise<string | null>;
+  enterTableForTwo: (inviteCode?: string) => Promise<string | null>;
   joinRoom: (code: string) => Promise<boolean>;
   leaveRoom: () => void;
   toggleReady: () => void;
@@ -127,7 +128,8 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
           timer = setTimeout(failed, TIMEOUT);
           return;
         }
-        // Waiting players lose their seat on disconnect.
+        // Ordinary waiting rooms release seats on disconnect. Rejoining a
+        // reserved seat is idempotent if the server has already restored it.
         set({ ...emptyRoom(), isConnected: true, error: null });
         if (roomCode) void get().joinRoom(roomCode);
       });
@@ -257,15 +259,15 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       return reply;
     }
 
-    async function enter(code?: string) {
+    async function enter(code?: string, tableForTwo = false) {
       const { userName, roomCode } = get();
       if (entering || !get().isConnected) return null;
-      if (code && roomCode === code) return roomCode;
+      if (code && roomCode === code && (!tableForTwo || get().roomState?.settings.tableForTwo)) return roomCode;
       entering = true;
       const attempt = ++revision;
       const reply = code
-        ? await request('join_room', { code, playerName: userName })
-        : await request('create_room', { playerName: userName });
+        ? await request('join_room', { code, playerName: userName, ...(tableForTwo && { tableForTwo }) })
+        : await request('create_room', { playerName: userName, ...(tableForTwo && { settings: { tableForTwo, maxPlayers: 2 } }) });
       if (attempt !== revision) return null;
       entering = false;
       if (!reply) return null;
@@ -308,6 +310,7 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
         };
       },
       createRoom: () => enter(),
+      enterTableForTwo: code => enter(code, true),
       joinRoom: async code => !!(await enter(code.toUpperCase())),
       leaveRoom: () => {
         const { socket } = get();

@@ -44,6 +44,8 @@ export interface TurnHistoryEntry {
 
 export interface GameSettings {
   maxPlayers: number;
+  /** A Moonlit Harbor invitation with two fixed seats. */
+  tableForTwo?: boolean;
   instantWins: {
     dragon: boolean;
     fourTwos: boolean;
