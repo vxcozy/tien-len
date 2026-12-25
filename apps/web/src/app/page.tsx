@@ -11,6 +11,7 @@ import { Panel } from '@/components/game/panel';
 import { DifficultyPicker } from '@/components/game/solo-series';
 import { DailyBoard } from '@/components/collection/daily-board';
 import { GoalBadge } from '@/components/collection/challenge-progress';
+import { HarborGift } from '@/components/gift/harbor-gift';
 import { useGameStore } from '@/stores/game-store';
 import { unlockSound } from '@/lib/sounds';
 
@@ -27,6 +28,9 @@ export default function HomePage() {
         <Avatar name="You" portrait={profile.equipped.portrait} size="sm" />
         <span>Collection<small>Level {levelFor(profile.xp)}</small></span>
       </Link>
+      <HarborGift opened={profile.moonlitGift} saved={saved}
+        equipped={profile.equipped.theme === 'moonlit' && profile.equipped.back === 'moonlit'}
+        onPlay={() => router.push('/game/solo')} />
       <div className="daily-entry">
         <Panel title="Daily challenges" trigger={<GoalBadge profile={profile} />}>
           <DailyBoard profile={profile} saved={saved} />

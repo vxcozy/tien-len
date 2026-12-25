@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_GAME_SETTINGS, type ClientGameState } from '@tienlen/shared';
 import { Standings } from '../src/components/game/standings';
 import { Confetti } from '../src/components/game/confetti';
+import { newCollection } from '../src/lib/collection';
 
 function finishedGame(myPlayerId: string, winnerName: string): ClientGameState {
   const finishOrder = ['b', 'c', 'a'];
@@ -37,6 +38,17 @@ function controls(html: string) {
 function ranks(html: string) {
   return Array.from(html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g), ([, row]) => row.replace(/<[^>]*>/g, ''));
 }
+
+test('the Moonlit Harbor celebration is reserved for the player who wins at that table', () => {
+  const profile = newCollection('2026-12-25');
+  const render = (id: string) => renderToStaticMarkup(<Standings state={finishedGame(id, 'Mai')}
+    profile={profile} connected alert={null} onExit={() => {}} />);
+  assert.doesNotMatch(render('b'), /love-fireworks/);
+  profile.moonlitGift = true;
+  profile.equipped.theme = 'moonlit';
+  assert.match(render('b'), /love-fireworks/);
+  assert.doesNotMatch(render('a'), /love-fireworks/);
+});
 
 test('confetti keeps a varied, repeatable layout and respects the requested count', () => {
   const render = (count: number) => renderToStaticMarkup(<Confetti active count={count} />);

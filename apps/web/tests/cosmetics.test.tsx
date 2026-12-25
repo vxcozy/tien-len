@@ -6,7 +6,7 @@ import { Avatar } from '../src/components/game/avatar';
 import { catalog, type BackId, type PortraitId } from '../src/lib/collection';
 
 test('every back has distinct artwork even without color or metadata', () => {
-  assert.equal(catalog.back.length, 7);
+  assert.equal(catalog.back.length, 8);
   const shapes = new Set<string>();
   for (const { id } of catalog.back) {
     const svg = render(<CardBack back={id} />);
@@ -20,7 +20,22 @@ test('every back has distinct artwork even without color or metadata', () => {
     assert.ok(paths && paths.length > 1, id);
     shapes.add(paths.join(''));
   }
-  assert.equal(shapes.size, 7);
+  assert.equal(shapes.size, 8);
+});
+
+test('two Moonlit backs frame a heart with mirrored crescents alongside the original Moonlight', () => {
+  const hand = render(<><CardBack back="moonlit" /><CardBack back="moon" /><CardBack back="moonlit" /></>);
+  assert.doesNotMatch(hand, /\s(?:id|(?:xlink:)?href)=|url\(|<image/i);
+  const cards = hand.match(/<svg\b[^]*?<\/svg>/g) ?? [];
+  assert.equal(cards.length, 3);
+  const [gift, original, repeat] = cards;
+  assert.equal(gift, repeat);
+  assert.match(gift, /data-back="moonlit"/);
+  assert.equal(gift.match(/d="M16 17C12 8 2 15/g)?.length, 2);
+  assert.match(gift, /transform="translate\(32 0\) scale\(-1 1\)"/);
+  assert.match(gift, /d="M16 20C13 16 10 21 16 25/);
+  assert.match(original, /d="M15 12A10 10/);
+  assert.doesNotMatch(gift, /d="M15 12A10 10/);
 });
 
 test('reward backs keep their own gold-framed artwork when dealt together twice', () => {
@@ -78,7 +93,7 @@ test('opponent names retain the original normalized crew and hash assignments', 
 });
 
 test('unknown and inherited keys fall back to the normal portrait and ruby back', () => {
-  for (const id of ['retired', 'constructor', '__proto__']) {
+  for (const id of ['retired', 'constructor', '__proto__', 'toString']) {
     assert.equal(render(<Avatar name="Mai" portrait={id as PortraitId} />), render(<Avatar name="Mai" />));
     assert.equal(render(<CardBack back={id as BackId} />), render(<CardBack back="ruby" />));
   }

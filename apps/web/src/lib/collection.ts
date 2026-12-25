@@ -1,8 +1,8 @@
 import type { ClientGameState } from '@tienlen/shared';
 import { advanceGoals, prizes, type Progress } from './challenges';
 
-export type ThemeId = 'harbor' | 'blossom' | 'bamboo' | 'market';
-export type BackId = 'ruby' | 'sakura' | 'jade' | 'moon' | typeof prizes[number]['id'];
+export type ThemeId = 'harbor' | 'blossom' | 'bamboo' | 'market' | 'moonlit';
+export type BackId = 'ruby' | 'sakura' | 'jade' | 'moon' | 'moonlit' | typeof prizes[number]['id'];
 export type PortraitId = 'pig' | 'cat' | 'panda' | 'fox' | 'rabbit' | 'seal' | 'otter' | 'puppy' | 'flower-pig';
 export type Loadout = { theme: ThemeId; back: BackId; portrait: PortraitId };
 export type Category = keyof Loadout;
@@ -15,6 +15,7 @@ export interface Profile {
   dailyGames: number;
   date: string;
   lanterns: number;
+  moonlitGift: boolean;
   progress: Progress;
   equipped: Loadout;
 }
@@ -30,10 +31,18 @@ function item<T extends string>(id: T, name: string, stat: 'games' | 'wins' | 'x
   return { id, name, goal, unlocked: (profile: Profile) => profile[stat] >= count };
 }
 
+function giftItem(name: string) {
+  return {
+    id: 'moonlit' as const, name, goal: 'Open the gift on Home',
+    unlocked: (profile: Profile) => profile.moonlitGift,
+  };
+}
+
 export const catalog = {
   theme: [
     item('harbor', 'Lantern Harbor'), item('bamboo', 'Bamboo Garden'),
     item('market', 'Midnight Market', 'xp', 100), item('blossom', 'Cherry Blossom', 'wins', 5),
+    giftItem('Moonlit Harbor'),
   ],
   back: [
     item('ruby', 'Ruby Diamond'), item('jade', 'Jade Bamboo'),
@@ -42,6 +51,7 @@ export const catalog = {
       id, name, goal: `Earn ${cost} ${cost === 1 ? 'lantern' : 'lanterns'}`,
       unlocked: (profile: Profile) => profile.lanterns >= cost,
     })),
+    giftItem('Twin Moons'),
   ],
   portrait: [
     item('pig', 'Lucky Pig'), item('cat', 'Calico Cat'), item('panda', 'Panda', 'games', 1),
@@ -74,7 +84,11 @@ export interface Collection extends Profile {
 
 export function newCollection(date: string): Collection {
   return { equipped: { ...starter }, games: 0, wins: 0, xp: 0, date, dailyGames: 0,
-    lanterns: 0, progress: {}, recent: [] };
+    lanterns: 0, moonlitGift: false, progress: {}, recent: [] };
+}
+
+export function openMoonlitGift(profile: Collection): Collection {
+  return profile.moonlitGift ? profile : { ...profile, moonlitGift: true };
 }
 
 export function equip(profile: Collection, choice: Loadout): Collection {

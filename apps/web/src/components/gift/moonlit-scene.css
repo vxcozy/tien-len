@@ -1,0 +1,74 @@
+.moonlit-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.moonlit-lid {
+  opacity: 0;
+}
+
+/* The resting pose, including the heart, stands alone with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .moonlit-boat {
+    transform-origin: 200px 230px;
+    animation: moonlit-rock 5.8s ease-in-out infinite;
+  }
+
+  .moonlit-lean-left,
+  .moonlit-lean-right {
+    transform-origin: 0 32px;
+    animation: moonlit-nuzzle 1.6s ease-in-out both;
+  }
+
+  .moonlit-lean-left {
+    --lean: 5deg;
+  }
+
+  .moonlit-lean-right {
+    --lean: -5deg;
+  }
+
+  .moonlit-eye {
+    transform-origin: 0 0;
+    animation: moonlit-blink 1.6s ease-in-out both;
+  }
+
+  .moonlit-lid {
+    animation: moonlit-smile 1.6s ease-in-out both;
+  }
+
+  .moonlit-heart {
+    transform-origin: 0 0;
+    animation: moonlit-greeting 1s .78s cubic-bezier(.2, .75, .3, 1) both;
+  }
+}
+
+@keyframes moonlit-rock {
+  0%, 100% { transform: translateY(1px) rotate(-.85deg); }
+  50% { transform: translateY(-2px) rotate(.85deg); }
+}
+
+@keyframes moonlit-nuzzle {
+  0%, 24%, 100% { transform: translateY(0) rotate(0); }
+  52%, 69% { transform: translateY(2px) rotate(var(--lean)); }
+}
+
+@keyframes moonlit-blink {
+  0%, 42%, 78%, 100% { transform: scaleY(1); opacity: 1; }
+  50%, 70% { transform: scaleY(.1); opacity: 0; }
+}
+
+@keyframes moonlit-smile {
+  0%, 47%, 74%, 100% { opacity: 0; }
+  51%, 69% { opacity: 1; }
+}
+
+@keyframes moonlit-greeting {
+  0% { transform: translateY(25px) scale(.35); opacity: 0; }
+  40% { transform: translateY(4px) scale(1.12); opacity: 1; }
+  65% { transform: translateY(2px) scale(.95); }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}

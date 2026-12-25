@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { TienLenGame } from '@tienlen/engine';
 import { DEFAULT_GAME_SETTINGS } from '@tienlen/shared';
 import { createCollectionStore, localDay } from '../src/stores/collection-store';
-import { catalog, categories, creditMatch, equip, isUnlocked, levelFor, newCollection, starter } from '../src/lib/collection';
+import { catalog, categories, creditMatch, equip, isUnlocked, levelFor, newCollection, openMoonlitGift, starter } from '../src/lib/collection';
 import { Standings } from '../src/components/game/standings';
 import { PokerTable } from '../src/components/game/poker-table';
 import { selectionFor } from '../src/components/collection/collection-screen';
@@ -123,6 +123,9 @@ test('the fifth win opens the blossom table and crown; every item is earnable', 
     profile = creditMatch({ ...profile, date: '2026-12-' + day, dailyGames: 0, progress: {} }, finish());
   }
   assert.ok(profile.lanterns >= 9);
+  assert.equal(isUnlocked(profile, 'theme', 'moonlit'), false);
+  assert.equal(isUnlocked(profile, 'back', 'moonlit'), false);
+  profile = openMoonlitGift(profile);
   for (const key of categories) {
     for (const item of catalog[key]) assert.ok(isUnlocked(profile, key, item.id), item.name);
   }
@@ -171,6 +174,43 @@ test('two tabs earn lanterns once, retain equipped rewards and reset goals at mi
   await second.finish(finish(false));
   assert.equal(profile().progress.topTwo, 2);
   assert.equal(profile().lanterns, 3);
+});
+
+test('the gift unlocks both items once without spending lanterns or changing the current outfit', async () => {
+  const memory = storage();
+  const tab = openTab(() => memory, () => '2026-12-9');
+  const profile = () => tab.store.getState().profile;
+  await tab.finish(finish());
+  await tab.equip({ category: 'theme', id: 'bamboo' });
+  await tab.equip({ category: 'back', id: 'moonlit' });
+  assert.equal(profile().equipped.back, 'ruby');
+  const before = profile();
+  await tab.openGift();
+  await tab.openGift();
+  assert.deepEqual(profile(), { ...before, moonlitGift: true });
+  const other = openTab(() => memory, () => '2026-12-10');
+  other.refresh();
+  assert.equal(isUnlocked(other.store.getState().profile, 'theme', 'moonlit'), true);
+  await other.equip({ category: 'portrait', id: 'fox' });
+  await tab.equipGift();
+  other.refresh();
+  const outfit = other.store.getState().profile.equipped;
+  assert.deepEqual(outfit, { portrait: 'fox', theme: 'moonlit', back: 'moonlit' });
+  await other.equip({ category: 'back', id: 'jade' });
+  assert.deepEqual(other.store.getState().profile.equipped, { ...outfit, back: 'jade' });
+});
+
+test('invalid saved gift flags are ignored and private tabs can still equip the gift', async () => {
+  const memory = storage();
+  memory.setItem('', JSON.stringify({ moonlitGift: 'true', equipped: { ...starter, theme: 'moonlit' } }));
+  const tab = openTab(() => memory);
+  tab.refresh();
+  assert.equal(tab.store.getState().profile.moonlitGift, false);
+  assert.deepEqual(tab.store.getState().profile.equipped, starter);
+  const privateTab = openTab(() => { throw new Error('no storage'); });
+  await privateTab.equipGift();
+  assert.equal(privateTab.store.getState().saved, false);
+  assert.equal(privateTab.store.getState().profile.equipped.theme, 'moonlit');
 });
 
 test('older saves retain equipment and XP, and malformed counts cannot bypass locks', () => {

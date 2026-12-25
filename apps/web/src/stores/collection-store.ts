@@ -5,7 +5,7 @@ import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import type { ClientGameState } from '@tienlen/shared';
 import { dailyGoals, type Progress } from '../lib/challenges';
-import { creditMatch, equip, newCollection, type Collection, type EquipChoice } from '../lib/collection';
+import { creditMatch, equip, newCollection, openMoonlitGift, type Collection, type EquipChoice } from '../lib/collection';
 
 const key = 'tien-len:collection:v1';
 type RequestLock = (name: string, write: () => void) => Promise<void>;
@@ -36,6 +36,7 @@ function readProfile(raw: string | null, today: string): Collection {
   const profile = {
     ...empty, games, wins: Math.min(games, count(data.wins)), xp: count(data.xp),
     progress, lanterns: Math.min(games * 3, count(data.lanterns)),
+    moonlitGift: data.moonlitGift === true,
     dailyGames,
     recent: Array.isArray(data.recent) ? data.recent.filter(id => typeof id === 'string').slice(0, 64) : [],
   };
@@ -113,6 +114,10 @@ export function createCollectionStore(
 
   return {
     store, refresh,
+    openGift: () => update(openMoonlitGift),
+    equipGift: () => update(profile => equip(openMoonlitGift(profile), {
+      ...profile.equipped, theme: 'moonlit', back: 'moonlit',
+    })),
     equip: ({ category, id }: EquipChoice) =>
       update(profile => equip(profile, { ...profile.equipped, [category]: id })),
     finish: (state: ClientGameState) => update(profile => creditMatch(profile, state)),
