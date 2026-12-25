@@ -32,6 +32,18 @@ function finish(won = true) {
   return result;
 }
 
+// Node 22 CI lacks Web Locks. Use the native API when available and a
+// shared queue for the same exclusive callbacks on older test runners.
+let queue = Promise.resolve();
+function queuedRequest(_name: string, write: () => void) {
+  queue = queue.then(write);
+  return queue;
+}
+
+function openTab(storage: Parameters<typeof createCollectionStore>[0], today?: () => string) {
+  return createCollectionStore(storage, today, globalThis.navigator?.locks ? undefined : queuedRequest);
+}
+
 function storage() {
   let data: string | null = null;
   return {
@@ -69,19 +81,19 @@ test('a forfeited seat receives no progress when the remaining players finish', 
   assert.equal(creditMatch(initial, game.getStateForPlayer(other)).xp, 20);
 });
 
-test('a loss counts toward the daily goal, which pays only once per local day', () => {
+test('a loss counts toward the daily goal, which pays only once per local day', async () => {
   let date = localDay(new Date(2026, 11, 31, 23, 59));
   const memory = storage();
-  const session = createCollectionStore(() => memory, () => date);
+  const session = openTab(() => memory, () => date);
   const profile = () => session.store.getState().profile;
-  session.finish(finish(false));
+  await session.finish(finish(false));
   assert.equal(profile().xp, 20);
   assert.equal(profile().wins, 0);
   assert.equal(isUnlocked(profile(), 'portrait', 'panda'), true);
-  session.finish(finish());
+  await session.finish(finish());
   assert.equal(profile().xp, 80);
   assert.equal(profile().reward?.dailyBonus, true);
-  session.finish(finish(false));
+  await session.finish(finish(false));
   assert.equal(profile().reward?.dailyBonus, false);
   assert.equal(profile().xp, 100);
   assert.equal(levelFor(profile().xp), 2);
@@ -90,8 +102,8 @@ test('a loss counts toward the daily goal, which pays only once per local day', 
   session.refresh();
   assert.equal(profile().dailyGames, 0);
   assert.equal(profile().games, 3);
-  session.finish(finish(false));
-  session.finish(finish(false));
+  await session.finish(finish(false));
+  await session.finish(finish(false));
   assert.equal(profile().xp, 160);
 });
 
@@ -109,38 +121,107 @@ test('the fifth win opens the blossom table and crown; every item is earnable', 
   }
 });
 
-test('fresh tabs restore a mixed look, count one result once, and keep later progress', () => {
+test('overlapping finishes preserve both matches and pay the daily bonus once', async () => {
   const memory = storage();
-  const first = createCollectionStore(() => memory);
-  const other = createCollectionStore(() => memory);
+  const win = finish();
+  const loss = finish(false);
+  const other = openTab(() => memory);
+  let pending: Promise<void> | undefined;
+  // Make the other tab submit just after the first reads, before it writes.
+  const first = openTab(() => ({
+    ...memory,
+    getItem() {
+      const snapshot = memory.getItem();
+      pending ??= other.finish(loss);
+      return snapshot;
+    },
+  }));
+  await first.finish(win);
+  assert.ok(pending);
+  await pending;
+  first.refresh();
+  other.refresh();
+  for (const tab of [first, other]) {
+    const { games, dailyGames, wins, xp, recent } = tab.store.getState().profile;
+    assert.deepEqual({ games, dailyGames, wins, xp }, { games: 2, dailyGames: 2, wins: 1, xp: 80 });
+    assert.deepEqual(new Set(recent), new Set([win.matchId, loss.matchId]));
+  }
+  await Promise.all([first.finish(win), other.finish(loss)]);
+  assert.equal(first.store.getState().profile.xp, 80);
+  assert.equal(other.store.getState().profile.xp, 80);
+});
+
+test('queued equipment reads the profile after the lock is granted', async () => {
+  const memory = storage();
+  const other = openTab(() => memory);
+  const gate = Promise.withResolvers<void>();
+  const tab = createCollectionStore(() => memory, undefined, async (name, write) => {
+    assert.equal(name, 'tien-len:collection:v1');
+    await gate.promise;
+    write();
+  });
+  const pending = tab.equip({ category: 'theme', id: 'bamboo' });
+  assert.equal(memory.getItem(), null);
+  await other.finish(finish());
+  gate.resolve();
+  await pending;
+  other.refresh();
+  const { games, xp, equipped } = other.store.getState().profile;
+  assert.equal(games, 1);
+  assert.equal(xp, 40);
+  assert.equal(equipped.theme, 'bamboo');
+});
+
+test('a denied lock keeps progress in memory without overwriting shared storage', async () => {
+  const memory = storage();
+  const other = openTab(() => memory);
+  await other.finish(finish());
+  const saved = memory.getItem();
+  const tab = createCollectionStore(() => memory, undefined, async () => {
+    throw new Error('lock access denied');
+  });
+  const result = finish(false);
+  await tab.finish(result);
+  await tab.finish(result);
+  await tab.equip({ category: 'portrait', id: 'fox' });
+  assert.equal(memory.getItem(), saved);
+  assert.equal(tab.store.getState().saved, false);
+  assert.equal(tab.store.getState().profile.xp, 80);
+  assert.equal(tab.store.getState().profile.equipped.portrait, 'fox');
+});
+
+test('fresh tabs restore a mixed look, count one result once, and keep later progress', async () => {
+  const memory = storage();
+  const first = openTab(() => memory);
+  const other = openTab(() => memory);
   other.refresh();
   const result = finish();
-  first.finish(result);
+  await first.finish(result);
   const choice = { ...starter, theme: 'bamboo', portrait: 'fox' } as const;
-  first.equip({ category: 'theme', id: choice.theme });
-  first.equip({ category: 'portrait', id: choice.portrait });
-  other.finish(structuredClone(result));
+  await first.equip({ category: 'theme', id: choice.theme });
+  await first.equip({ category: 'portrait', id: choice.portrait });
+  await other.finish(structuredClone(result));
   assert.equal(other.store.getState().profile.games, 1);
   assert.deepEqual(other.store.getState().profile.equipped, choice);
-  other.finish(finish(false));
+  await other.finish(finish(false));
   first.refresh();
-  first.finish(result);
+  await first.finish(result);
   assert.equal(first.store.getState().profile.games, 2);
   assert.equal(first.store.getState().profile.xp, 80);
 });
 
-test('equipping a stale preview preserves newer choices in other categories', () => {
+test('equipping a stale preview preserves newer choices in other categories', async () => {
   const memory = storage();
-  const first = createCollectionStore(() => memory);
-  const other = createCollectionStore(() => memory);
+  const first = openTab(() => memory);
+  const other = openTab(() => memory);
   first.refresh();
   other.refresh();
   const preview = selectionFor(first.store.getState().profile, 'theme', 'bamboo');
   const back = selectionFor(other.store.getState().profile, 'back', 'jade').choice;
   assert.ok(preview.choice && back);
   assert.equal(preview.preview.back, 'ruby');
-  other.equip(back);
-  first.equip(preview.choice);
+  await other.equip(back);
+  await first.equip(preview.choice);
 
   const expected = { theme: 'bamboo', back: 'jade', portrait: 'pig' };
   assert.deepEqual(first.store.getState().profile.equipped, expected);
@@ -148,38 +229,38 @@ test('equipping a stale preview preserves newer choices in other categories', ()
   assert.deepEqual(other.store.getState().profile.equipped, expected);
 });
 
-test('a preview cannot equip a portrait that the refreshed profile has not unlocked', () => {
+test('a preview cannot equip a portrait that the refreshed profile has not unlocked', async () => {
   const memory = storage();
-  const tab = createCollectionStore(() => memory);
-  tab.finish(finish());
+  const tab = openTab(() => memory);
+  await tab.finish(finish());
   const fox = selectionFor(tab.store.getState().profile, 'portrait', 'fox').choice;
   assert.ok(fox);
   memory.setItem('', JSON.stringify(newCollection('today')));
-  tab.equip(fox);
+  await tab.equip(fox);
   assert.deepEqual(tab.store.getState().profile.equipped, starter);
 });
 
-test('refresh keeps the results tab’s reward while syncing equipment and XP from another tab', () => {
+test('refresh keeps the results tab’s reward while syncing equipment and XP from another tab', async () => {
   const memory = storage();
-  const results = createCollectionStore(() => memory);
-  const other = createCollectionStore(() => memory);
+  const results = openTab(() => memory);
+  const other = openTab(() => memory);
   const profile = () => results.store.getState().profile;
   const match = finish(false);
-  results.finish(match);
+  await results.finish(match);
   const reward = profile().reward;
   assert.equal(reward?.matchId, match.matchId);
   assert.equal(reward?.xp, 20);
 
   other.refresh();
   assert.equal(other.store.getState().profile.reward, undefined);
-  other.equip({ category: 'theme', id: 'bamboo' });
+  await other.equip({ category: 'theme', id: 'bamboo' });
   results.refresh();
   assert.equal(profile().equipped.theme, 'bamboo');
   assert.deepEqual(profile().reward, reward);
 
-  other.finish(finish());
+  await other.finish(finish());
   results.refresh();
-  results.finish(match);
+  await results.finish(match);
   assert.equal(profile().games, 2);
   assert.equal(profile().xp, 80);
   assert.deepEqual(profile().reward, reward);
@@ -194,19 +275,19 @@ test('refresh keeps the results tab’s reward while syncing equipment and XP fr
   assert.equal(profile().reward, undefined);
 });
 
-test('invalid storage, locked items and unavailable storage leave the game usable', () => {
+test('invalid storage, locked items and unavailable storage leave the game usable', async () => {
   const memory = storage();
   memory.setItem('', '{broken');
-  const session = createCollectionStore(() => memory);
+  const session = openTab(() => memory);
   session.refresh();
   assert.deepEqual(session.store.getState().profile.equipped, starter);
   memory.setItem('', JSON.stringify({ xp: -12, games: 'h', wins: 5, equipped: { ...starter, theme: 'blossom' } }));
   session.refresh();
   assert.deepEqual(session.store.getState().profile.equipped, starter);
   assert.equal(session.store.getState().profile.xp, 0);
-  const privateTab = createCollectionStore(() => { throw new Error('no storage'); });
-  privateTab.finish(finish());
-  privateTab.equip({ category: 'portrait', id: 'fox' });
+  const privateTab = openTab(() => { throw new Error('no storage'); });
+  await privateTab.finish(finish());
+  await privateTab.equip({ category: 'portrait', id: 'fox' });
   assert.equal(privateTab.store.getState().saved, false);
   assert.equal(privateTab.store.getState().profile.equipped.portrait, 'fox');
 });

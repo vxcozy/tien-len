@@ -7,6 +7,7 @@ import type { ClientGameState } from '@tienlen/shared';
 import { creditMatch, equip, newCollection, type Collection, type EquipChoice } from '../lib/collection';
 
 const key = 'tien-len:collection:v1';
+type RequestLock = (name: string, write: () => void) => Promise<void>;
 
 export function localDay(now: Date) {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-');
@@ -35,6 +36,7 @@ function readProfile(raw: string | null, today: string): Collection {
 export function createCollectionStore(
   storage: () => Pick<Storage, 'getItem' | 'setItem'>,
   today = () => localDay(new Date()),
+  requestLock: RequestLock = (name, write) => navigator.locks.request(name, write),
 ) {
   const store = createStore(() => ({ profile: newCollection(''), saved: true }));
   let lastRead: string | null | undefined;
@@ -62,8 +64,7 @@ export function createCollectionStore(
     if (profile.date !== date) store.setState({ profile: { ...profile, dailyGames: 0, date } });
   }
 
-  function update(change: (profile: Collection) => Collection) {
-    // Load the latest totals before applying a result from another tab.
+  function commit(change: (profile: Collection) => Collection) {
     refresh();
     const current = store.getState();
     const profile = change(current.profile);
@@ -80,6 +81,25 @@ export function createCollectionStore(
       }
     }
     store.setState({ profile, saved });
+  }
+
+  async function update(change: (profile: Collection) => Collection) {
+    if (!store.getState().saved) return commit(change);
+    // Finish and equip write the same record. Read it only after taking the
+    // exclusive lock so a queued tab sees every preceding change.
+    let acquired = false;
+    try {
+      await requestLock(key, () => {
+        acquired = true;
+        commit(change);
+      });
+    } catch (error) {
+      if (acquired) throw error;
+      // If locking is unavailable, keep the saved progress and play in memory.
+      refresh();
+      store.setState({ saved: false });
+      commit(change);
+    }
   }
 
   return {
