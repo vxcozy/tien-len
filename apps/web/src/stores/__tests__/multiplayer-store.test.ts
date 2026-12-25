@@ -66,6 +66,57 @@ test('an invitation keeps the session and sends an edited name only with the joi
   assert.deepEqual(socket.sent[2], ['join_room', { code: room.code, tableForTwo: true, playerName: undefined }]);
 });
 
+test('an invite submitted during reconnect replaces the automatic join and keeps its name', async () => {
+  const { state, socket } = setup();
+  await state().enterTableForTwo(room.code, 'Mai');
+  socket.disconnect();
+  socket.emit('disconnect');
+  const pending = state().enterTableForTwo(room.code, 'Linh');
+  socket.emit('connect_error', new Error('transport unavailable'));
+  assert.equal(socket.sent.length, 1);
+  socket.connect();
+  assert.equal(await pending, room.code);
+  assert.deepEqual(socket.sent.slice(1), [
+    ['join_room', { code: room.code, tableForTwo: true, playerName: 'Linh' }],
+  ]);
+  assert.equal(state().error, null);
+});
+
+test('an invite waits for the restored hand before sending a join', async () => {
+  const { state, socket } = setup();
+  await state().enterTableForTwo(room.code, 'Mai');
+  socket.emit('game_started', game);
+  socket.disconnect();
+  socket.emit('disconnect');
+  const pending = state().enterTableForTwo(room.code, 'Linh');
+  socket.connect();
+  await Promise.resolve();
+  assert.equal(socket.sent.length, 1);
+  socket.emit('game_state_updated', game);
+  assert.equal(await pending, room.code);
+  assert.equal(socket.sent.length, 2);
+  assert.deepEqual(state().gameState?.myHand, game.myHand);
+});
+
+test('leaving, reconnect failure or timeout cancels a pending invitation', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const cancel of ['leave', 'failed', 'timeout']) {
+    const { state, socket } = setup();
+    await state().connect();
+    socket.disconnect();
+    socket.emit('disconnect');
+    const pending = state().enterTableForTwo(room.code, 'Mai');
+    if (cancel === 'leave') state().disconnect();
+    else if (cancel === 'failed') socket.io.emit('reconnect_failed');
+    else t.mock.timers.tick(16000);
+    assert.equal(await pending, null);
+    if (cancel !== 'leave') assert.match(state().error!, /could not reconnect/i);
+    socket.connect();
+    assert.equal(socket.sent.length, 0);
+    assert.equal(state().socket, null);
+  }
+});
+
 test('gameEnd survives room updates, rematch returns to a fresh waiting room', async () => {
   const { socket, state, store } = setup();
   assert.equal(await state().connect(), true);

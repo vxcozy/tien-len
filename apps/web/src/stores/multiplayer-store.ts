@@ -89,9 +89,10 @@ function emptyRoom() {
 type Reply = { error?: string; room?: RoomState; success?: boolean };
 
 export function createMultiplayerStore(authenticate = getOrCreateToken, openSocket = createSocket) {
-  return create<MultiplayerStore>((set, get) => {
+  return create<MultiplayerStore>((set, get, api) => {
     let connecting: Promise<boolean> | null = null;
     let finishConnect: ((connected: boolean) => void) | undefined;
+    let pendingInvite = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let revision = 0;
     let entering = false;
@@ -128,10 +129,11 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
           timer = setTimeout(failed, TIMEOUT);
           return;
         }
-        // Ordinary waiting rooms release seats on disconnect. Rejoining a
-        // reserved seat is idempotent if the server has already restored it.
+        // An explicit invite replaces the automatic waiting-room join.
+        // Capture this before notifying the waiting subscriber.
+        const rejoin = roomCode && !pendingInvite;
         set({ ...emptyRoom(), isConnected: true, error: null });
-        if (roomCode) void get().joinRoom(roomCode);
+        if (rejoin) void get().joinRoom(roomCode);
       });
 
       socket.on('disconnect', () => {
@@ -240,6 +242,22 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       return connecting;
     }
 
+    function waitForInviteReconnect(): Promise<boolean> {
+      pendingInvite = true;
+      return new Promise(resolve => {
+        const timeout = setTimeout(failed, TIMEOUT * 2);
+        // During a game, transport recovery precedes the private snapshot.
+        // Wait for the store to be ready or for reset() to remove the socket.
+        const unsubscribe = api.subscribe(({ socket, isConnected }) => {
+          if (socket && !isConnected) return;
+          unsubscribe();
+          clearTimeout(timeout);
+          pendingInvite = false;
+          resolve(isConnected);
+        });
+      });
+    }
+
     async function request(event: string, data: object = {}): Promise<Reply | null> {
       const { socket, isConnected } = get();
       if (!socket?.connected || !isConnected) return null;
@@ -313,10 +331,14 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       },
       createRoom: () => enter(),
       enterTableForTwo: async (code, name) => {
+        if (pendingInvite) return null;
         const displayName = name?.trim() || undefined;
         // A reservation belongs to the signed session. An invite name applies
         // only to the seat, so it must never trigger a new login on return.
-        if (!(await connect(code ? undefined : displayName))) return null;
+        const connected = code && get().socket && !get().isConnected && !connecting
+          ? await waitForInviteReconnect()
+          : await connect(code ? undefined : displayName);
+        if (!connected) return null;
         return enter(code, true, displayName);
       },
       joinRoom: async code => !!(await enter(code.toUpperCase())),
