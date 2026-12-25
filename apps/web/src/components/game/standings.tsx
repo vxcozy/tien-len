@@ -10,6 +10,8 @@ import { Avatar } from './avatar';
 import { Confetti } from './confetti';
 import { winCount, type SoloTable } from './solo-series';
 import { levels } from '../../lib/rivalries';
+import { ChallengeReward } from '../collection/challenge-progress';
+import { prizes } from '../../lib/challenges';
 import { levelFor, type Collection, type PortraitId } from '../../lib/collection';
 
 interface StandingsProps {
@@ -81,6 +83,7 @@ export function Standings({ state, code, solo, connected, alert, onReplay, onExi
   const rematch = won ? 'Defend your win' : `Rematch ${winner?.name ?? 'rivals'}`;
   const portrait = profile?.equipped.portrait;
   const reward = profile?.reward;
+  const newBack = prizes.some(prize => reward?.unlocks.includes(prize.name));
 
   return (
     <main className="standings" data-series={solo ? 'solo' : undefined}>
@@ -114,8 +117,13 @@ export function Standings({ state, code, solo, connected, alert, onReplay, onExi
               <b>{reward.newLevel ? 'New level' : 'Level'} {levelFor(profile.xp)}</b>
             </div>
             <progress aria-label="XP this level" max={100} value={profile.xp % 100} />
+            <ChallengeReward reward={reward} lanterns={profile.lanterns} />
             {reward.unlocks.length > 0 && <p>Unlocked {reward.unlocks.join(' · ')}</p>}
-            {!code && reward.unlocks.length > 0 && <Link replace href="/collection">View collection</Link>}
+            {!code && reward.unlocks.length > 0 && (
+              <Link replace href={newBack ? '/collection?category=back' : '/collection'}>
+                {newBack ? 'View card backs' : 'View collection'}
+              </Link>
+            )}
             {saved === false && <p>Progress is available in this tab only.</p>}
           </section>
         )}
