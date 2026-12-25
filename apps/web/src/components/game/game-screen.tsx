@@ -18,6 +18,7 @@ import { Avatar } from './avatar';
 import { RivalPanel, type SoloTable } from './solo-series';
 import { RivalEffects } from './rival-effects';
 import { TableArt } from '../collection/table-art';
+import { HandGoals } from '../collection/challenge-progress';
 import { collection, useCollection } from '../../stores/collection-store';
 
 interface GameScreenProps {
@@ -129,6 +130,7 @@ export function GameScreen({ state, actions, code, solo, connected = true, error
               <path d="M3 4v6h6M4 9a9 9 0 1 1 1 9M12 7v6l4 2"/>
             </svg>
           }>
+            {!ended && <HandGoals profile={profile} game={state} />}
             <GameLog history={state.turnHistory} />
           </Panel>
         </header>

@@ -1,0 +1,77 @@
+.daily-entry {
+  position: absolute;
+  z-index: 2;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+}
+.daily-entry .panel-trigger {
+  color: #fff7dd;
+  background: linear-gradient(#783649, #35182f);
+  border: 1.5px solid #f2c170;
+  border-radius: 32px;
+  box-shadow: inset 0 2px #ffffff19, 0 3px #220f28, 0 6px 12px #02102a45;
+  padding: 3px 16px 3px 6px;
+  min-height: 48px;
+}
+.goal-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 800 15px/1.05 var(--font-display), system-ui, sans-serif;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.goal-badge small { display: block; margin-top: 3px; font-size: 13px; color: var(--gold); }
+.goal-badge[data-lit=true] svg { filter: drop-shadow(0 0 6px #ffbf35); }
+.daily-entry .game-panel { padding: clamp(14px, 4vw, 22px); }
+.daily-entry .game-panel h2 { font-size: clamp(1.45rem, 6.2vw, 1.875rem); }
+.design-demo-link {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right));
+  top: calc(max(10px, env(safe-area-inset-top)) + 58px);
+  z-index: 2;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding-inline: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #081c39d9;
+  color: var(--gold);
+}
+.collection-progress .lantern-total { margin-top: 4px; }
+.lantern-total b { color: var(--gold); }
+.hand-goals {
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: var(--background);
+  font-size: .875rem;
+}
+.hand-goals h3 { color: var(--gold); font: 800 1.125rem/1.2 var(--font-display), system-ui, sans-serif; }
+.hand-goals li { display: flex; align-items: baseline; gap: 8px; margin-block: 6px; }
+.hand-goals b { margin-left: auto; }
+.hand-goals strong { color: #abffdf; }
+.hand-goals small, .challenge-award small { color: var(--text-muted); font-size: .8125rem; }
+.challenge-award {
+  display: grid;
+  line-height: 1.35;
+  padding: 6px;
+  margin-block: 8px;
+  background: #0617296e;
+  border-radius: 10px;
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .goal-badge svg { transform-origin: 50% 5%; animation: goal-sway 1600ms ease-in-out; }
+  .challenge-award { animation: award-rise 320ms ease-out; }
+  @keyframes goal-sway {
+    20% { transform: rotate(12deg); }
+    55% { transform: rotate(-8deg); }
+    82% { transform: rotate(3deg); }
+  }
+  @keyframes award-rise {
+    from { opacity: 0; transform: translateY(5px); }
+  }
+}

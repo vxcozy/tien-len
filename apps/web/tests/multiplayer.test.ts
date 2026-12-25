@@ -38,6 +38,7 @@ async function checkHomeScreen(origin: string, markup: string) {
   assert.match(markup, /<select[^>]*aria-label="Solo difficulty"/);
   assert.match(markup, /<option value="classic" selected="">Classic<\/option>/);
   assert.match(markup, /href="\/collection"/);
+  assert.match(markup, /aria-label="Daily challenges"/);
   assert.match(markup, /<dialog[^>]*aria-label="How to play"/);
   // The visible title is part of the illustration. Check that the PNG
   // actually loads, since the heading alone is for screen readers.
@@ -76,7 +77,8 @@ test('private hands, full match, reconnection and rematch on the built server', 
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, userId: 'client-chosen-id' }),
   });
-  for (const [path, label] of [['/', 'How to play'], ['/collection', 'Lantern Harbor'], ['/lobby', 'Join Room'], ['/game/solo', 'Dealing cards']]) {
+  for (const [path, label] of [['/', 'How to play'], ['/collection', 'Lantern Harbor'],
+    ['/collection?category=back', 'Golden Dragon'], ['/lobby', 'Join Room'], ['/game/solo', 'Dealing cards']]) {
     const response = await fetch(web.origin + path);
     assert.equal(response.status, 200, path);
     const markup = await response.text();
@@ -175,7 +177,10 @@ test('private hands, full match, reconnection and rematch on the built server', 
   assert.equal(hands[0].finishOrder[0], players[leader].userId);
   for (const [seat, result] of hands.entries()) {
     assert.equal(result.matchId, firstMatch);
-    const profile = creditMatch(newCollection('today'), result);
+    assert.equal(result.turnHistory.length, 20);
+    assert.equal(result.myPlayStats?.cards, seat === leader ? 13 : 0);
+    const profile = creditMatch(newCollection('2026-12-9'), result);
+    assert.equal(profile.lanterns, seat === leader ? 2 : 0);
     assert.equal(profile.games, 1);
     assert.equal(profile.xp, seat === leader ? 40 : 20);
     assert.equal(creditMatch(profile, result), profile);
