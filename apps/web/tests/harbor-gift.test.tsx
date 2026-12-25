@@ -4,6 +4,8 @@ import { renderToStaticMarkup as render } from 'react-dom/server';
 import { HarborGift, GiftReveal } from '../src/components/gift/harbor-gift';
 import { defaultNote, giftLink, giftNote, noteLimit } from '../src/lib/gift-link';
 import { playGiftChime, setSoundEnabled } from '../src/lib/sounds';
+import { shareTable } from '../src/lib/table-invite';
+import { TableInvite } from '../src/components/gift/table-invite';
 
 const origin = 'https://example.org';
 
@@ -41,6 +43,35 @@ test('the reveal escapes the note and previews the playable matching card back',
   assert.ok(html.includes('Equip &amp; play Solo'));
   assert.ok(html.includes('Equip only'));
   assert.ok(html.includes('Write a note'));
+  assert.ok(html.includes('href="/together"'));
+});
+
+test('an open seat offers an invitation and a full table lights the sky instead', () => {
+  const waiting = render(<TableInvite code="ABC234" full={false} connected />);
+  assert.match(waiting, /Invite someone/);
+  assert.doesNotMatch(waiting, /love-fireworks/);
+  const full = render(<TableInvite code="ABC234" full connected />);
+  assert.match(full, /Both seats taken/);
+  assert.match(full, /love-fireworks/);
+  assert.doesNotMatch(full, /Invite someone/);
+});
+
+test('sharing sends only the table link and cancellation never overwrites the clipboard', async () => {
+  const writes: string[] = [];
+  const clipboard = { async writeText(value: string) { writes.push(value); } };
+  const links: Array<string | undefined> = [];
+  const share = async (data?: ShareData) => { links.push(data?.url); };
+  const result = await shareTable(origin + '/?name=Mai#gift=secret', 'ABC234', { clipboard, share });
+  assert.equal(result.status, 'shared');
+  assert.deepEqual(links, [origin + '/together/ABC234']);
+  const cancel = async () => { throw new DOMException('Cancelled', 'AbortError'); };
+  assert.equal((await shareTable(origin, 'ABC234', { clipboard, share: cancel })).status, 'cancelled');
+  assert.deepEqual(writes, []);
+  assert.equal((await shareTable(origin, 'ABC234', { clipboard })).status, 'copied');
+  assert.deepEqual(writes, [origin + '/together/ABC234']);
+  const denied = async () => { throw new Error('Unavailable'); };
+  assert.deepEqual(await shareTable(origin, 'ABC234', { share: denied, clipboard: { writeText: denied } }),
+    { status: 'manual', url: origin + '/together/ABC234' });
 });
 
 test('session-only gift never promises storage and can be replayed', () => {

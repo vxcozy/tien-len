@@ -13,6 +13,7 @@ export const PlayCardsSchema = z.object({
 });
 
 export const JoinRoomSchema = z.object({
+  tableForTwo: z.boolean().optional(),
   code: z.string().length(6).regex(/^[A-HJ-NP-Z2-9]+$/, 'Invalid room code format'),
   playerName: z.string().min(1).max(20).trim().optional(),
 });
@@ -20,6 +21,7 @@ export const JoinRoomSchema = z.object({
 export const CreateRoomSchema = z.object({
   playerName: z.string().min(1).max(20).trim().optional(),
   settings: z.object({
+    tableForTwo: z.boolean().optional(),
     maxPlayers: z.number().int().min(2).max(8).optional(),
     instantWins: z.object({
       dragon: z.boolean().optional(),

@@ -30,6 +30,31 @@ function current(room: Room) {
   return state.players[state.currentPlayerIndex].id;
 }
 
+test('a two-seat invite survives sharing, reserves both seats and expires after grace', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const manager = new RoomManager();
+  t.after(() => manager.destroy());
+  const room = manager.createRoom('a', 'A');
+  room.updateSettings({ tableForTwo: true, maxPlayers: 8 });
+  assert.equal(room.getSettings().maxPlayers, 2);
+  assert.throws(() => room.updateSettings({ maxPlayers: 3 }), /two seats/);
+  manager.handlePlayerDisconnect('a');
+  t.mock.timers.tick(RECONNECT_TIMEOUT_MS - 1);
+  manager.joinRoom(room.code, 'b', 'B');
+  room.setReady('b', true);
+  assert.equal(room.canStart(), false);
+  assert.throws(() => manager.joinRoom(room.code, 'c', 'C'), /full/);
+  assert.equal(manager.handlePlayerReconnect('a'), room);
+  t.mock.timers.tick(RECONNECT_TIMEOUT_MS);
+  assert.equal(room.canStart(), true);
+  manager.handlePlayerDisconnect('a');
+  t.mock.timers.tick(RECONNECT_TIMEOUT_MS);
+  assert.equal(room.hostId, 'b');
+  manager.handlePlayerDisconnect('b');
+  t.mock.timers.tick(RECONNECT_TIMEOUT_MS);
+  assert.equal(manager.getRoom(room.code), undefined);
+});
+
 test('an offline opener keeps their seat through grace, then the next player can play', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { manager, room, removals } = start(t);

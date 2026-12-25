@@ -44,8 +44,14 @@ export function registerRoomHandlers(
         return callback?.({ error: 'Too many attempts. Try again later.' });
       }
 
+      if (parsed.data.tableForTwo && !roomManager.getRoom(parsed.data.code)?.getSettings().tableForTwo) {
+        return callback?.({ error: 'This invitation has expired. Ask for a new link.' });
+      }
       const name = sanitizeName(parsed.data.playerName ?? userName);
       const room = roomManager.joinRoom(parsed.data.code, userId, name);
+      if (parsed.data.tableForTwo && parsed.data.playerName) {
+        room.renameWaitingPlayer(userId, name);
+      }
 
       io.in(playerChannel(userId)).socketsJoin(room.code);
       callback?.({ room: room.getState() });

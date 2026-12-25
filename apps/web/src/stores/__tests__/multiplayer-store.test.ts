@@ -44,6 +44,100 @@ function setup() {
   return { socket, state: store.getState, store };
 }
 
+test('an invitation keeps the session and sends an edited name only with the join', async () => {
+  const socket = new TestSocket();
+  const logins: Array<string | undefined> = [];
+  const store = createMultiplayerStore(async name => {
+    logins.push(name);
+    return session;
+  }, () => socket as unknown as Socket);
+  const state = store.getState;
+  assert.equal(await state().enterTableForTwo(room.code, '  Mai  '), room.code);
+  assert.deepEqual(logins, [undefined]);
+  assert.equal(state().userId, session.userId);
+  assert.deepEqual(socket.sent[0], ['join_room', { code: room.code, tableForTwo: true, playerName: 'Mai' }]);
+
+  // The socket may have already restored the seat before the invite is submitted.
+  socket.emit('room_updated', { ...room, settings: { ...room.settings, tableForTwo: true } });
+  assert.equal(await state().enterTableForTwo(room.code, 'Linh'), room.code);
+  assert.deepEqual(logins, [undefined]);
+  assert.deepEqual(socket.sent[1], ['join_room', { code: room.code, tableForTwo: true, playerName: 'Linh' }]);
+  assert.equal(await state().enterTableForTwo(room.code, '  '), room.code);
+  assert.deepEqual(socket.sent[2], ['join_room', { code: room.code, tableForTwo: true, playerName: undefined }]);
+});
+
+test('an invite submitted during reconnect replaces the automatic join and keeps its name', async () => {
+  const { state, socket } = setup();
+  await state().enterTableForTwo(room.code, 'Mai');
+  socket.disconnect();
+  socket.emit('disconnect');
+  const pending = state().enterTableForTwo(room.code, 'Linh');
+  socket.emit('connect_error', new Error('transport unavailable'));
+  assert.equal(socket.sent.length, 1);
+  socket.connect();
+  assert.equal(await pending, room.code);
+  assert.deepEqual(socket.sent.slice(1), [
+    ['join_room', { code: room.code, tableForTwo: true, playerName: 'Linh' }],
+  ]);
+  assert.equal(state().error, null);
+});
+
+test('a late reconnect gives the hand its full recovery window before joining', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { state, socket } = setup();
+  await state().enterTableForTwo(room.code, 'Mai');
+  socket.emit('game_started', game);
+  socket.disconnect();
+  socket.emit('disconnect');
+  const pending = state().enterTableForTwo(room.code, 'Linh');
+  t.mock.timers.tick(15999);
+  socket.connect();
+  t.mock.timers.tick(7999);
+  await Promise.resolve();
+  assert.equal(state().socket, socket);
+  assert.equal(state().isConnected, false);
+  assert.equal(socket.sent.length, 1);
+  socket.emit('game_state_updated', game);
+  assert.equal(await pending, room.code);
+  assert.equal(socket.sent.length, 2);
+  assert.deepEqual(state().gameState?.myHand, game.myHand);
+});
+
+test('an invite submitted during hand restoration cannot extend its deadline', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { state, socket } = setup();
+  await state().enterTableForTwo(room.code, 'Mai');
+  socket.emit('game_started', game);
+  socket.disconnect();
+  socket.emit('disconnect');
+  socket.connect();
+  t.mock.timers.tick(7999);
+  const pending = state().enterTableForTwo(room.code, 'Linh');
+  t.mock.timers.tick(1);
+  assert.equal(await pending, null);
+  assert.equal(state().socket, null);
+  assert.equal(socket.sent.length, 1);
+});
+
+test('leaving, reconnect failure or timeout cancels a pending invitation', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const cancel of ['leave', 'failed', 'timeout']) {
+    const { state, socket } = setup();
+    await state().connect();
+    socket.disconnect();
+    socket.emit('disconnect');
+    const pending = state().enterTableForTwo(room.code, 'Mai');
+    if (cancel === 'leave') state().disconnect();
+    else if (cancel === 'failed') socket.io.emit('reconnect_failed');
+    else t.mock.timers.tick(16000);
+    assert.equal(await pending, null);
+    if (cancel !== 'leave') assert.match(state().error!, /could not reconnect/i);
+    socket.connect();
+    assert.equal(socket.sent.length, 0);
+    assert.equal(state().socket, null);
+  }
+});
+
 test('gameEnd survives room updates, rematch returns to a fresh waiting room', async () => {
   const { socket, state, store } = setup();
   assert.equal(await state().connect(), true);

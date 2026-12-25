@@ -93,8 +93,8 @@ export class RoomManager {
     const room = this.getRoomForPlayer(playerId);
     if (!room) return;
 
-    if (room.isGameInProgress() || room.isGameOver()) {
-      // Keep a results-screen seat if the host starts a rematch during reconnect.
+    if (room.isGameInProgress() || room.isGameOver() || room.getSettings().tableForTwo) {
+      // Preserve the seat during a rematch or a trip to the phone's share sheet.
       room.markDisconnected(playerId, () => {
         this.removePlayerFromCurrentRoom(playerId, 'timeout');
       });

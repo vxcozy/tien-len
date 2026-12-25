@@ -45,6 +45,7 @@ interface MultiplayerStore {
 
   // Actions - Room
   createRoom: () => Promise<string | null>;
+  enterTableForTwo: (inviteCode?: string, name?: string) => Promise<string | null>;
   joinRoom: (code: string) => Promise<boolean>;
   leaveRoom: () => void;
   toggleReady: () => void;
@@ -88,9 +89,10 @@ function emptyRoom() {
 type Reply = { error?: string; room?: RoomState; success?: boolean };
 
 export function createMultiplayerStore(authenticate = getOrCreateToken, openSocket = createSocket) {
-  return create<MultiplayerStore>((set, get) => {
+  return create<MultiplayerStore>((set, get, api) => {
     let connecting: Promise<boolean> | null = null;
     let finishConnect: ((connected: boolean) => void) | undefined;
+    let pendingInvite = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let revision = 0;
     let entering = false;
@@ -127,9 +129,11 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
           timer = setTimeout(failed, TIMEOUT);
           return;
         }
-        // Waiting players lose their seat on disconnect.
+        // An explicit invite replaces the automatic waiting-room join.
+        // Capture this before notifying the waiting subscriber.
+        const rejoin = roomCode && !pendingInvite;
         set({ ...emptyRoom(), isConnected: true, error: null });
-        if (roomCode) void get().joinRoom(roomCode);
+        if (rejoin) void get().joinRoom(roomCode);
       });
 
       socket.on('disconnect', () => {
@@ -137,6 +141,7 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
         revision++;
         entering = restoring = false;
         clearTimeout(timer);
+        if (pendingInvite) timer = setTimeout(failed, TIMEOUT * 2);
         set({ isConnected: false, selectedCardIds: new Set(), error: 'Connection lost. Reconnecting…' });
       });
 
@@ -238,6 +243,24 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       return connecting;
     }
 
+    function waitForInviteReconnect(): Promise<boolean> {
+      pendingInvite = true;
+      // The socket's connect handler replaces this deadline with a full
+      // snapshot window. Joining during restoration must keep its deadline.
+      if (!restoring) timer = setTimeout(failed, TIMEOUT * 2);
+      return new Promise(resolve => {
+        // During a game, transport recovery precedes the private snapshot.
+        // Wait for the store to be ready or for reset() to remove the socket.
+        const unsubscribe = api.subscribe(({ socket, isConnected }) => {
+          if (socket && !isConnected) return;
+          unsubscribe();
+          clearTimeout(timer);
+          pendingInvite = false;
+          resolve(isConnected);
+        });
+      });
+    }
+
     async function request(event: string, data: object = {}): Promise<Reply | null> {
       const { socket, isConnected } = get();
       if (!socket?.connected || !isConnected) return null;
@@ -257,15 +280,17 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       return reply;
     }
 
-    async function enter(code?: string) {
+    async function enter(code?: string, tableForTwo = false, displayName?: string) {
       const { userName, roomCode } = get();
       if (entering || !get().isConnected) return null;
-      if (code && roomCode === code) return roomCode;
+      // An explicit invitation can rename a seat already restored by the socket.
+      if (code && roomCode === code && !tableForTwo) return roomCode;
       entering = true;
       const attempt = ++revision;
+      const playerName = code && tableForTwo ? displayName : userName;
       const reply = code
-        ? await request('join_room', { code, playerName: userName })
-        : await request('create_room', { playerName: userName });
+        ? await request('join_room', { code, playerName, ...(tableForTwo && { tableForTwo }) })
+        : await request('create_room', { playerName, ...(tableForTwo && { settings: { tableForTwo, maxPlayers: 2 } }) });
       if (attempt !== revision) return null;
       entering = false;
       if (!reply) return null;
@@ -308,6 +333,17 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
         };
       },
       createRoom: () => enter(),
+      enterTableForTwo: async (code, name) => {
+        if (pendingInvite) return null;
+        const displayName = name?.trim() || undefined;
+        // A reservation belongs to the signed session. An invite name applies
+        // only to the seat, so it must never trigger a new login on return.
+        const connected = code && get().socket && !get().isConnected && !connecting
+          ? await waitForInviteReconnect()
+          : await connect(code ? undefined : displayName);
+        if (!connected) return null;
+        return enter(code, true, displayName);
+      },
       joinRoom: async code => !!(await enter(code.toUpperCase())),
       leaveRoom: () => {
         const { socket } = get();

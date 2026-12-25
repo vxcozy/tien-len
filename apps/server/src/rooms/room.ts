@@ -89,6 +89,12 @@ export class Room {
     if (player) player.isReady = ready;
   }
 
+  renameWaitingPlayer(id: string, name: string): void {
+    // A dealt game has its own snapshot of the player names.
+    const player = this.players.get(id);
+    if (player && !this.game) player.name = name;
+  }
+
   hasPlayer(id: string): boolean {
     return this.players.has(id);
   }
@@ -113,6 +119,10 @@ export class Room {
 
   updateSettings(updates: SettingsUpdate): void {
     if (this.game) throw new Error('Cannot change settings during a game');
+    if (this.settings.tableForTwo && updates.maxPlayers !== undefined && updates.maxPlayers !== 2) {
+      throw new Error('Table for Two has exactly two seats');
+    }
+    if (updates.tableForTwo) updates = { ...updates, maxPlayers: 2 };
     if (updates.maxPlayers !== undefined && updates.maxPlayers < this.players.size) {
       throw new Error('Too many players for this room size');
     }
