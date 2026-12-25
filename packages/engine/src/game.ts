@@ -15,6 +15,7 @@ import { canBeat, isValidFirstPlay } from './validator';
 import { checkInstantWin } from './instant-wins';
 
 export class TienLenGame {
+  private readonly matchId = globalThis.crypto.getRandomValues(new Uint32Array(4)).join('-');
   private state: InternalGameState;
   private readonly forfeits: string[] = [];
 
@@ -254,6 +255,7 @@ export class TienLenGame {
     }));
 
     return {
+      matchId: this.matchId,
       phase: this.state.phase,
       players,
       myHand: sortHand(this.state.hands.get(playerId) ?? []),

@@ -1,5 +1,6 @@
 'use client';
 
+import { particlePositions, sceneRandom } from '../../lib/scene-layout';
 import { useRef, useMemo, useCallback } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Float } from '@react-three/drei';
@@ -315,15 +316,7 @@ function Dragon({ position, scale = 1, speed = 1, color, accent }: {
 function Sparkles({ count = 50 }: { count?: number }) {
   const ref = useRef<THREE.Points>(null);
 
-  const particles = useMemo(() => {
-    const pos = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 14;
-      pos[i * 3 + 1] = (Math.random() - 0.5) * 10;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 6;
-    }
-    return { positions: pos };
-  }, [count]);
+  const positions = useMemo(() => particlePositions(count, 1, 14, 10, 6), [count]);
 
   useFrame((state) => {
     if (ref.current) {
@@ -341,7 +334,7 @@ function Sparkles({ count = 50 }: { count?: number }) {
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
-          args={[particles.positions, 3]}
+          args={[positions, 3]}
         />
       </bufferGeometry>
       <pointsMaterial
@@ -361,15 +354,7 @@ function Sparkles({ count = 50 }: { count?: number }) {
 function Embers({ count = 15 }: { count?: number }) {
   const ref = useRef<THREE.Points>(null);
 
-  const particles = useMemo(() => {
-    const pos = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 10;
-      pos[i * 3 + 1] = (Math.random() - 0.5) * 8;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 4;
-    }
-    return { positions: pos };
-  }, [count]);
+  const positions = useMemo(() => particlePositions(count, 2, 10, 8, 4), [count]);
 
   useFrame((state) => {
     if (ref.current) {
@@ -394,7 +379,7 @@ function Embers({ count = 15 }: { count?: number }) {
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
-          args={[particles.positions, 3]}
+          args={[positions, 3]}
         />
       </bufferGeometry>
       <pointsMaterial
@@ -412,18 +397,18 @@ function Embers({ count = 15 }: { count?: number }) {
  * Clouds of mist / smoke for atmosphere
  */
 function MistOrbs({ count = 6 }: { count?: number }) {
-  const orbs = useMemo(() =>
-    Array.from({ length: count }, () => ({
+  const orbs = useMemo(() => {
+    const random = sceneRandom(4);
+    return Array.from({ length: count }, () => ({
       position: [
-        (Math.random() - 0.5) * 12,
-        (Math.random() - 0.5) * 8,
-        -2 - Math.random() * 3,
+        (random() - 0.5) * 12,
+        (random() - 0.5) * 8,
+        -2 - random() * 3,
       ] as [number, number, number],
-      speed: 0.2 + Math.random() * 0.3,
-      size: 0.3 + Math.random() * 0.4,
-    })),
-    [count],
-  );
+      speed: 0.2 + random() * 0.3,
+      size: 0.3 + random() * 0.4,
+    }));
+  }, [count]);
 
   return (
     <>

@@ -3,6 +3,23 @@ import test from 'node:test';
 import { createDeck, detectCombination } from '@tienlen/engine';
 import { animatePlayEffects } from '../src/components/game/play-effects';
 import { CARD_STEP, LANDING } from '../src/components/game/table-feedback';
+import { particlePositions } from '../src/lib/scene-layout';
+
+test('gold dust starts in bounds and each scene can animate its own buffer', () => {
+  const layout = () => particlePositions(30, 3, 12, 8, 6, -2);
+  const first = layout();
+  const second = layout();
+  assert.equal(first.length, 90);
+  assert.deepEqual(first, second);
+  for (let i = 0; i < first.length; i += 3) {
+    assert.ok(Math.abs(first[i]) <= 6);
+    assert.ok(Math.abs(first[i + 1]) <= 4);
+    assert.ok(Math.abs(first[i + 2] + 2) <= 3);
+  }
+  first[1] += 1;
+  assert.notEqual(first[1], second[1]);
+  assert.deepEqual(second, layout());
+});
 
 function combination(ids: string) {
   const wanted = ids.split(' ');

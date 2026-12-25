@@ -3,6 +3,7 @@ import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_GAME_SETTINGS, type ClientGameState } from '@tienlen/shared';
 import { Standings } from '../src/components/game/standings';
+import { Confetti } from '../src/components/game/confetti';
 
 function finishedGame(myPlayerId: string, winnerName: string): ClientGameState {
   const finishOrder = ['b', 'c', 'a'];
@@ -37,11 +38,25 @@ function ranks(html: string) {
   return Array.from(html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g), ([, row]) => row.replace(/<[^>]*>/g, ''));
 }
 
+test('confetti keeps a varied, repeatable layout and respects the requested count', () => {
+  const render = (count: number) => renderToStaticMarkup(<Confetti active count={count} />);
+  const layout = render(12);
+  const positions = [...layout.matchAll(/left:([\d.]+)%/g)].map(match => Number(match[1]));
+  assert.equal(positions.length, 12);
+  assert.equal(new Set(positions).size, 12);
+  assert.ok(positions.every(x => x >= 5 && x <= 95));
+  assert.equal(render(12), layout);
+  assert.equal(render(3).match(/left:/g)?.length, 3);
+  assert.equal(renderToStaticMarkup(<Confetti active={false} />), '');
+});
+
 test('solo win ranks players in finish order, with one local name and both actions enabled', () => {
   const html = renderToStaticMarkup(
     <Standings state={finishedGame('b', 'You')} connected alert={null} onReplay={() => {}} onExit={() => {}} />
   );
   assert.match(html, /<h1[^>]*>You Won!<\/h1>/);
+  // Wait for the device motion preference before mounting confetti.
+  assert.doesNotMatch(html, /class="celebration /);
   assert.match(html, /<ol[^>]*aria-label="Final standings"/);
   assert.deepEqual(ranks(html), ['#1You', '#2Linh', '#3Mai']);
   assert.deepEqual(controls(html), [

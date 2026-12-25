@@ -322,18 +322,8 @@ button { -webkit-tap-highlight-color: transparent; }
   pointer-events: none;
   opacity: 0;
   z-index: 2;
-  border: 2px solid #fff2ca;
   border-radius: 5px;
-  box-shadow: 0 3px 6px #00121b66, inset 0 0 0 2px #922239, inset 0 0 0 3px #ffce7d;
-  background: repeating-linear-gradient(45deg, #be3744 0 3px, #a7243d 3px 5px);
-}
-.deal-back::after {
-  content: '♦';
-  display: grid;
-  height: 100%;
-  place-items: center;
-  color: #ffe4a2;
-  font-size: 20px;
+  box-shadow: 0 3px 6px #00121b66;
 }
 @media (prefers-reduced-motion: no-preference) {
   .played-cards.impact { animation: bomb-shake .38s ease-out; }

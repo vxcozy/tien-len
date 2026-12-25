@@ -2,6 +2,7 @@
 
 import { PlayerSeat } from './player-seat';
 import { PlayArea } from './play-area';
+import type { BackId } from '../../lib/collection';
 import { OPPONENT_SEATS } from '@/constants/seat-positions';
 import type { PlayerState, Combination } from '@tienlen/shared';
 
@@ -10,6 +11,7 @@ interface PokerTableProps {
   currentPlayerId: string;
   myPlayerId: string;
   myHandSize?: number;
+  back?: BackId;
   currentCombination: Combination | null;
   lastPlayedBy: string | null;
 }
@@ -19,6 +21,7 @@ export function PokerTable({
   currentPlayerId,
   myPlayerId,
   myHandSize,
+  back = 'ruby',
   currentCombination,
   lastPlayedBy,
 }: PokerTableProps) {
@@ -44,6 +47,7 @@ export function PokerTable({
         </div>
       </div>
       <PlayArea
+        back={back}
         leadName={currentPlayerId === myPlayerId ? 'Your lead' : `${players.find(p => p.id === currentPlayerId)?.name} leads`}
         combination={currentCombination}
         lastPlayedBy={lastPlayedBy}
@@ -53,6 +57,7 @@ export function PokerTable({
       <div className="seat-area">
         {rotated.slice(1).map((player, i) => (
           <PlayerSeat
+            back={back}
             key={player.id}
             player={player}
             position={positions[i]}

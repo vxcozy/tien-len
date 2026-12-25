@@ -1,0 +1,190 @@
+/* The sample's miniature table already consumes the felt and wood tokens. */
+:is(.match, .theme-sample)[data-theme="harbor"] {
+  --night: oklch(21% .048 240);
+  --sky: oklch(42% .089 244);
+  --horizon: oklch(85% .129 69);
+  --water: oklch(48% .08 206);
+  --sun-x: 82%;
+  --sun: oklch(95% .103 91);
+  --felt-light: oklch(50% .091 185);
+  --felt: oklch(41% .073 190);
+  --felt-dark: oklch(29% .047 208);
+  --wood: oklch(55% .143 40);
+  --wood-dark: oklch(30% .08 20);
+  --inlay-color: oklch(83% .133 78);
+  --rail-grain: repeating-linear-gradient(8deg, transparent 0 5px, oklch(34% .09 32 / .15) 6px);
+  --table-light: 42% 28%;
+}
+
+:is(.match, .theme-sample)[data-theme="blossom"] {
+  --night: oklch(21% .047 319);
+  --sky: oklch(47% .091 306);
+  --horizon: oklch(87% .096 21);
+  --water: oklch(54% .108 338);
+  --sun-x: 16%;
+  --sun: oklch(97% .039 55);
+  --felt-light: oklch(50% .121 350);
+  --felt: oklch(41% .11 346);
+  --felt-dark: oklch(29% .081 332);
+  --wood: oklch(59% .129 7);
+  --wood-dark: oklch(30% .073 347);
+  --inlay-color: oklch(89% .069 45);
+  --rail-grain: repeating-conic-gradient(oklch(99% .02 20 / .22) 0 1deg, transparent 1deg 12deg);
+  --table-light: 30% 34%;
+}
+
+:is(.match, .theme-sample)[data-theme="bamboo"] {
+  --night: oklch(20% .029 171);
+  --sky: oklch(47% .08 181);
+  --horizon: oklch(88% .115 112);
+  --water: oklch(53% .087 171);
+  --sun-x: 21%;
+  --sun: oklch(97% .079 111);
+  --felt-light: oklch(49% .105 145);
+  --felt: oklch(40% .082 151);
+  --felt-dark: oklch(27% .052 162);
+  --wood: oklch(67% .113 83);
+  --wood-dark: oklch(33% .06 79);
+  --inlay-color: oklch(89% .101 105);
+  --rail-grain: repeating-conic-gradient(
+    var(--wood-dark) 0 .6deg, var(--inlay-color) .6deg 1deg, transparent 1deg 18deg);
+  --table-light: 32% 24%;
+}
+
+:is(.match, .theme-sample)[data-theme="market"] {
+  --night: oklch(19% .06 272);
+  --sky: oklch(28% .108 275);
+  --horizon: oklch(65% .15 319);
+  --water: oklch(42% .105 297);
+  --sun-x: 81%;
+  --sun: transparent;
+  --felt-light: oklch(48% .123 263);
+  --felt: oklch(39% .11 268);
+  --felt-dark: oklch(26% .085 276);
+  --wood: oklch(48% .124 302);
+  --wood-dark: oklch(26% .083 289);
+  --inlay-color: oklch(85% .082 228);
+  --rail-grain: repeating-conic-gradient(
+    var(--inlay-color) 0 .5deg, transparent .5deg 2deg,
+    var(--inlay-color) 2deg 2.5deg, transparent 2.5deg 30deg);
+  --table-light: 64% 38%;
+}
+
+.match[data-theme] {
+  position: relative;
+  isolation: isolate;
+  background: var(--night);
+}
+
+.table-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  background: linear-gradient(var(--sky), var(--horizon) 55%, var(--water) 58%, var(--night));
+}
+
+/* Clip the artwork alone. Keep the existing stage, hand and overlays free
+   to move, including on short devices where the match scrolls. */
+.match > .table-art {
+  inset-block: calc(40px + env(safe-area-inset-top)) calc(180px + env(safe-area-inset-bottom));
+}
+
+.table-art::before {
+  content: "";
+  position: absolute;
+  left: var(--sun-x);
+  top: 24%;
+  translate: -50% -50%;
+  width: min(12%, 136px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 48px var(--sun);
+}
+
+.table-art svg { position: absolute; width: 30%; height: auto; }
+.table-art .scene-horizon { inset: 0; width: 100%; height: 100%; }
+.table-art .scene-nw { top: 0; left: 0; }
+.table-art .scene-ne { top: 0; right: 0; }
+.table-art .scene-sw { bottom: 0; left: 0; }
+.table-art .scene-se { bottom: 0; right: 0; }
+
+.match .table-art svg:not(.scene-horizon) { width: min(33%, 38dvh, 410px); }
+.match .table-art :is(.scene-sw, .scene-se) { bottom: 11%; }
+.match .table-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--night), transparent 54px, transparent 72%, var(--night)),
+    linear-gradient(oklch(15% .03 256 / .17), oklch(15% .03 256 / .32));
+}
+
+.match[data-theme] .table-rim {
+  background: var(--rail-grain),
+    linear-gradient(150deg, var(--inlay-color), var(--wood) 24%, var(--wood-dark) 62%, var(--wood));
+  box-shadow:
+    0 0 0 2px var(--inlay-color),
+    0 7px 0 2px var(--wood-dark),
+    0 15px 29px oklch(12% .03 248 / .6);
+}
+
+.match[data-theme] .felt-texture {
+  background: radial-gradient(ellipse farthest-corner at var(--table-light),
+    var(--felt-light), var(--felt) 46%, var(--felt-dark) 86%);
+  box-shadow:
+    0 0 0 2px var(--inlay-color),
+    inset 0 5px 25px oklch(12% .026 242 / .56);
+}
+
+.match[data-theme] .felt-diamond {
+  border-color: color-mix(in oklch, var(--inlay-color) 40%, transparent);
+}
+.match[data-theme="blossom"] .felt-diamond {
+  border-style: dotted;
+  background: radial-gradient(oklch(99% .023 45 / .06) 1px, transparent 1.5px) 0 0 / 16px 16px;
+}
+.match[data-theme="bamboo"] .felt-diamond {
+  border-style: solid;
+  background: repeating-linear-gradient(80deg, transparent 0 7px, oklch(98% .05 100 / .032) 7px 8px);
+}
+.match[data-theme="market"] .felt-diamond {
+  border-style: double;
+  border-width: 3px;
+  background-size: 36px 36px;
+  background-image: radial-gradient(oklch(95% .05 255 / .09) 1px, transparent 1.5px);
+}
+
+/* Brief motion on entry only. The swatches remain still. */
+@media (prefers-reduced-motion: no-preference) {
+  .match .junk-hull { animation: harbor-tide 2.3s ease-in-out 2; }
+  .match .cherry-petal {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: blossom-drift 3.8s ease-in-out both;
+  }
+  .match .cherry-petal.late { animation-delay: .7s; }
+  .match .bamboo-spray {
+    transform-origin: 100% 12%;
+    animation: garden-breeze 2.4s ease-in-out 2;
+  }
+  .match .market-lights { animation: market-flicker 1.8s ease-in-out 2; }
+}
+
+@keyframes harbor-tide {
+  50% { transform: translateY(-5px); }
+}
+@keyframes blossom-drift {
+  0% { transform: translate(12px, -36px) rotate(-55deg); opacity: 0; }
+  25% { opacity: 1; }
+  55% { transform: translate(-13px, 8px) rotate(65deg); }
+  90%, 100% { transform: translate(4px, 54px) rotate(150deg); opacity: 0; }
+}
+@keyframes garden-breeze {
+  50% { transform: rotate(-4deg); }
+}
+@keyframes market-flicker {
+  50% { opacity: .63; }
+}

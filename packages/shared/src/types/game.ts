@@ -73,6 +73,8 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
 
 /** Game state visible to a specific player (redacted view) */
 export interface ClientGameState {
+  /** Stable across private snapshots and reconnects, unique per deal. */
+  matchId?: string;
   phase: GamePhase;
   /** Unix time in milliseconds. Solo games have no deadline. */
   turnDeadline?: number;

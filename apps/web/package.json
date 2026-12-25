@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:browser": "cd tests/browser && playwright test --config playwright.config.mts",
-    "test": "tsx --test src/stores/__tests__/*.test.ts tests/card-spacing.test.ts tests/game-screen.test.tsx tests/table-feedback.test.ts tests/avatars.test.tsx tests/standings.test.tsx tests/play-effects.test.ts"
+    "test": "tsx --test src/stores/__tests__/*.test.ts tests/card-spacing.test.ts tests/game-screen.test.tsx tests/table-feedback.test.ts tests/avatars.test.tsx tests/standings.test.tsx tests/play-effects.test.ts tests/collection.test.tsx tests/collection-screen.test.tsx tests/cosmetics.test.tsx tests/table-art.test.tsx"
   },
   "dependencies": {
     "@next/font": "^14.2.15",

@@ -19,6 +19,8 @@ test('the shared table exposes the hand and distinguishes legal and illegal open
   const game = useGameStore.getState();
   game.startSinglePlayer();
   const opening = renderMatch();
+  assert.match(opening, /class="match" data-theme="harbor"/);
+  assert.equal(opening.match(/data-back="ruby"/g)?.length, 4);
   assert.match(opening, /role="switch" aria-label="Game sounds" aria-checked="true"/);
   assert.equal(opening.match(/data-hand-card=/g)?.length, 13);
   assert.equal(opening.match(/class="deal-back"/g)?.length, 3);

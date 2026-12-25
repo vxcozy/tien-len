@@ -1,13 +1,18 @@
 'use client';
 
-import { useId, useSyncExternalStore, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import Link from 'next/link';
 import type { ClientGameState } from '@tienlen/shared';
+import { useReducedMotion } from '../../hooks/use-reduced-motion';
 import { unlockSound } from '../../lib/sounds';
 import { Harbor } from '../harbor';
 import { Avatar } from './avatar';
 import { Confetti } from './confetti';
+import { levelFor, type Collection, type PortraitId } from '../../lib/collection';
 
 interface StandingsProps {
+  profile?: Collection;
+  saved?: boolean;
   state: ClientGameState;
   code?: string;
   connected: boolean;
@@ -16,21 +21,12 @@ interface StandingsProps {
   onExit: () => void;
 }
 
-const motionQuery = '(prefers-reduced-motion: no-preference)';
-
-function watchMotion(update: () => void) {
-  const media = window.matchMedia(motionQuery);
-  media.addEventListener('change', update);
-  return () => media.removeEventListener('change', update);
-}
-
 function VictoryConfetti() {
-  // Random confetti belongs on the client, after the static markup hydrates.
-  const animate = useSyncExternalStore(watchMotion, () => window.matchMedia(motionQuery).matches, () => false);
-  return animate ? <Confetti active count={32} /> : null;
+  const reducedMotion = useReducedMotion();
+  return reducedMotion ? null : <Confetti active count={32} />;
 }
 
-function WinnerCrest({ name }: { name: string }) {
+function WinnerCrest({ name, portrait }: { name: string; portrait?: PortraitId }) {
   const silk = useId();
   return (
     <div className="standings-crest" aria-hidden="true">
@@ -64,18 +60,20 @@ function WinnerCrest({ name }: { name: string }) {
           <path d="M160 14L165 21L160 28L155 21Z" fill="#e03446" />
         </g>
       </svg>
-      <Avatar name={name} size="lg" mood="happy" />
+      <Avatar name={name} size="lg" mood="happy" portrait={portrait} />
     </div>
   );
 }
 
-export function Standings({ state, code, connected, alert, onReplay, onExit }: StandingsProps) {
+export function Standings({ state, code, connected, alert, onReplay, onExit, profile, saved }: StandingsProps) {
   const places = state.finishOrder.map(id => ({
     id,
     name: state.players.find(player => player.id === id)?.name ?? 'Player',
   }));
   const winner = places[0];
   const won = winner?.id === state.myPlayerId;
+  const portrait = profile?.equipped.portrait;
+  const reward = profile?.reward;
 
   return (
     <main className="standings">
@@ -83,7 +81,7 @@ export function Standings({ state, code, connected, alert, onReplay, onExit }: S
       {won && <VictoryConfetti />}
       <div className="standings-content">
         <header>
-          {winner && <WinnerCrest name={winner.name} />}
+          {winner && <WinnerCrest name={winner.name} portrait={won ? portrait : undefined} />}
           <h1 className="font-brush">{won ? 'You Won!' : 'Game Over'}</h1>
           {winner && (
             <p className="standings-winner">
@@ -92,11 +90,25 @@ export function Standings({ state, code, connected, alert, onReplay, onExit }: S
             </p>
           )}
         </header>
+        {profile && reward && reward.matchId === state.matchId && (
+          <section className="match-reward" role="status">
+            <div>
+              <strong>+{reward.xp} XP</strong>
+              {reward.dailyBonus && <span>Daily bonus included</span>}
+              <b>{reward.newLevel ? 'New level' : 'Level'} {levelFor(profile.xp)}</b>
+            </div>
+            <progress aria-label="XP this level" max={100} value={profile.xp % 100} />
+            {reward.unlocks.length > 0 && <p>Unlocked {reward.unlocks.join(' · ')}</p>}
+            {!code && reward.unlocks.length > 0 && <Link replace href="/collection">View collection</Link>}
+            {saved === false && <p>Progress is available in this tab only.</p>}
+          </section>
+        )}
         <ol aria-label="Final standings" className="standings-list">
           {places.map(({ id, name }, index) => (
             <li key={id}>
               <span className="standings-rank">#{index + 1}</span>
-              <Avatar name={name} size="sm" mood={index === 0 ? 'happy' : undefined} />
+              <Avatar name={name} size="sm" mood={index === 0 ? 'happy' : undefined}
+                portrait={id === state.myPlayerId ? portrait : undefined} />
               <bdi>{name}</bdi>
               {id === state.myPlayerId && name !== 'You' && <span className="standings-me">(you)</span>}
             </li>
