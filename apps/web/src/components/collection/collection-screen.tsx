@@ -9,6 +9,7 @@ import { CardBack } from './card-back';
 import { TableArt } from './table-art';
 
 type Props = {
+  initialCategory?: Category;
   profile: Profile;
   onEquip: (choice: EquipChoice) => void;
   onBack: () => void;
@@ -46,6 +47,10 @@ function Progress({ profile }: { profile: Profile }) {
         <span>Finish 2 games today</span>
         <b>{today}/2</b>
         <strong>{today === 2 && '✓ '}+20 XP</strong>
+      </div>
+      <div className="lantern-total">
+        <span>Daily challenges</span>
+        <b>{profile.lanterns} {profile.lanterns === 1 ? 'lantern' : 'lanterns'}</b>
       </div>
     </section>
   );
@@ -85,8 +90,8 @@ function Lock() {
   );
 }
 
-export function CollectionScreen({ profile, onEquip, onBack, saved }: Props) {
-  const [category, setCategory] = useState<Category>('theme');
+export function CollectionScreen({ initialCategory = 'theme', profile, onEquip, onBack, saved }: Props) {
+  const [category, setCategory] = useState<Category>(initialCategory);
   const [trial, setTrial] = useState<string | null>(null);
   const selected = trial ?? profile.equipped[category];
   const items = catalog[category];

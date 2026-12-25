@@ -75,12 +75,65 @@ const moon = (
   </>
 );
 
+const lotus = (
+  <>
+    <circle cx="16" cy="18" r="9" fill={gold} opacity=".22" />
+    <circle cx="16" cy="18" r="7" fill={gold} />
+    <path d="M16 5 17 8 16 10 15 8ZM6 11 7 14 6 15 5 14ZM26 11 27 14 26 15 25 14Z" fill={cream} />
+    <g stroke={ink} strokeWidth=".9">
+      <path d="M16 29Q6 26 8 15Q16 18 16 29Q26 26 24 15Q16 18 16 29Z" fill={rose} />
+      <path d="M16 29Q7 22 16 12Q25 22 16 29Z" fill={cream} />
+      <path d="M16 29Q7 31 5 21Q13 21 16 29Q19 21 27 21Q25 31 16 29Z" fill="oklch(65% 0.21 355)" />
+    </g>
+    <path d="M16 28Q11 23 16 17Q21 23 16 28ZM7 23 14 28Q9 27 7 23ZM25 23 18 28Q23 27 25 23Z" fill={rose} />
+    <path d="M6 31H13L16 32 19 31H26M10 34H22M14 37H18" fill="none" stroke={gold} strokeWidth="1.3" />
+  </>
+);
+
+const koi = (
+  <>
+    <path d="M6 18Q6 9 16 6M26 16Q27 23 21 24M6 26Q6 31 10 32M22 37 25 35"
+      fill="none" stroke={mint} strokeWidth="1.3" />
+    <circle cx="9" cy="8" r="1.3" fill={gold} />
+    <circle cx="25" cy="7" r="1" fill={cream} />
+    <path d="M13 14Q6 13 6 21L13 19ZM17 17Q17 24 23 20L21 15Z
+      M16 26Q11 29 9 37Q16 35 17 31Q20 35 26 32Q22 26 16 26Z"
+      fill={amber} stroke={gold} />
+    <path d="M22 9C17 7 9 13 10 20C10 24 15 26 16 29C20 25 14 23 18 19C22 16 26 11 22 9Z"
+      fill={cream} stroke={gold} />
+    <path d="M15 11Q18 8 21 9Q24 13 20 14Q16 15 15 11ZM10 18Q13 15 15 18T18 19
+      Q16 21 17 23Q11 24 10 18ZM14 26 17 25 16 29Z" fill="oklch(62% 0.21 30)" />
+    <circle cx="21" cy="12" r="1.2" fill={ink} />
+    <path d="M12 34 16 28 22 31" fill="none" stroke={cream} />
+  </>
+);
+
+const dragon = (
+  <>
+    <path d="M17 16 26 13 24 18 27 18 24 23 26 25 19 25ZM10 26 5 27 8 30 6 32 12 34Z" fill={amber} />
+    <path d="M16 15C28 16 26 26 15 27S9 37 20 34Q24 33 26 29Q25 38 15 38
+      C3 38 2 24 15 22Q23 21 15 18Z" fill={gold} />
+    <path d="M19 17Q29 23 15 25C6 26 6 35 15 36" fill="none" stroke={cream} strokeWidth="1.2" />
+    <path d="M12 13 9 6 14 10 15 6 17 10 24 6 20 11 26 10 19 16Z" fill={amber} />
+    <path d="M6 13 10 13Q13 8 19 12L23 11 19 15 20 20 15 17 13 19 12 16 7 17Z"
+      fill={gold} stroke={ink} strokeWidth=".9" />
+    <path d="M12 12 17 12 15 14Z" fill={ink} />
+    <circle cx="8.5" cy="14.5" r=".8" fill={ink} />
+    <path d="M7 16Q5 20 10 19T14 21" fill="none" stroke={cream} />
+    <circle cx="8" cy="22.5" r="1.8" fill={cream} stroke={gold} />
+    <path d="M20 28 21 30 23 31 21 32 20 34 19 32 17 31 19 30Z" fill={cream} />
+  </>
+);
+
 // Plain paths keep repeated cards independent, even across multiple SVGs in a hand.
 const designs = {
   ruby: { ground: 'oklch(56% 0.2 31)', trim: gold, art: ruby },
   sakura: { ground: 'oklch(47% 0.15 355)', trim: rose, art: sakura },
   jade: { ground: 'oklch(39% 0.07 171)', trim: mint, art: jade },
   moon: { ground: 'oklch(31% 0.09 273)', trim: gold, art: moon },
+  lotus: { ground: 'oklch(33% 0.12 307)', trim: gold, art: lotus },
+  koi: { ground: 'oklch(38% 0.075 233)', trim: gold, art: koi },
+  dragon: { ground: 'oklch(35% 0.13 22)', trim: gold, art: dragon },
 } satisfies Record<BackId, { ground: string; trim: string; art: React.ReactNode }>;
 
 export function CardBack({ back }: { back: BackId }) {

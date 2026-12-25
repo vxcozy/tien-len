@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CollectionScreen, selectionFor } from '../src/components/collection/collection-screen';
-import { catalog, starter, type Profile } from '../src/lib/collection';
+import { catalog, newCollection, type Profile } from '../src/lib/collection';
 
-const initial: Profile = { games: 0, wins: 0, xp: 0, dailyGames: 0, equipped: starter };
+const initial: Profile = newCollection('2026-12-25');
 
 function render(overrides: Partial<Profile> = {}, saved = true) {
   return renderToStaticMarkup(
@@ -68,6 +68,18 @@ test('locked previews can change the illustration but never produce an equip cho
   assert.equal(wrongCategory.choice, null);
   assert.deepEqual(wrongCategory.preview, initial.equipped);
   assert.deepEqual(initial.equipped, { theme: 'harbor', back: 'ruby', portrait: 'pig' });
+});
+
+test('the card back link opens the right category with only earned prizes available', () => {
+  const profile = { ...initial, games: 3, lanterns: 4 };
+  const html = renderToStaticMarkup(<CollectionScreen profile={profile} initialCategory="back"
+    saved onBack={() => {}} onEquip={() => {}} />);
+  assert.match(html, /data-category="back"/);
+  assert.match(html, /4 lanterns/);
+  assert.match(html, /River Koi, Unlocked, Earn 4 lanterns/);
+  assert.match(html, /Golden Dragon, Locked, Earn 9 lanterns/);
+  assert.deepEqual(selectionFor(profile, 'back', 'koi').choice, { category: 'back', id: 'koi' });
+  assert.equal(selectionFor(profile, 'back', 'dragon').choice, null);
 });
 
 test('successive choices preserve equipped categories and discard an intervening locked preview', () => {

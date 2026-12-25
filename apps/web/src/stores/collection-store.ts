@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import type { ClientGameState } from '@tienlen/shared';
+import { dailyGoals, type Progress } from '../lib/challenges';
 import { creditMatch, equip, newCollection, type Collection, type EquipChoice } from '../lib/collection';
 
 const key = 'tien-len:collection:v1';
@@ -25,9 +26,17 @@ function readProfile(raw: string | null, today: string): Collection {
   if (!data || typeof data !== 'object') return empty;
   const count = (n?: number) => n !== undefined && Number.isSafeInteger(n) && n >= 0 ? n : 0;
   const games = count(data.games);
+  const dailyGames = data.date === today ? Math.min(games, count(data.dailyGames)) : 0;
+  const progress: Progress = {};
+  if (data.progress && dailyGames > 0) {
+    for (const goal of dailyGoals({ date: today, progress: data.progress })) {
+      progress[goal.id] = goal.progress;
+    }
+  }
   const profile = {
     ...empty, games, wins: Math.min(games, count(data.wins)), xp: count(data.xp),
-    dailyGames: data.date === today ? Math.min(games, count(data.dailyGames)) : 0,
+    progress, lanterns: Math.min(games * 3, count(data.lanterns)),
+    dailyGames,
     recent: Array.isArray(data.recent) ? data.recent.filter(id => typeof id === 'string').slice(0, 64) : [],
   };
   return data.equipped ? equip(profile, data.equipped) : profile;
@@ -61,7 +70,7 @@ export function createCollectionStore(
         store.setState({ saved: false });
       }
     }
-    if (profile.date !== date) store.setState({ profile: { ...profile, dailyGames: 0, date } });
+    if (profile.date !== date) store.setState({ profile: { ...profile, dailyGames: 0, progress: {}, date } });
   }
 
   function commit(change: (profile: Collection) => Collection) {

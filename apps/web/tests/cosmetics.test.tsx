@@ -6,6 +6,7 @@ import { Avatar } from '../src/components/game/avatar';
 import { catalog, type BackId, type PortraitId } from '../src/lib/collection';
 
 test('every back has distinct artwork even without color or metadata', () => {
+  assert.equal(catalog.back.length, 7);
   const shapes = new Set<string>();
   for (const { id } of catalog.back) {
     const svg = render(<CardBack back={id} />);
@@ -19,7 +20,25 @@ test('every back has distinct artwork even without color or metadata', () => {
     assert.ok(paths && paths.length > 1, id);
     shapes.add(paths.join(''));
   }
-  assert.equal(shapes.size, 4);
+  assert.equal(shapes.size, 7);
+});
+
+test('reward backs keep their own gold-framed artwork when dealt together twice', () => {
+  const rewards = [
+    ['lotus', 'M16 29Q7 22 16 12'], // upright petal
+    ['koi', 'M22 9C17 7 9 13 10 20'], // curved body
+    ['dragon', 'M16 15C28 16 26 26 15 27'], // coiled tail
+  ] as const;
+  const hand = render(<>{[...rewards, ...rewards].map(([id], i) => <CardBack key={i} back={id} />)}</>);
+  assert.doesNotMatch(hand, /\s(?:id|(?:xlink:)?href)=|url\(|<image/i);
+  const cards = hand.match(/<svg\b[^]*?<\/svg>/g) ?? [];
+  assert.equal(cards.length, 6);
+  for (const [i, [id, motif]] of rewards.entries()) {
+    assert.ok(cards[i].includes(`data-back="${id}"`), id);
+    assert.ok(cards[i].includes(`d="${motif}`), id);
+    assert.match(cards[i], /<path [^>]*stroke="oklch\(86% 0\.14 85\)" stroke-width="\.85" fill="none"/, id);
+    assert.equal(cards[i + rewards.length], cards[i], id);
+  }
 });
 
 test('portrait overrides draw the original animals, preserving size and mood', () => {
