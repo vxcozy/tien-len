@@ -71,6 +71,17 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   winnerLeads: true,
 };
 
+/** Counts from accepted plays over the whole deal, including turns outside the log window. */
+export interface PlayStats {
+  cards: number;
+  red: number;
+  black: number;
+  twos: number;
+  groups: number;
+  pairs: number;
+  straights: number;
+}
+
 /** Game state visible to a specific player (redacted view) */
 export interface ClientGameState {
   /** Stable across private snapshots and reconnects, unique per deal. */
@@ -80,6 +91,7 @@ export interface ClientGameState {
   turnDeadline?: number;
   players: PlayerState[];
   myHand: Card[];
+  myPlayStats?: PlayStats;
   myPlayerId: string;
   /** Seat in the full players array, including inactive players. */
   currentPlayerIndex: number;

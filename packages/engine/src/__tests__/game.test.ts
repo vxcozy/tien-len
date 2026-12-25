@@ -43,6 +43,34 @@ describe('TienLenGame', () => {
     expect(game.getPhase()).toBe('playing');
   });
 
+  it('counts only accepted plays for each seat and keeps earlier snapshots stable', () => {
+    const hand = ['3s', '3h', '4c', '5d', '6h', '2d'];
+    const cards = deck.createDeck();
+    vi.spyOn(deck, 'shuffle').mockReturnValueOnce([
+      ...cards.filter(card => hand.includes(card.id)),
+      ...cards.filter(card => !hand.includes(card.id)),
+    ]);
+    const game = createGame(2);
+    game.start();
+    const [leader, other] = ['player0', 'player1'];
+    expect(() => game.playCards(leader, ['2d'])).toThrow(/3 of Spades/);
+    game.playCards(leader, ['3s', '3h']);
+    const afterPair = game.getStateForPlayer(leader);
+    game.pass(other);
+    game.playCards(leader, ['4c', '5d', '6h']);
+    game.pass(other);
+    game.playCards(leader, ['2d']);
+    expect(afterPair.myPlayStats).toEqual({
+      cards: 2, red: 1, black: 1, pairs: 1, groups: 1, straights: 0, twos: 0,
+    });
+    expect(game.getStateForPlayer(leader).myPlayStats).toEqual({
+      cards: 6, red: 4, black: 2, pairs: 1, groups: 2, straights: 1, twos: 1,
+    });
+    expect(game.getStateForPlayer(other).myPlayStats).toEqual({
+      cards: 0, red: 0, black: 0, pairs: 0, groups: 0, straights: 0, twos: 0,
+    });
+  });
+
   it('each player gets 13 cards in a 4-player game', () => {
     const game = createGame();
     game.start();
