@@ -141,6 +141,7 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
         revision++;
         entering = restoring = false;
         clearTimeout(timer);
+        if (pendingInvite) timer = setTimeout(failed, TIMEOUT * 2);
         set({ isConnected: false, selectedCardIds: new Set(), error: 'Connection lost. Reconnecting…' });
       });
 
@@ -244,14 +245,16 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
 
     function waitForInviteReconnect(): Promise<boolean> {
       pendingInvite = true;
+      // The socket's connect handler replaces this deadline with a full
+      // snapshot window. Joining during restoration must keep its deadline.
+      if (!restoring) timer = setTimeout(failed, TIMEOUT * 2);
       return new Promise(resolve => {
-        const timeout = setTimeout(failed, TIMEOUT * 2);
         // During a game, transport recovery precedes the private snapshot.
         // Wait for the store to be ready or for reset() to remove the socket.
         const unsubscribe = api.subscribe(({ socket, isConnected }) => {
           if (socket && !isConnected) return;
           unsubscribe();
-          clearTimeout(timeout);
+          clearTimeout(timer);
           pendingInvite = false;
           resolve(isConnected);
         });

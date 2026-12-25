@@ -82,20 +82,41 @@ test('an invite submitted during reconnect replaces the automatic join and keeps
   assert.equal(state().error, null);
 });
 
-test('an invite waits for the restored hand before sending a join', async () => {
+test('a late reconnect gives the hand its full recovery window before joining', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const { state, socket } = setup();
   await state().enterTableForTwo(room.code, 'Mai');
   socket.emit('game_started', game);
   socket.disconnect();
   socket.emit('disconnect');
   const pending = state().enterTableForTwo(room.code, 'Linh');
+  t.mock.timers.tick(15999);
   socket.connect();
+  t.mock.timers.tick(7999);
   await Promise.resolve();
+  assert.equal(state().socket, socket);
+  assert.equal(state().isConnected, false);
   assert.equal(socket.sent.length, 1);
   socket.emit('game_state_updated', game);
   assert.equal(await pending, room.code);
   assert.equal(socket.sent.length, 2);
   assert.deepEqual(state().gameState?.myHand, game.myHand);
+});
+
+test('an invite submitted during hand restoration cannot extend its deadline', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { state, socket } = setup();
+  await state().enterTableForTwo(room.code, 'Mai');
+  socket.emit('game_started', game);
+  socket.disconnect();
+  socket.emit('disconnect');
+  socket.connect();
+  t.mock.timers.tick(7999);
+  const pending = state().enterTableForTwo(room.code, 'Linh');
+  t.mock.timers.tick(1);
+  assert.equal(await pending, null);
+  assert.equal(state().socket, null);
+  assert.equal(socket.sent.length, 1);
 });
 
 test('leaving, reconnect failure or timeout cancels a pending invitation', async t => {
