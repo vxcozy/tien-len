@@ -40,8 +40,6 @@
   background: #081c39d9;
   color: var(--gold);
 }
-.collection-progress .lantern-total { margin-top: 4px; }
-.lantern-total b { color: var(--gold); }
 .hand-goals {
   padding: 12px;
   margin-bottom: 12px;

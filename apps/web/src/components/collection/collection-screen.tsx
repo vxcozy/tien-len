@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { dailyGoals } from '../../lib/challenges';
 import {
   catalog, categories, isUnlocked, levelFor, type Category, type EquipChoice, type Loadout, type Profile,
 } from '../../lib/collection';
@@ -31,6 +32,7 @@ export function selectionFor(profile: Profile, category: Category, id: string) {
 function Progress({ profile }: { profile: Profile }) {
   const { xp, games, wins, dailyGames } = profile;
   const today = Math.min(2, dailyGames);
+  const goals = dailyGoals(profile);
   return (
     <section className="collection-progress" aria-label="Your progress">
       <div>
@@ -48,10 +50,25 @@ function Progress({ profile }: { profile: Profile }) {
         <b>{today}/2</b>
         <strong>{today === 2 && '✓ '}+20 XP</strong>
       </div>
-      <div className="lantern-total">
-        <span>Daily challenges</span>
-        <b>{profile.lanterns} {profile.lanterns === 1 ? 'lantern' : 'lanterns'}</b>
-      </div>
+      <details className="collection-goals">
+        <summary>
+          <b>{profile.lanterns} {profile.lanterns === 1 ? 'lantern' : 'lanterns'}</b>
+          Daily challenges
+        </summary>
+        {goals.length ? (
+          <>
+            <ul>
+              {goals.map(({ id, label, progress, target }) => (
+                <li key={id}>
+                  <span>{label}</span>
+                  <b>{progress === target && '✓ '}{progress}/{target}</b>
+                </li>
+              ))}
+            </ul>
+            <p>Earn 1 lantern per completed goal when the game ends. Goals reset at local midnight.</p>
+          </>
+        ) : <p role="status">Loading today’s challenges…</p>}
+      </details>
     </section>
   );
 }
