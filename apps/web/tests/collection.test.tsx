@@ -7,6 +7,7 @@ import { createCollectionStore, localDay } from '../src/stores/collection-store'
 import { catalog, categories, creditMatch, equip, isUnlocked, levelFor, newCollection, starter } from '../src/lib/collection';
 import { Standings } from '../src/components/game/standings';
 import { PokerTable } from '../src/components/game/poker-table';
+import { selectionFor } from '../src/components/collection/collection-screen';
 
 function start(ids = ['a', 'b']) {
   const game = new TienLenGame(ids, new Map(ids.map(id => [id, id.toUpperCase()])), {
@@ -116,7 +117,8 @@ test('fresh tabs restore a mixed look, count one result once, and keep later pro
   const result = finish();
   first.finish(result);
   const choice = { ...starter, theme: 'bamboo', portrait: 'fox' } as const;
-  first.equip(choice);
+  first.equip({ category: 'theme', id: choice.theme });
+  first.equip({ category: 'portrait', id: choice.portrait });
   other.finish(structuredClone(result));
   assert.equal(other.store.getState().profile.games, 1);
   assert.deepEqual(other.store.getState().profile.equipped, choice);
@@ -125,6 +127,71 @@ test('fresh tabs restore a mixed look, count one result once, and keep later pro
   first.finish(result);
   assert.equal(first.store.getState().profile.games, 2);
   assert.equal(first.store.getState().profile.xp, 80);
+});
+
+test('equipping a stale preview preserves newer choices in other categories', () => {
+  const memory = storage();
+  const first = createCollectionStore(() => memory);
+  const other = createCollectionStore(() => memory);
+  first.refresh();
+  other.refresh();
+  const preview = selectionFor(first.store.getState().profile, 'theme', 'bamboo');
+  const back = selectionFor(other.store.getState().profile, 'back', 'jade').choice;
+  assert.ok(preview.choice && back);
+  assert.equal(preview.preview.back, 'ruby');
+  other.equip(back);
+  first.equip(preview.choice);
+
+  const expected = { theme: 'bamboo', back: 'jade', portrait: 'pig' };
+  assert.deepEqual(first.store.getState().profile.equipped, expected);
+  other.refresh();
+  assert.deepEqual(other.store.getState().profile.equipped, expected);
+});
+
+test('a preview cannot equip a portrait that the refreshed profile has not unlocked', () => {
+  const memory = storage();
+  const tab = createCollectionStore(() => memory);
+  tab.finish(finish());
+  const fox = selectionFor(tab.store.getState().profile, 'portrait', 'fox').choice;
+  assert.ok(fox);
+  memory.setItem('', JSON.stringify(newCollection('today')));
+  tab.equip(fox);
+  assert.deepEqual(tab.store.getState().profile.equipped, starter);
+});
+
+test('refresh keeps the results tab’s reward while syncing equipment and XP from another tab', () => {
+  const memory = storage();
+  const results = createCollectionStore(() => memory);
+  const other = createCollectionStore(() => memory);
+  const profile = () => results.store.getState().profile;
+  const match = finish(false);
+  results.finish(match);
+  const reward = profile().reward;
+  assert.equal(reward?.matchId, match.matchId);
+  assert.equal(reward?.xp, 20);
+
+  other.refresh();
+  assert.equal(other.store.getState().profile.reward, undefined);
+  other.equip({ category: 'theme', id: 'bamboo' });
+  results.refresh();
+  assert.equal(profile().equipped.theme, 'bamboo');
+  assert.deepEqual(profile().reward, reward);
+
+  other.finish(finish());
+  results.refresh();
+  results.finish(match);
+  assert.equal(profile().games, 2);
+  assert.equal(profile().xp, 80);
+  assert.deepEqual(profile().reward, reward);
+  const banner = renderToStaticMarkup(
+    <Standings state={match} connected alert={null} onExit={() => {}} profile={profile()} />
+  );
+  assert.match(banner, /\+20 XP/);
+  assert.match(banner, /Unlocked Panda/);
+
+  memory.setItem('', JSON.stringify(newCollection('today')));
+  results.refresh();
+  assert.equal(profile().reward, undefined);
 });
 
 test('invalid storage, locked items and unavailable storage leave the game usable', () => {
@@ -139,7 +206,7 @@ test('invalid storage, locked items and unavailable storage leave the game usabl
   assert.equal(session.store.getState().profile.xp, 0);
   const privateTab = createCollectionStore(() => { throw new Error('no storage'); });
   privateTab.finish(finish());
-  privateTab.equip({ ...starter, portrait: 'fox' });
+  privateTab.equip({ category: 'portrait', id: 'fox' });
   assert.equal(privateTab.store.getState().saved, false);
   assert.equal(privateTab.store.getState().profile.equipped.portrait, 'fox');
 });

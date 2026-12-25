@@ -5,6 +5,7 @@ export type BackId = 'ruby' | 'sakura' | 'jade' | 'moon';
 export type PortraitId = 'pig' | 'cat' | 'panda' | 'fox' | 'rabbit' | 'seal' | 'otter' | 'puppy' | 'flower-pig';
 export type Loadout = { theme: ThemeId; back: BackId; portrait: PortraitId };
 export type Category = keyof Loadout;
+export type EquipChoice = { category: Category; id: Loadout[Category] };
 
 export interface Profile {
   games: number;

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  catalog, categories, isUnlocked, levelFor, type Category, type Loadout, type Profile,
+  catalog, categories, isUnlocked, levelFor, type Category, type EquipChoice, type Loadout, type Profile,
 } from '../../lib/collection';
 import { Avatar } from '../game/avatar';
 import { CardBack } from './card-back';
@@ -10,7 +10,7 @@ import { TableArt } from './table-art';
 
 type Props = {
   profile: Profile;
-  onEquip: (choice: Loadout) => void;
+  onEquip: (choice: EquipChoice) => void;
   onBack: () => void;
   saved: boolean;
 };
@@ -23,7 +23,8 @@ export function selectionFor(profile: Profile, category: Category, id: string) {
   const preview = item ? { ...profile.equipped, [category]: item.id } : profile.equipped;
   const equipped = id === profile.equipped[category];
   const unlocked = isUnlocked(profile, category, id);
-  return { item, preview, equipped, unlocked, choice: unlocked && !equipped ? preview : null };
+  const choice = item && unlocked && !equipped ? { category, id: item.id } : null;
+  return { item, preview, equipped, unlocked, choice };
 }
 
 function Progress({ profile }: { profile: Profile }) {

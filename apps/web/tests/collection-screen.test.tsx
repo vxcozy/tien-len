@@ -72,14 +72,15 @@ test('locked previews can change the illustration but never produce an equip cho
 
 test('successive choices preserve equipped categories and discard an intervening locked preview', () => {
   const profile = { ...initial, games: 2, wins: 1, xp: 80, dailyGames: 2 };
-  const theme = selectionFor(profile, 'theme', 'bamboo').choice;
-  assert.ok(theme);
-  const garden = { ...profile, equipped: theme };
+  const theme = selectionFor(profile, 'theme', 'bamboo');
+  assert.deepEqual(theme.choice, { category: 'theme', id: 'bamboo' });
+  const garden = { ...profile, equipped: theme.preview };
   assert.equal(selectionFor(garden, 'portrait', 'puppy').choice, null);
-  const back = selectionFor(garden, 'back', 'moon').choice;
-  assert.ok(back);
-  assert.deepEqual(back, { theme: 'bamboo', back: 'moon', portrait: 'pig' });
-  const final = selectionFor({ ...garden, equipped: back }, 'portrait', 'fox').choice;
-  assert.deepEqual(final, { theme: 'bamboo', back: 'moon', portrait: 'fox' });
-  assert.deepEqual(theme, { theme: 'bamboo', back: 'ruby', portrait: 'pig' });
+  const back = selectionFor(garden, 'back', 'moon');
+  assert.deepEqual(back.choice, { category: 'back', id: 'moon' });
+  assert.deepEqual(back.preview, { theme: 'bamboo', back: 'moon', portrait: 'pig' });
+  const final = selectionFor({ ...garden, equipped: back.preview }, 'portrait', 'fox');
+  assert.deepEqual(final.choice, { category: 'portrait', id: 'fox' });
+  assert.deepEqual(final.preview, { theme: 'bamboo', back: 'moon', portrait: 'fox' });
+  assert.deepEqual(theme.preview, { theme: 'bamboo', back: 'ruby', portrait: 'pig' });
 });

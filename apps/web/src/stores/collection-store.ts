@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import type { ClientGameState } from '@tienlen/shared';
-import { creditMatch, equip, newCollection, type Collection, type Loadout } from '../lib/collection';
+import { creditMatch, equip, newCollection, type Collection, type EquipChoice } from '../lib/collection';
 
 const key = 'tien-len:collection:v1';
 
@@ -46,8 +46,13 @@ export function createCollectionStore(
       try {
         const raw = storage().getItem(key);
         if (raw !== lastRead) {
+          const next = readProfile(raw, date);
+          // Keep this tab's banner only while the shared profile still credits its match.
+          if (profile.reward && next.recent.includes(profile.reward.matchId)) {
+            next.reward = profile.reward;
+          }
           lastRead = raw;
-          store.setState({ profile: readProfile(raw, date) });
+          store.setState({ profile: next });
           return;
         }
       } catch {
@@ -79,7 +84,8 @@ export function createCollectionStore(
 
   return {
     store, refresh,
-    equip: (choice: Loadout) => update(profile => equip(profile, choice)),
+    equip: ({ category, id }: EquipChoice) =>
+      update(profile => equip(profile, { ...profile.equipped, [category]: id })),
     finish: (state: ClientGameState) => update(profile => creditMatch(profile, state)),
   };
 }
