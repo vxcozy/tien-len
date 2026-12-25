@@ -1,12 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { HEART_COOLDOWN_MS, HEART_REPLY_MS, type TableHeart } from '@tienlen/shared';
+import { useEffect, useRef, useState } from 'react';
+import { listenForHearts, type HeartFeedback } from '../../stores/table-hearts';
 import { useMultiplayerStore } from '../../stores/multiplayer-store';
 import { playSound } from '../../lib/sounds';
 import { Fireworks } from '../gift/fireworks';
-
-type Cue = 'sent' | 'received' | 'paired' | 'failed';
 
 interface HeartProps {
   matchId: string;
@@ -29,47 +27,19 @@ function Heart() {
 export function TableHearts({ matchId, me, partner }: HeartProps) {
   const socket = useMultiplayerStore(s => s.socket);
   const online = useMultiplayerStore(s => s.roomState?.players.every(p => p.isConnected));
-  const [cue, setCue] = useState<Cue | null>(null);
-  const [cooling, setCooling] = useState(false);
+  const [{ cue, cooling }, setFeedback] = useState<HeartFeedback>({ cue: null, cooling: false });
+  const channel = useRef<ReturnType<typeof listenForHearts> | null>(null);
 
   useEffect(() => {
-    if (!socket || !online) return;
-    function receive(heart: TableHeart) {
-      if (heart.matchId !== matchId || (heart.playerId !== me && heart.playerId !== partner.id)) return;
-      const mine = heart.playerId === me;
-      if (mine) setCooling(true);
-      if (document.hidden) return;
-      setCue(heart.paired ? 'paired' : mine ? 'sent' : 'received');
-      if (!mine || heart.paired) playSound('moon-glass');
-    }
-    socket.on('table_heart', receive);
-    return () => { socket.off('table_heart', receive); };
-  }, [matchId, me, partner.id, socket, online]);
-
-  useEffect(() => {
-    if (!cooling) return;
-    const timer = window.setTimeout(() => setCooling(false), HEART_COOLDOWN_MS);
-    return () => window.clearTimeout(timer);
-  }, [cooling]);
-
-  useEffect(() => {
-    if (!cue) return;
-    const timer = window.setTimeout(() => setCue(null), cue === 'received' ? HEART_REPLY_MS : 2200);
-    return () => window.clearTimeout(timer);
-  }, [cue]);
-
-  async function send() {
-    if (!socket?.connected || !online || cooling) return;
-    setCooling(true);
-    try {
-      const reply = await socket.volatile.timeout(2500).emitWithAck('send_heart', { matchId });
-      if (reply?.success) return;
-    } catch {
-      // A missed reaction should never interrupt play or queue a retry.
-    }
-    setCue('failed');
-    setCooling(false);
-  }
+    if (!socket) return;
+    const hearts = listenForHearts(socket, { matchId, me, partnerId: partner.id },
+      setFeedback, () => playSound('moon-glass'));
+    channel.current = hearts;
+    return () => {
+      channel.current = null;
+      hearts.dispose();
+    };
+  }, [matchId, me, partner.id, socket]);
 
   const message = {
     sent: 'Heart sent',
@@ -81,7 +51,7 @@ export function TableHearts({ matchId, me, partner }: HeartProps) {
     <div className="table-hearts">
       <button type="button" aria-label={`Send a heart to ${partner.name}`}
         disabled={!socket || !online} aria-disabled={cooling || !socket || !online}
-        data-reply={cue === 'received' && !cooling} onClick={send}>
+        data-reply={online && cue === 'received' && !cooling} onClick={() => void channel.current?.send()}>
         <Heart />
       </button>
       <span role="status" className="heart-message">{cue && message[cue]}</span>
