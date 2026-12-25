@@ -7,6 +7,7 @@ import { OPPONENT_SEATS } from '@/constants/seat-positions';
 import type { PlayerState, Combination } from '@tienlen/shared';
 
 interface PokerTableProps {
+  children?: React.ReactNode;
   players: PlayerState[];
   currentPlayerId: string;
   myPlayerId: string;
@@ -18,6 +19,7 @@ interface PokerTableProps {
 }
 
 export function PokerTable({
+  children,
   players,
   currentPlayerId,
   myPlayerId,
@@ -74,6 +76,7 @@ export function PokerTable({
           />
         ))}
       </div>
+      {children}
     </div>
   );
 }
