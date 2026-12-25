@@ -1,0 +1,69 @@
+/* Keep the count in its corner. The final card has its own silhouette. */
+.seat .card-count[data-last-card] {
+  min-width: 20px;
+  line-height: 19px;
+  border-radius: 4px;
+  border-color: #fff5de;
+  background: #fff5de;
+  color: #a31835;
+  font-size: 16px;
+  box-shadow: inset 0 0 0 1px #c53848, 0 2px 3px #03192880;
+  transform: rotate(8deg);
+}
+
+.rival-reaction {
+  --accent: var(--gold);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+  animation: rival-remark 1.6s both;
+}
+
+.rival-reaction[data-style="careful"] { --accent: #aff1ff; }
+.rival-reaction[data-style="balanced"] { --accent: #98f5ce; }
+
+.rival-reaction svg {
+  position: absolute;
+  left: calc(50% - 38px);
+  top: 1px;
+  color: var(--accent);
+}
+
+/* The vacant status row fits between rows of seats even at eight players. */
+.rival-quip {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 78px;
+  padding-inline: 5px;
+  border-radius: 2px 9px 9px;
+  background: var(--accent);
+  color: var(--background);
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@keyframes rival-remark {
+  from, 90% { visibility: visible; opacity: 1; }
+  to { visibility: hidden; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rival-reaction svg {
+    animation: rival-tell 240ms ease-out;
+    transform-origin: 80% 80%;
+  }
+  .rival-reaction[data-style="bold"] { --tell: translate(4px, 6px) rotate(25deg); }
+  .rival-reaction[data-style="careful"] { --tell: rotate(-50deg); }
+  .rival-reaction[data-style="balanced"] { --tell: scale(.55); }
+}
+
+@keyframes rival-tell {
+  from { transform: var(--tell); opacity: 0; }
+  65% { transform: scale(1.1); }
+}

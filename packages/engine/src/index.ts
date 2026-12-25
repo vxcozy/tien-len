@@ -4,4 +4,4 @@ export { detectCombination, combinationLabel } from './combination';
 export { canBeat, isValidPlay, isValidFirstPlay } from './validator';
 export { checkInstantWin } from './instant-wins';
 export { TienLenGame } from './game';
-export { SimpleAI } from './ai';
+export { SimpleAI, type Difficulty, type Style } from './ai';

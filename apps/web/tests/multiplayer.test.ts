@@ -35,6 +35,8 @@ async function checkHomeScreen(origin: string, markup: string) {
     .map(([, , body]) => body.replace(/<[^>]+>/g, '').trim());
   assert.ok(buttons.includes('Solo'));
   assert.ok(buttons.includes('Multiplayer'));
+  assert.match(markup, /<select[^>]*aria-label="Solo difficulty"/);
+  assert.match(markup, /<option value="classic" selected="">Classic<\/option>/);
   assert.match(markup, /href="\/collection"/);
   assert.match(markup, /<dialog[^>]*aria-label="How to play"/);
   // The visible title is part of the illustration. Check that the PNG

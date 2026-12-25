@@ -7,6 +7,9 @@ import "../components/game/standings.css";
 import "../components/collection/themes.css";
 import "../components/collection/collection-screen.css";
 import "../components/collection/rewards.css";
+import "../components/game/solo-series.css";
+import "../components/game/rival-reactions.css";
+import "../components/game/rival-effects.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
