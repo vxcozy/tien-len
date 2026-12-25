@@ -1,6 +1,7 @@
 'use client';
 
 export type SoundName =
+  | 'moon-glass'
   | 'card-play'
   | 'card-deal'
   | 'pass'
@@ -30,11 +31,11 @@ export function soundEnabled(): boolean {
 }
 
 /** Call from an actual player gesture. Browsers may suspend audio between turns. */
-export function unlockSound(): void {
+export async function unlockSound(): Promise<void> {
   if (!soundEnabled() || typeof AudioContext === 'undefined') return;
   try {
     audioContext ??= new AudioContext();
-    if (audioContext.state !== 'running') void audioContext.resume().catch(() => {});
+    if (audioContext.state !== 'running') await audioContext.resume();
   } catch {
     // Audio may be unavailable in an embedded browser.
   }
@@ -60,6 +61,9 @@ export function playSound(name: SoundName): void {
   if (!enabled || !ctx || ctx.state !== 'running' || document.hidden) return;
   try {
     switch (name) {
+      case 'moon-glass':
+        playGlassChime(ctx);
+        break;
       case 'card-play':
         playCardSound(ctx);
         break;
@@ -96,6 +100,27 @@ export function playSound(name: SoundName): void {
     }
   } catch {
     // Silently fail - sound is not critical
+  }
+}
+
+export async function playGiftChime() {
+  await unlockSound();
+  playSound('moon-glass');
+}
+
+// A single glass strike with faint, shorter-lived overtones.
+function playGlassChime(ctx: AudioContext) {
+  const now = ctx.currentTime;
+  for (const [frequency, level, duration] of [[880, .065, 1.15], [2086, .024, .55], [3512, .009, .26]]) {
+    const wave = ctx.createOscillator();
+    const envelope = ctx.createGain();
+    wave.frequency.value = frequency;
+    envelope.gain.setValueAtTime(0, now);
+    envelope.gain.linearRampToValueAtTime(level, now + .008);
+    envelope.gain.exponentialRampToValueAtTime(.0001, now + duration);
+    wave.connect(envelope).connect(ctx.destination);
+    wave.start(now);
+    wave.stop(now + duration);
   }
 }
 

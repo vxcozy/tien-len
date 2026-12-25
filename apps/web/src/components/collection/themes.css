@@ -70,6 +70,24 @@
   --table-light: 64% 38%;
 }
 
+:is(.match, .theme-sample)[data-theme="moonlit"] {
+  --night: oklch(17% .047 273);
+  --sky: oklch(26% .09 273);
+  --horizon: oklch(69% .094 353);
+  --water: oklch(39% .061 208);
+  --sun-x: 11.5%;
+  --sun: oklch(85% .11 74 / .52);
+  --felt-light: oklch(44% .078 211);
+  --felt: oklch(34% .059 211);
+  --felt-dark: oklch(23% .038 211);
+  --wood: oklch(66% .104 33);
+  --wood-dark: oklch(34% .072 21);
+  --inlay-color: oklch(86% .063 46);
+  --rail-grain: linear-gradient(118deg, transparent 8%, oklch(96% .035 54 / .7) 17%,
+    transparent 24% 64%, oklch(83% .078 36 / .62) 76%, transparent 85%);
+  --table-light: 33% 26%;
+}
+
 .match[data-theme] {
   position: relative;
   isolation: isolate;
@@ -122,6 +140,33 @@
     linear-gradient(oklch(15% .03 256 / .17), oklch(15% .03 256 / .32));
 }
 
+/* Keep the disk circular and centered in its halo at both aspect ratios. */
+[data-theme="moonlit"] .table-art {
+  --moon-y: 24%;
+  --moon-width: 28%;
+  background: linear-gradient(var(--sky), oklch(38% .095 276) 26%, var(--horizon) 54%,
+    var(--water) 55%, oklch(29% .045 208) 75%, var(--night));
+}
+[data-theme="moonlit"] .table-art::before {
+  top: var(--moon-y);
+  width: var(--moon-width);
+  background: radial-gradient(closest-side, var(--sun) 36%, transparent);
+  box-shadow: none;
+}
+[data-theme="moonlit"] .table-art svg.moonlit-sky {
+  left: var(--sun-x);
+  top: var(--moon-y);
+  translate: -50% -50%;
+  width: var(--moon-width);
+}
+.match[data-theme="moonlit"] .table-art {
+  --moon-y: 15%;
+  --moon-width: min(28%, 30dvh, 410px);
+}
+.match[data-theme="moonlit"] .table-art svg.scene-ne {
+  width: var(--moon-width);
+}
+
 .match[data-theme] .table-rim {
   background: var(--rail-grain),
     linear-gradient(150deg, var(--inlay-color), var(--wood) 24%, var(--wood-dark) 62%, var(--wood));
@@ -156,6 +201,19 @@
   background-size: 36px 36px;
   background-image: radial-gradient(oklch(95% .05 255 / .09) 1px, transparent 1.5px);
 }
+.match[data-theme="moonlit"] .felt-diamond {
+  border-style: solid;
+  box-shadow: 0 0 0 3px var(--felt-dark), 0 0 0 4px oklch(86% .063 46 / .21);
+}
+.match[data-theme="moonlit"] .felt-texture::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: repeating-linear-gradient(116deg, oklch(95% .025 211 / .03) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(64deg, oklch(16% .025 211 / .08) 0 1px, transparent 1px 4px);
+}
 
 /* Brief motion on entry only. The swatches remain still. */
 @media (prefers-reduced-motion: no-preference) {
@@ -171,8 +229,21 @@
     animation: garden-breeze 2.4s ease-in-out 2;
   }
   .match .market-lights { animation: market-flicker 1.8s ease-in-out 2; }
+  .match .moonlit-stars { animation: moonlit-glimmer 2.1s ease-in-out 2; }
+  .match .scene-ne .moonlit-stars { animation-delay: .6s; }
+  .match .moonlit-ripples { animation: moonlit-glimmer 2.4s ease-in-out 2; }
+  .match .moonlit-lanterns {
+    transform-origin: 70% 10%;
+    animation: moonlit-sway 2.4s ease-in-out 2;
+  }
 }
 
+@keyframes moonlit-glimmer {
+  50% { opacity: .38; }
+}
+@keyframes moonlit-sway {
+  50% { transform: rotate(2deg); }
+}
 @keyframes harbor-tide {
   50% { transform: translateY(-5px); }
 }

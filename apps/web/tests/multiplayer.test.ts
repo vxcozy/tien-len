@@ -39,6 +39,8 @@ async function checkHomeScreen(origin: string, markup: string) {
   assert.match(markup, /<option value="classic" selected="">Classic<\/option>/);
   assert.match(markup, /href="\/collection"/);
   assert.match(markup, /aria-label="Daily challenges"/);
+  assert.match(markup, /aria-label="Open your gift" aria-haspopup="dialog"/);
+  assert.doesNotMatch(markup, /data-motif="lantern-boat"/);
   assert.match(markup, /<dialog[^>]*aria-label="How to play"/);
   // The visible title is part of the illustration. Check that the PNG
   // actually loads, since the heading alone is for screen readers.

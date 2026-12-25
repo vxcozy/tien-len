@@ -11,6 +11,7 @@ import { Confetti } from './confetti';
 import { winCount, type SoloTable } from './solo-series';
 import { levels } from '../../lib/rivalries';
 import { ChallengeReward } from '../collection/challenge-progress';
+import { Fireworks } from '../gift/fireworks';
 import { prizes } from '../../lib/challenges';
 import { levelFor, type Collection, type PortraitId } from '../../lib/collection';
 
@@ -88,7 +89,9 @@ export function Standings({ state, code, solo, connected, alert, onReplay, onExi
   return (
     <main className="standings" data-series={solo ? 'solo' : undefined}>
       <Harbor showBoats />
-      {won && <VictoryConfetti />}
+      {won && (profile?.equipped.theme === 'moonlit'
+        ? <div className="moonlit-victory"><Fireworks /></div>
+        : <VictoryConfetti />)}
       <div className="standings-content">
         <header>
           {solo && <p className="series-heading">{levels[solo.difficulty]} · Game {solo.series.games}</p>}

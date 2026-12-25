@@ -75,6 +75,26 @@ const moon = (
   </>
 );
 
+const moonlit = (
+  <>
+    <path d="M16 5Q16.5 9 20 10Q16.5 11 16 15Q15.5 11 12 10Q15.5 9 16 5Z
+      M7 8 8 10 10 11 8 11.5 7 13 6.5 11.5 5 11 6.5 10ZM25 8 26 10 27 11 26 11.5 25 13 24 11.5 22 11 24 10Z"
+      fill={cream} />
+    {/* The cusps meet at the cleft and point of the heart. */}
+    {['translate(0)', 'translate(32 0) scale(-1 1)'].map(transform => (
+      <g key={transform} transform={transform}>
+        <path d="M16 17C12 8 2 15 6.5 23Q8 26 16 32C9 23 8 15 16 17Z" fill={gold} />
+        <path d="M6.5 20C5 14 12 11 15 16Q9 12 6.5 20Z" fill={cream} />
+        <path d="M7 23Q11 27 13 27.5L16 32Q9 27 7 23Z" fill={amber} />
+        <path d="M7 28Q8 33 14 34Q8 35 7 28Z" fill={rose} />
+        <circle cx="10" cy="37" r=".8" fill={cream} />
+      </g>
+    ))}
+    <path d="M16 20C13 16 10 21 16 25C22 21 19 16 16 20Z" fill={rose} />
+    <path d="M16 33 17 35 19 36 17 37 16 39 15 37 13 36 15 35Z" fill={gold} />
+  </>
+);
+
 const lotus = (
   <>
     <circle cx="16" cy="18" r="9" fill={gold} opacity=".22" />
@@ -131,6 +151,7 @@ const designs = {
   sakura: { ground: 'oklch(47% 0.15 355)', trim: rose, art: sakura },
   jade: { ground: 'oklch(39% 0.07 171)', trim: mint, art: jade },
   moon: { ground: 'oklch(31% 0.09 273)', trim: gold, art: moon },
+  moonlit: { ground: 'oklch(24% .073 273)', trim: gold, art: moonlit },
   lotus: { ground: 'oklch(33% 0.12 307)', trim: gold, art: lotus },
   koi: { ground: 'oklch(38% 0.075 233)', trim: gold, art: koi },
   dragon: { ground: 'oklch(35% 0.13 22)', trim: gold, art: dragon },

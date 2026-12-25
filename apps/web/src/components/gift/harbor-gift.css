@@ -1,0 +1,199 @@
+.harbor-present {
+  position: absolute;
+  z-index: 2;
+  top: max(5px, env(safe-area-inset-top));
+  left: calc(50% + 11px);
+  translate: -50%;
+  width: clamp(52px, 14vw, 64px);
+  min-height: 48px;
+  background: radial-gradient(closest-side, #ffd87685, transparent);
+  border-radius: 18px;
+  filter: drop-shadow(0 3px 3px #210827a6);
+}
+.gift-parcel { display: block; width: 100%; overflow: visible; }
+.harbor-present span {
+  position: relative;
+  display: block;
+  margin-top: -8px;
+  color: #fff3bb;
+  font: 800 12px/1.28 var(--font-display), system-ui, sans-serif;
+  border: 1px solid #ffcc63;
+  border-radius: 12px;
+  background: #961b46;
+}
+.harbor-present:active { scale: .94; }
+.gift-dialog {
+  --gold-ink: #ffda82;
+  padding: 0;
+  margin: auto;
+  width: min(424px, 94vw);
+  max-height: min(94dvh, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #11183c;
+  border: 2px solid #ffcc74;
+  color: #fff2da;
+  border-radius: 28px;
+  text-align: center;
+  box-shadow: 0 0 0 4px #7c3244, 0 0 0 5px #fec27066, 0 22px 80px #030719cc;
+}
+.gift-dialog::backdrop { background: #030a24de; }
+.gift-dialog button { min-height: 44px; font-weight: 700; }
+.gift-dialog button:focus-visible { outline-offset: -4px; outline-color: white; }
+.gift-close {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  font: 700 25px/1 system-ui;
+  border-radius: 50%;
+  background: #100f38bd;
+  border: 1px solid #ffdfac7d;
+}
+.gift-dialog h2 {
+  color: var(--gold-ink);
+  font: 800 clamp(25px, 7vw, 32px)/1.1 var(--font-display), system-ui, sans-serif;
+  text-wrap: balance;
+  text-shadow: 0 2px #772344;
+}
+.gift-dialog .btn-primary {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 48px;
+  font-size: 1.18rem;
+}
+.gift-sealed, .gift-compose {
+  background:
+    radial-gradient(circle at 50% 33%, #c0545966, transparent 54%),
+    radial-gradient(1px 1px at 24% 50%, #fff0b5ab, transparent) 0 0/61px 79px,
+    linear-gradient(#392455, #181937);
+  padding: 42px 24px 24px;
+}
+.gift-sealed h2 { font-size: 2.5rem; margin: 14px auto; }
+.gift-open { display: block; width: 100%; }
+.gift-open svg { width: min(54%, 180px); margin: 24px auto 36px; }
+.gift-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 400/290;
+}
+.gift-scene > svg { width: 100%; height: 100%; display: block; }
+.gift-scene button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 8px;
+  background: linear-gradient(transparent 80%, #191738ad);
+}
+.gift-scene button span {
+  background: #121c3cda;
+  color: #ffebbd;
+  border-radius: 16px;
+  padding: 4px 12px;
+  font-size: .8125rem;
+  border: 1px solid #ffd9858a;
+}
+.gift-scene button:active span { background: #7e3246; }
+.gift-letter {
+  padding: clamp(12px, 2.3dvh, 22px) clamp(15px, 5vw, 26px) 6px;
+  background: radial-gradient(ellipse at top, #472344, transparent 80%), #101937;
+}
+.gift-letter p {
+  margin-block: 7px;
+  font: italic 1.06rem/1.32 Georgia, serif;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.gift-letter [role=status] { font: 500 .825rem/1.4 system-ui; }
+.gift-set {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  font-size: .875rem;
+  line-height: 1.32;
+  margin-block: 13px 17px;
+}
+.gift-set strong { display: block; color: var(--gold-ink); }
+.gift-card {
+  width: 48px;
+  rotate: -9deg;
+  filter: drop-shadow(1px 4px 5px #05062399);
+}
+.gift-actions { display: flex; margin-top: 7px; }
+.gift-actions button { flex: 1; color: var(--gold-ink); font-size: .9rem; }
+.gift-compose { display: grid; gap: 10px; }
+.gift-compose .gift-parcel { width: 56px; margin: 0 auto; }
+.gift-compose label { text-align: left; font-weight: bold; }
+.gift-compose textarea, .gift-compose input {
+  width: 100%;
+  font-size: 16px;
+  line-height: 1.4;
+  border-radius: 12px;
+  padding: 10px;
+  color: #432041;
+  background: #fff4d9;
+  resize: vertical;
+}
+.gift-compose :is(textarea,input):focus-visible { outline: 3px solid var(--gold-ink); outline-offset: 2px; }
+.gift-compose p, .gift-compose [role=status] { color: #f1dcf2; font-size: .875rem; }
+.gift-compose [role=status] { margin-top: 6px; }
+.moonlit-victory {
+  position: absolute;
+  top: 0;
+  width: min(560px, 100%);
+  height: 245px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.love-fireworks { position: absolute; inset: 0; pointer-events: none; }
+.love-fireworks > span { position: absolute; left: 20%; top: 31%; color: #ff86ae; --launch: .1s; }
+.love-fireworks .honey { left: 80%; top: 24%; color: #ffe073; --launch: .48s; }
+.love-fireworks i {
+  display: block;
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #ffffe5;
+  color: inherit;
+  box-shadow: 0 0 4px 1px currentColor, 0 0 10px 2px currentColor;
+  border-radius: 50%;
+  transform: translate(var(--flight-x), var(--flight-y));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .harbor-present[data-opened=false] .gift-parcel,
+  .gift-open .gift-parcel { animation: gift-rock 2s .55s 2; transform-origin: center bottom; }
+  .gift-dialog[open] { animation: open-harbor 260ms cubic-bezier(.2,.85,.3,1); }
+  .gift-letter { animation: unfold-note 430ms ease-out; }
+  .gift-card { animation: open-harbor 500ms .2s cubic-bezier(.21,1.58,.42,1) backwards; }
+  .love-fireworks i { animation: heart-spark var(--spark-life) var(--launch) ease-out both; }
+  @keyframes gift-rock {
+    12%, 25% { transform: rotate(8deg); }
+    18%, 32% { transform: rotate(-8deg); }
+    0%, 45%, 100% { transform: rotate(0deg); }
+  }
+  @keyframes open-harbor {
+    from { opacity: 0; transform: translateY(12px) scale(.91); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes unfold-note { from { opacity: .2; transform: translateY(10px); } }
+  @keyframes heart-spark {
+    0% { opacity: 0; transform: translateY(45px) scale(.2); }
+    12% { opacity: 1; transform: translateY(0) scale(.7); }
+    47%, 63% { opacity: 1; transform: translate(var(--flight-x), var(--flight-y)); }
+    100% { opacity: 0; transform: translate(var(--flight-x), calc(var(--flight-y) + 26px)) scale(.3); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .love-fireworks i { opacity: .68; width: 3px; height: 3px; box-shadow: 0 0 4px currentColor; }
+  .gift-scene .love-fireworks .rose { scale: .74; }
+  .gift-scene .love-fireworks .honey { scale: .74; }
+}

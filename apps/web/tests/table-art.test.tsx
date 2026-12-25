@@ -14,6 +14,7 @@ test('each collection theme renders its own landscape and foreground geometry', 
     blossom: 'cherry-petal',
     bamboo: 'bamboo-spray',
     market: 'market-lights',
+    moonlit: 'moonlit-lanterns',
   };
   const horizons = new Set<string>();
   const foregrounds = new Set<string>();
@@ -33,6 +34,22 @@ test('each collection theme renders its own landscape and foreground geometry', 
   }
   assert.equal(horizons.size, catalog.theme.length);
   assert.equal(foregrounds.size, catalog.theme.length);
+});
+
+test('Moonlit Harbor pairs a full moon and twin lanterns with a lit waterfront', () => {
+  const html = renderArt('moonlit');
+  assert.match(html, /<circle cx="120" cy="95" r="52"/);
+  assert.match(html, /d="M654 219V178/); // upturned pavilion eaves
+  assert.equal(html.match(/d="M-9-24C-34-17/g)?.length, 2);
+  assert.equal(html.match(/class="moonlit-stars"/g)?.length, 2);
+  assert.match(html, /class="moonlit-ripples"/);
+  assert.doesNotMatch(html, /\sid=|url\(|(?:xlink:)?href=/i);
+});
+
+test('invalid and inherited theme names render the starter harbor', () => {
+  for (const theme of ['retired', 'constructor', '__proto__', 'toString']) {
+    assert.equal(renderArt(theme as ThemeId), renderArt('harbor'));
+  }
 });
 
 test('scenery is a single hidden decoration with no controls, focus stops or external assets', () => {

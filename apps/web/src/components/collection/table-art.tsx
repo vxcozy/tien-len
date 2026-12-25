@@ -183,18 +183,92 @@ function MidnightMarket() {
   );
 }
 
+function GoldLantern() {
+  return (
+    <g>
+      <circle r="45" fill="oklch(84% .12 76)" opacity=".09" />
+      <circle r="34" fill="oklch(84% .12 76)" opacity=".16" />
+      <path d="M-2 32H2L5 51 0 48-5 51Z" fill="oklch(73% .15 36)" />
+      <path d="M-9-28H9V28H-9Z" fill="oklch(38% .085 30)" stroke="oklch(88% .09 76)" strokeWidth="2" />
+      <path d="M-9-24C-34-17-28 10-9 24H9C28 10 34-17 9-24Z" fill="oklch(74% .15 53)" />
+      <path d="M-6-24Q-24-6-6 24H6Q24-6 6-24Z" fill="oklch(88% .13 86)" />
+      <path d="M-2-24Q-10-4-2 24H2Q10-4 2-24Z" fill="oklch(98% .052 95)" />
+      <path d="M-23-8Q0-14 23-8M-19 11Q0 16 19 11" fill="none" stroke="oklch(98% .052 95)" strokeWidth="1.5" />
+      <path d="M0 28 4 32 0 37-4 32Z" fill="oklch(94% .09 87)" />
+    </g>
+  );
+}
+
+function MoonlitHarbor() {
+  return (
+    <>
+      <Landscape>
+        {/* Limestone islands behind a row of tile roofs and a riverside pavilion. */}
+        <path fill="oklch(42% .08 274)" d="M0 122Q17 102 36 141T93 152C122 143 114 85 150 94S176 165 213 153Q252 122 271 175L355 211H510Q555 176 575 179C634 186 614 121 655 118Q679 115 692 153T740 137Q766 102 800 126V222H0Z" />
+        <path fill="oklch(33% .072 269)" d="M0 147Q37 166 52 160Q99 138 124 183C138 201 172 135 214 185L310 218H496L562 201Q598 148 639 177T700 177Q733 135 800 156V222H0Z" />
+        <g fill="oklch(22% .053 267)">
+          <path d="M0 220V161H31L60 181H45V194L80 170 116 193H107V209L138 186 168 204V217L260 221 0 230ZM800 219V175L769 158 732 183H739V201L714 188 663 201 617 187 581 208H596V217L509 221 800 230Z" />
+          <path d="M654 219V178Q643 178 636 165Q660 170 683 149L684 139 688 149Q709 170 733 165Q726 178 715 178V219Z" />
+          <path d="M660 158V140Q649 139 644 127Q665 133 682 114L685 99 688 114Q705 133 726 127Q721 139 710 140V158Z" />
+        </g>
+        <path fill="oklch(79% .087 51)" d="M1 159H32L60 181 31 164H1ZM49 191L80 168 116 193 80 174ZM642 125Q661 132 682 114Q665 135 642 125ZM636 165Q659 171 684 147Q663 176 636 165ZM731 183L769 156 800 173 769 162Z" />
+        <path fill="oklch(93% .078 82)" d="M5 184H15V205H5ZM21 184H29V205H21ZM65 194H72V207H65ZM79 194H94V207H79ZM132 203H144V212H132ZM609 206H623V213H609ZM667 141H674V152H667ZM681 141H688V149H681ZM695 141H702V152H695ZM661 181H671V205H661ZM679 181H691V205H679ZM699 181H709V205H699ZM751 190H760V206H751ZM766 190H774V206H766ZM784 190H795V206H784Z" />
+        <path fill="oklch(70% .082 196)" opacity=".58" d="M0 237L235 235 69 241ZM800 262L586 256 738 266ZM576 236H794L602 239ZM0 306L192 301 53 308ZM800 336L649 344 800 340ZM0 372L312 361 83 369ZM261 272L503 269 392 276Z" />
+        <g className="moonlit-ripples" fill="oklch(91% .095 79)">
+          <path d="M42 232H139L79 237ZM54 243H111L132 246H65ZM4 254L99 251 76 256ZM75 261H153L97 266ZM33 273H102L74 277ZM77 284H129L100 289ZM42 298H79L67 301Z" />
+          <path opacity=".7" d="M631 230H728L680 236ZM676 242H717L670 246H652ZM642 251H689L661 254ZM667 265H704L687 268ZM737 231H800V235ZM754 243H800L771 246ZM768 253H798L784 257ZM0 233H31L0 238ZM12 245H38L9 248Z" />
+        </g>
+      </Landscape>
+      <svg className="moonlit-sky" viewBox="0 0 240 190" focusable="false">
+        <circle cx="120" cy="95" r="72" fill="oklch(94% .074 82)" opacity=".09" />
+        <circle cx="120" cy="95" r="59" fill="oklch(94% .074 82)" opacity=".16" />
+        <circle cx="120" cy="95" r="52" fill="oklch(89% .094 75)" />
+        <circle cx="119" cy="92" r="49" fill="oklch(97% .053 91)" />
+        <path d="M90 62Q106 50 117 58T98 70Q98 81 86 80T90 62ZM152 99Q160 86 162 101T146 119Q134 118 140 108Z"
+          fill="oklch(88% .09 74)" opacity=".3" />
+        <path d="M13 124H57Q64 113 78 117Q93 97 116 119H136L106 124ZM134 137H163Q177 124 190 133H211L174 138Z"
+          fill="oklch(81% .065 13)" opacity=".84" />
+        <path className="moonlit-stars" fill="oklch(98% .039 89)"
+          d="M51 40Q53 54 62 55Q53 57 51 70Q49 57 40 55Q49 54 51 40ZM199 65L202 75 210 78 202 81 199 91 196 81 188 78 196 75ZM170 23L172 30 178 32 172 34 170 41 168 34 162 32 168 30Z" />
+        <path fill="oklch(96% .043 89)" d="M66 29h4v4h-4ZM35 95h5v5h-5ZM188 48h4v4h-4ZM218 101h4v4h-4ZM149 152h4v4h-4Z" />
+      </svg>
+      <svg className="scene-ne" viewBox="0 0 240 190" focusable="false">
+        <path d="M88-5Q159 51 244 14M124 17V46M197 25V74" fill="none" stroke="oklch(76% .095 55)" strokeWidth="2" />
+        <g className="moonlit-lanterns">
+          <g transform="translate(124 65) scale(.7)"><GoldLantern /></g>
+          <g transform="translate(197 102)"><GoldLantern /></g>
+        </g>
+        <path className="moonlit-stars" fill="oklch(97% .056 87)"
+          d="M50 38L53 47 60 50 53 53 50 62 47 53 40 50 47 47ZM157 96L159 103 165 105 159 107 157 114 155 107 149 105 155 103ZM79 67h4v4h-4ZM175 52h4v4h-4ZM222 151h4v4h-4Z" />
+      </svg>
+      <svg className="scene-sw" viewBox="0 0 240 190" focusable="false">
+        {/* A folded paper wish lantern drifts in the near water. */}
+        <ellipse cx="54" cy="135" rx="53" ry="8" fill="oklch(84% .115 68)" opacity=".25" />
+        <path fill="oklch(92% .094 79)" d="M8 136H106L59 141ZM36 147H91L58 152ZM21 160H72L41 164ZM47 174H61L51 178Z" />
+        <circle cx="54" cy="97" r="36" fill="oklch(84% .12 76)" opacity=".15" />
+        <path fill="oklch(77% .145 48)" d="M20 95L41 104 53 86 69 104 88 95 74 132H35Z" />
+        <path fill="oklch(97% .068 93)" d="M54 115Q34 107 52 74C51 91 76 103 54 115Z" />
+        <path fill="oklch(69% .166 14)" d="M13 106L54 116 96 106 75 134H34Z" />
+        <path fill="oklch(84% .091 23)" d="M34 134L54 107 75 134Z" />
+        <path fill="oklch(94% .074 82)" d="M34 134L54 107V134Z" />
+      </svg>
+    </>
+  );
+}
+
 // Immutable scenery stays out of the table's turn and selection updates.
 const scenes: Record<ThemeId, ReactElement> = {
   harbor: <Harbor />,
   blossom: <CherryBlossom />,
   bamboo: <BambooGarden />,
   market: <MidnightMarket />,
+  moonlit: <MoonlitHarbor />,
 };
 
 export function TableArt({ theme }: { theme: ThemeId }) {
   return (
     <span className="table-art" aria-hidden="true">
-      {scenes[theme]}
+      {Object.hasOwn(scenes, theme) ? scenes[theme] : scenes.harbor}
     </span>
   );
 }
