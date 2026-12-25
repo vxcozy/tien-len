@@ -2,7 +2,7 @@
 
 import { useRef, useState, type PointerEvent } from 'react';
 import type { HandProps } from './card-fan';
-import { swipeChanges, type Swipe } from './card-swipe';
+import { matchesSwipe, swipeChanges, type Swipe } from './card-swipe';
 import { SUIT_COLORS, SUIT_SYMBOLS } from './playing-card';
 
 type GridProps = HandProps & { onToggleRange?: (ids: string[]) => void };
@@ -20,13 +20,14 @@ export function CardGrid({ cards, selectedCardIds, onToggleSelect, onToggleRange
     button.setPointerCapture(event.pointerId);
     swipe.current = {
       cards, selected: selectedCardIds, start, x: event.clientX, pointerId: event.pointerId,
+      captureOwner: button,
       bounds: Array.from(button.parentElement!.children, child => child.getBoundingClientRect()),
       dragging: false,
     };
   }
 
   function cancel(event: PointerEvent) {
-    if (swipe.current?.pointerId !== event.pointerId) return;
+    if (!swipe.current || !matchesSwipe(swipe.current, event)) return;
     swipe.current = null;
     suppressClick.current = true;
     setPreview([]);
@@ -34,7 +35,7 @@ export function CardGrid({ cards, selectedCardIds, onToggleSelect, onToggleRange
 
   function track(event: PointerEvent) {
     const current = swipe.current;
-    if (!current || current.pointerId !== event.pointerId) return;
+    if (!current || !matchesSwipe(current, event)) return;
     if (disabled || current.cards !== cards || current.selected !== selectedCardIds) {
       cancel(event);
       return;

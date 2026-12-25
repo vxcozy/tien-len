@@ -9,7 +9,15 @@ export interface Swipe {
   start: number;
   x: number;
   pointerId: number;
+  captureOwner: EventTarget;
   dragging: boolean;
+}
+
+export function matchesSwipe(swipe: Swipe, event: Pick<PointerEvent, 'pointerId' | 'type' | 'target'>) {
+  if (event.pointerId !== swipe.pointerId) return false;
+  // A touched rank or suit can lose implicit capture to the button. Its
+  // lostpointercapture bubbles through the grid while the swipe is still active.
+  return event.type !== 'lostpointercapture' || event.target === swipe.captureOwner;
 }
 
 // null leaves the native tap alone. An empty range cancels a drag.

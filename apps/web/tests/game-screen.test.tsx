@@ -3,7 +3,7 @@ import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { GameScreen } from '../src/components/game/game-screen';
 import { CardGrid } from '../src/components/card/card-grid';
-import { swipeChanges, type Swipe } from '../src/components/card/card-swipe';
+import { matchesSwipe, swipeChanges, type Swipe } from '../src/components/card/card-swipe';
 import { GameControls } from '../src/components/game/game-controls';
 import { useGameStore } from '../src/stores/game-store';
 
@@ -23,10 +23,22 @@ function phoneSwipe(start: number, selected: string[] = []): Swipe {
   });
   return {
     cards: cards.map(rank => ({ rank, suit: 'spades', id: rank + 's' })),
-    bounds, pointerId: 1, x: bounds[start].left + 22, start,
+    bounds, pointerId: 1, captureOwner: new EventTarget(), x: bounds[start].left + 22, start,
     selected: new Set(selected), dragging: false,
   };
 }
+
+test('a child losing touch capture to the button leaves taps and swipes active', () => {
+  const swipe = phoneSwipe(0);
+  const face = new EventTarget();
+  const lost = { pointerId: swipe.pointerId, type: 'lostpointercapture', target: face };
+  assert.equal(matchesSwipe(swipe, lost), false);
+  assert.equal(matchesSwipe(swipe, { ...lost, type: 'pointermove', target: swipe.captureOwner }), true);
+  assert.equal(matchesSwipe(swipe, { ...lost, type: 'pointerup', target: swipe.captureOwner }), true);
+  assert.equal(matchesSwipe(swipe, { ...lost, target: swipe.captureOwner }), true);
+  assert.equal(matchesSwipe(swipe, { ...lost, type: 'pointercancel' }), true);
+  assert.equal(matchesSwipe(swipe, { ...lost, target: swipe.captureOwner, pointerId: 2 }), false);
+});
 
 test('a swipe previews every crossed card, reverses and cancels outside its row', () => {
   const swipe = phoneSwipe(3, ['3s', '7s']);
