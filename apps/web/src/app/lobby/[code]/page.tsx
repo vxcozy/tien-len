@@ -3,6 +3,8 @@
 import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMultiplayerStore } from '@/stores/multiplayer-store';
+import { Harbor } from '@/components/harbor';
+import '../lobby.css';
 import { GameScreen } from '@/components/game/game-screen';
 import { Avatar } from '@/components/game/avatar';
 import { TableInvite } from '@/components/gift/table-invite';
@@ -15,7 +17,13 @@ export default function WaitingRoomPage({ params }: { params: Promise<{ code: st
   const store = useMultiplayerStore();
   const { profile } = useCollection();
   const { roomState, gameState, userId, isConnected, error, enterRoomPage } = store;
-  const [copyStatus, setCopyStatus] = useState('');
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'busy' | 'copied' | 'manual'>('idle');
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    if (copyStatus !== 'copied') return;
+    const timer = setTimeout(() => setCopyStatus('idle'), 1600);
+    return () => clearTimeout(timer);
+  }, [copyStatus]);
   useEffect(() => enterRoomPage(code), [code, enterRoomPage]);
 
   const room = roomState?.code === code.toUpperCase() ? roomState : null;
@@ -27,11 +35,25 @@ export default function WaitingRoomPage({ params }: { params: Promise<{ code: st
   }
 
   async function copyCode() {
+    if (copyStatus === 'busy') return;
+    setCopyStatus('busy');
     try {
       await navigator.clipboard.writeText(code.toUpperCase());
-      setCopyStatus('Code copied');
+      setCopyStatus('copied');
     } catch {
-      setCopyStatus('Select the room code above to copy it.');
+      setCopyStatus('manual');
+    }
+  }
+
+  async function act() {
+    if (pending || !room || !isConnected) return;
+    setPending(true);
+    void unlockSound();
+    try {
+      if (isHost) await store.startGame();
+      else await store.toggleReady();
+    } finally {
+      setPending(false);
     }
   }
 
@@ -47,24 +69,27 @@ export default function WaitingRoomPage({ params }: { params: Promise<{ code: st
     room.players.every(player => player.isConnected && (player.isHost || player.isReady));
   const ready = room?.players.find(player => player.id === userId)?.isReady;
 
+  const together = room?.settings.tableForTwo;
   return (
-    <main className={room?.settings.tableForTwo ? 'together' : 'flex min-h-dvh flex-col items-center justify-center p-4'}>
-      <div className="flex w-full max-w-md flex-col gap-5">
+    <main className={together ? 'together' : 'home-screen lobby'}>
+      {!together && <Harbor showBoats />}
+      <div className={together ? 'waiting-room' : 'waiting-room harbor-sheet'}>
         {room?.settings.tableForTwo ? (
           <TableInvite key={room.code} code={room.code} connected={isConnected}
             bestOf={room.settings.bestOf} full={room.players.length === 2} />
-        ) : <div className="text-center">
-          <h1 className="font-brush text-xl font-bold">Room code</h1>
-          <div className="flex items-center justify-center gap-3">
-            <span className="select-all font-mono text-[clamp(1.75rem,10vw,3rem)] font-black tracking-[0.18em] text-gold">
-              {code.toUpperCase()}
-            </span>
-            <button onClick={copyCode} className="btn-utility px-3">Copy</button>
+        ) : <div className="room-invite">
+          <h1>Room code</h1>
+          <span className="select-all">{code.toUpperCase()}</span>
+          <div>
+            <button type="button" onClick={copyCode} disabled={copyStatus === 'busy'} className="btn-utility">
+              {copyStatus === 'copied' ? '✓ Copied' : copyStatus === 'busy' ? 'Copying…' : 'Copy'}
+            </button>
           </div>
-          <p role="status" className="mt-2 text-sm text-text-muted">{copyStatus || 'Share this code with friends to invite them.'}</p>
+          <p role="status">{copyStatus === 'manual' ? 'Select the room code above to copy it.'
+            : copyStatus === 'copied' ? 'Code copied' : 'Share this code to invite friends.'}</p>
         </div>}
         {room && (
-          <section className="rounded-3xl bg-background/70 px-4 py-3">
+          <section className="room-players" aria-label="Players">
             <h2 className="mb-1 font-bold">Players ({room.players.length}/{room.settings.maxPlayers})</h2>
             <ul className="divide-y divide-border">
               {room.players.map(player => (
@@ -81,16 +106,15 @@ export default function WaitingRoomPage({ params }: { params: Promise<{ code: st
         )}
         {error ? <p role="alert" className="text-center text-gold">{error}</p> :
           (!room || !isConnected) && <p role="status" className="text-center">Connecting…</p>}
-        {isHost ? (
-          <button onClick={() => { unlockSound(); store.startGame(); }} disabled={!isConnected || !canStart} className="btn-primary py-3 text-xl">
-            Start Game
-          </button>
-        ) : (
-          <button onClick={() => { unlockSound(); store.toggleReady(); }} disabled={!isConnected || !room} className="btn-primary py-3 text-xl">
-            {ready ? 'Not Ready' : 'Ready Up'}
-          </button>
-        )}
-        <button onClick={handleLeave} className="min-h-11 font-bold text-text-muted">Leave Room</button>
+        <footer>
+          {room && isConnected && (
+            <button type="button" onClick={act} disabled={pending || (isHost && !canStart)} className="btn-primary">
+              {isHost ? pending ? 'Starting…' : 'Start Game'
+                : pending ? 'Updating…' : ready ? 'Not Ready' : 'Ready Up'}
+            </button>
+          )}
+          <button type="button" onClick={handleLeave}>Leave Room</button>
+        </footer>
       </div>
     </main>
   );

@@ -1,0 +1,269 @@
+/* next/font sets the display face on body. Keep the shorthand in that scope. */
+body {
+  --menu-inset: oklch(20% .048 249 / .82);
+  --menu-edge: oklch(81% .107 79);
+  --menu-display: var(--font-display), system-ui, sans-serif;
+  --menu-surface: linear-gradient(170deg, #164466, #082445 64%, #081a36);
+  --menu-shadow: inset 0 2px #fff3, inset 0 -4px #05193280, 0 3px #603429, 0 6px #021332, 0 12px 24px #010c244d;
+  --menu-mint: oklch(91% .109 171);
+}
+
+/* One safe-area-aware row above the illustrated dealer. */
+.home-shortcuts {
+  position: absolute;
+  z-index: 2;
+  top: max(8px, env(safe-area-inset-top));
+  width: min(510px, 100% - 2 * max(7px, env(safe-area-inset-left), env(safe-area-inset-right)));
+  display: grid;
+  grid-template-columns: repeat(2, 1.05fr) .8fr repeat(2, 1.05fr);
+  background: var(--menu-surface);
+  border-radius: 22px;
+  border: 1.5px solid var(--menu-edge);
+  box-shadow: var(--menu-shadow);
+}
+.home-shortcuts > :is(a, button), .goal-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--foreground);
+  text-align: center;
+  font: 800 clamp(.75rem, 3.45vw, 1rem)/1.1 var(--menu-display);
+}
+.home-shortcuts > :is(a, button) {
+  position: relative;
+  border-radius: 18px;
+  min-height: clamp(56px, 9dvh, 80px);
+  padding-block: 4px;
+}
+.home-shortcuts > :is(a, button):not(:first-child)::before {
+  position: absolute;
+  inset: 14% auto 14% 0;
+  width: 1px;
+  content: "";
+  background: linear-gradient(transparent, var(--border), transparent);
+}
+.home-shortcuts > :is(a, button) svg {
+  height: clamp(28px, 5.1dvh, 44px);
+  width: auto;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 1px #030f27);
+}
+.home-shortcuts .harbor-present, .goal-badge[data-lit=true] { color: var(--gold); }
+.home-shortcuts .harbor-present { background: radial-gradient(closest-side, #eb568149, transparent); }
+.home-shortcuts small {
+  position: absolute;
+  bottom: 36%;
+  right: 4%;
+  background: #952748;
+  border: 1px solid var(--menu-edge);
+  padding: 1px 4px;
+  border-radius: 12px;
+  color: var(--foreground);
+  font: 700 11px/1.15 var(--menu-display);
+}
+.home-shortcuts .collection-link small {
+  background: var(--gold);
+  color: var(--wood-dark);
+  border-color: var(--wood-dark);
+  min-width: 18px;
+}
+.home-shortcuts .voyage-link small { background: var(--felt-dark); }
+.home-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(96%, 375px);
+  gap: 10px;
+}
+.home-options > .panel-trigger {
+  background: var(--menu-surface);
+  border: 1px solid #91bedd;
+  box-shadow: inset 0 2px #ffffff29, 0 3px #061532;
+  border-radius: 99px;
+  min-height: clamp(44px, 5.5dvh, 54px);
+  font: 800 clamp(1rem, 2.2dvh, 1.25rem)/1 var(--menu-display);
+}
+.home-options > .panel-trigger:first-child { color: var(--gold); border-color: var(--menu-edge); }
+.help-mark { border: 2px solid; border-radius: 50%; font-size: 14px; width: 21px; line-height: 17px; }
+
+.harbor-sheet {
+  --gutter: clamp(14px, 4.5vw, 24px);
+  width: min(92vw, 420px);
+  margin: auto;
+  background: radial-gradient(ellipse 85% 90px at 50% 0, #2d759b80, transparent), var(--menu-surface);
+  color: var(--foreground);
+  border: 2px solid var(--menu-edge);
+  border-radius: 28px;
+  box-shadow: var(--menu-shadow), 0 22px 56px #0006;
+  padding: var(--gutter);
+}
+.game-panel {
+  max-height: min(89dvh, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+  overscroll-behavior: contain;
+  padding: 12px 0 0;
+  overflow: hidden;
+}
+.game-panel[open] { display: flex; flex-direction: column; }
+.game-panel::backdrop { background: #010f29cc; }
+.menu-heading {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  margin-inline: 10px;
+  flex: none;
+}
+.menu-heading :is(h1, h2) {
+  grid-column: 2;
+  text-align: center;
+  font: 800 clamp(1.375rem, 6.75vw, 1.875rem)/1.1 var(--menu-display);
+  color: var(--gold);
+  text-shadow: 0 2px #713229, 0 4px 6px #00132c;
+  text-wrap: balance;
+}
+.menu-heading button, .menu-heading a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--foreground);
+  background: #062240a6;
+  box-shadow: inset 0 1px 3px #0005, 0 1px #fff3;
+}
+.game-panel .menu-heading::after {
+  content: "";
+  grid-column: 1 / -1;
+  height: 10px;
+  margin-block: 6px 0;
+  background: conic-gradient(from 45deg at 50% 0%, transparent 25%, var(--menu-edge) 0 50%, transparent 0) center top / 10px 5px no-repeat,
+    conic-gradient(from 225deg at 50% 100%, transparent 25%, var(--menu-edge) 0 50%, transparent 0) center bottom / 10px 5px no-repeat,
+    linear-gradient(90deg, transparent, var(--menu-edge) 43%, transparent 48% 52%, var(--menu-edge) 57%, transparent) center / 94% 1px no-repeat;
+}
+.menu-content {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px var(--gutter) calc(var(--gutter) + 4px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  text-align: left;
+  font-size: .9375rem;
+  line-height: 1.5;
+}
+.menu-content > p, .rule-book > p { text-align: center; text-wrap: balance; }
+.rule-book > a {
+  min-height: 48px;
+  margin-block: 16px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 1.125rem;
+}
+.rule-book details { border-top: 1px solid var(--border); }
+.rule-book summary {
+  cursor: pointer;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  list-style: none;
+  font-weight: 700;
+}
+.rule-book summary::-webkit-details-marker { display: none; }
+.rule-book summary::after { content: "+"; color: var(--gold); font-size: 1.375rem; }
+.rule-book details[open] summary::after { content: "−"; }
+.rule-book details p { color: var(--text-muted); text-wrap: pretty; margin-bottom: 1em; }
+.suit-order { display: flex; gap: 10px; align-items: center; justify-content: center; margin-bottom: 16px; color: var(--gold); }
+.suit-order span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 42px;
+  color: var(--card-black);
+  background: var(--card-white);
+  border-radius: 6px;
+  box-shadow: 0 3px #040e24;
+  font-size: 22px;
+}
+.suit-order span:nth-last-child(-n+2) { color: var(--card-red); }
+.level-list { display: grid; gap: 12px; }
+.level-list button {
+  display: grid;
+  grid-template-columns: auto 1fr 20px;
+  align-items: center;
+  text-align: left;
+  border-radius: 18px;
+  background: var(--menu-inset);
+  color: var(--text-muted);
+  padding: 14px 10px;
+  font-size: .875rem;
+  line-height: 1.4;
+  gap: 10px;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.level-list strong { display: block; font: 800 1.25rem/1.2 var(--menu-display); color: var(--foreground); }
+.level-list [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--gold); background: #0c4658; color: var(--foreground); }
+.level-list [aria-pressed=true] :is(strong, span[aria-hidden]) { font-size: 1.25rem; color: var(--gold); font-weight: 800; }
+:is(.home-shortcuts > a, .home-shortcuts > button, .panel-trigger, .menu-heading button, .menu-heading a, .level-list button) {
+  transition: background-color 150ms ease, scale 140ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.home-shortcuts > a, .home-shortcuts > button, .menu-heading button, .menu-heading a, .level-list button):hover { background-color: #285772; }
+  .rule-book summary:hover { color: var(--gold); }
+}
+:is(.home-shortcuts > a, .home-shortcuts > button, .menu-heading button, .menu-heading a, .level-list button):active { background-color: #133246; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.home-shortcuts > a, .home-shortcuts > button, .menu-heading button, .menu-heading a, .level-list button):active:not(:focus-visible) { scale: .97; }
+  @supports (transition-behavior: allow-discrete) {
+    .game-panel[data-pointer=true], .game-panel[data-pointer=true]::backdrop {
+      opacity: 0;
+      transition-property: opacity, transform, display, overlay;
+      transition-behavior: allow-discrete;
+      transition-duration: 160ms;
+      transition-timing-function: cubic-bezier(.32,.72,0,1);
+    }
+    .game-panel[data-pointer=true] { transform: translateY(6px) scale(.98); }
+    .game-panel[data-pointer=true][open], .game-panel[data-pointer=true][open]::backdrop {
+      opacity: 1;
+      transform: none;
+      transition-duration: 210ms;
+    }
+    @starting-style {
+      .game-panel[data-pointer=true][open], .game-panel[data-pointer=true][open]::backdrop { opacity: 0; }
+      .game-panel[data-pointer=true][open] { transform: translateY(8px) scale(.97); }
+    }
+  }
+}
+
+.menu-switch, .log-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.log-entry span { text-align: right; flex-shrink: 0; max-width: 58%; }
+.menu-empty { color: var(--text-muted); padding: 12px; }
+.menu-switch {
+  border-radius: 14px;
+  background: var(--menu-inset);
+  width: 100%;
+  padding-inline: 12px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.menu-switch span { display: flex; align-items: center; gap: 8px; font-size: .875rem; }
+.menu-switch span::after {
+  content: "";
+  width: 38px;
+  height: 22px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 11px, #fff 7px, transparent 8px), #52617c;
+}
+.menu-switch[aria-checked=true] span::after {
+  background: radial-gradient(circle at 27px, var(--menu-inset) 7px, transparent 8px), var(--menu-mint);
+}
+.menu-switch:active { background: #143f5a; }

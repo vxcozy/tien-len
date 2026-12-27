@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Harbor } from '../harbor';
 import Link from 'next/link';
 import { dailyGoals } from '../../lib/challenges';
 import {
@@ -96,7 +97,7 @@ function Sample({ look, miniature = false }: { look: Loadout; miniature?: boolea
 function Swatch({ category, look }: { category: Category; look: Loadout }) {
   if (category === 'theme') return <Sample look={look} miniature />;
   if (category === 'back') return <span className="collection-back"><CardBack back={look.back} /></span>;
-  return <Avatar name="You" portrait={look.portrait} size="lg" mood="happy" />;
+  return <Avatar name="You" portrait={look.portrait} size="lg" />;
 }
 
 function Lock() {
@@ -123,6 +124,7 @@ export function CollectionScreen({ initialCategory = 'theme', profile, onEquip, 
 
   return (
     <main className="collection-screen">
+      <Harbor showBoats />
       <header>
         <button className="btn-utility" type="button" onClick={onBack}>Back</button>
         <h1>Collection</h1>

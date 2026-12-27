@@ -20,8 +20,16 @@ function GiftComposer({ onBack }: { onBack: () => void }) {
   const [draft, setDraft] = useState(defaultNote);
   const [copyResult, setCopyResult] = useState<'copied' | { fallback: string } | null>(null);
   const copyAttempt = useRef(0);
+  const [copying, setCopying] = useState(false);
+  useEffect(() => {
+    if (copyResult !== 'copied') return;
+    const timer = setTimeout(() => setCopyResult(null), 2200);
+    return () => clearTimeout(timer);
+  }, [copyResult]);
 
   async function copy() {
+    if (copying || !draft.trim()) return;
+    setCopying(true);
     const attempt = ++copyAttempt.current;
     setCopyResult(null);
     const url = giftLink(window.location.origin, draft);
@@ -30,15 +38,23 @@ function GiftComposer({ onBack }: { onBack: () => void }) {
       if (attempt === copyAttempt.current) setCopyResult('copied');
     } catch {
       if (attempt === copyAttempt.current) setCopyResult({ fallback: url });
+    } finally {
+      setCopying(false);
     }
   }
 
   return (
-    <div className="gift-compose">
+    <form className="gift-compose" onSubmit={event => { event.preventDefault(); void copy(); }}>
       <Present />
       <h2>Send a little moonlight</h2>
       <label htmlFor="gift-note">Your note</label>
-      <textarea id="gift-note" rows={4} maxLength={noteLimit} value={draft}
+      <textarea id="gift-note" rows={4} autoComplete="off"
+        onKeyDown={event => {
+          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+        }} maxLength={noteLimit} value={draft}
         onChange={event => {
           setDraft(event.target.value);
           // A pending clipboard request belongs to the previous draft.
@@ -46,8 +62,8 @@ function GiftComposer({ onBack }: { onBack: () => void }) {
           setCopyResult(null);
         }} />
       <p>Anyone with the link can read your note. Nothing is sent until you share it.</p>
-      <button type="button" className="btn-primary" disabled={!draft.trim()} onClick={copy}>
-        Copy gift link
+      <button type="submit" className="btn-primary" disabled={copying || !draft.trim()} title="Copy gift link (Ctrl/⌘ + Enter)">
+        {copying ? 'Copying…' : 'Copy gift link'}
       </button>
       <div role="status">
         {copyResult === 'copied' ? 'Link copied. Send it to your favorite player.' : copyResult && (
@@ -57,7 +73,7 @@ function GiftComposer({ onBack }: { onBack: () => void }) {
         )}
       </div>
       <button type="button" onClick={onBack}>Back to the harbor</button>
-    </div>
+    </form>
   );
 }
 
@@ -134,7 +150,9 @@ export function HarborGift({ equipped, opened, saved, onPlay }: {
     if (!page || !modal) return;
     if (!modal.open) modal.showModal();
     modal.scrollTop = 0;
-    modal.querySelector<HTMLElement>('textarea, .gift-open, .gift-scene button')?.focus({ preventScroll: true });
+    const target = page === 'write' && !matchMedia('(pointer: fine)').matches
+      ? '.gift-close' : 'textarea, .gift-open, .gift-scene button';
+    modal.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
   }, [page]);
 
   function reveal() {
@@ -164,7 +182,7 @@ export function HarborGift({ equipped, opened, saved, onPlay }: {
         aria-label={opened ? 'Revisit Moonlit Harbor' : 'Open your gift'} aria-haspopup="dialog"
         onClick={reveal}>
         <Present />
-        {!opened && <span>For you</span>}
+        <span>{opened ? 'Moonlit' : 'For you'}</span>
       </button>
       <dialog ref={dialog} className="gift-dialog" aria-label="Moonlit Harbor gift"
         onClose={() => {

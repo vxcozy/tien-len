@@ -27,7 +27,16 @@
   justify-content: center;
 }
 .practice a:focus-visible { outline: 3px solid #fff6b6; outline-offset: 3px; }
-.practice header { gap: 5px; }
+.practice header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+.practice-links { display: flex; align-items: center; gap: 4px; justify-self: end; }
+@media (max-width: 406px) {
+  .practice h1 span { display: none; }
+  .practice .practice-links a:last-child { padding-inline: 5px; min-width: 44px; }
+  .practice-links span { display: none; }
+}
 .practice header a, .practice header button {
   width: 44px;
   height: 44px;
@@ -45,8 +54,7 @@
   color: var(--gold);
 }
 .practice h1 {
-  flex: 1;
-  font: 800 clamp(1.2rem, 6vw, 2rem)/1.15 var(--display);
+  font: 800 clamp(1.35rem, 6vw, 1.75rem)/1.15 var(--display);
   color: var(--gold);
   text-shadow: 0 3px #7e3820, 0 5px 9px #031327;
 }
@@ -88,13 +96,14 @@
   background: var(--gold);
 }
 .practice h2 {
-  gap: 10px;
+  flex-direction: column;
+  gap: 2px;
   font: 800 1.45rem/1.2 var(--display);
   text-shadow: 0 2px 4px #031824;
 }
 .practice h2 span {
   font: 700 .8125rem/1.4 var(--font-geist-sans), sans-serif;
-  padding: 4px 10px;
+  padding: 1px 8px;
   background: #082741;
   color: var(--gold);
   border-radius: 18px;
@@ -167,12 +176,12 @@
   .practice-board { gap: 5px; }
   .practice-coach p { font-size: .93rem; padding: 8px 11px; }
   .practice-coach svg { width: 44px; height: 44px; }
-  .practice-felt { height: 158px; }
+  .practice-felt { height: 144px; }
   .practice-dock p { margin: 0 auto 4px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .practice .played-cards, .practice .pile-deck { animation: practice-play 220ms ease-out; }
-  .practice .card-grid button { animation: practice-deal 180ms ease-out; }
+  .practice[data-pointer=true] :is(.played-cards, .pile-deck) { animation: practice-play 220ms ease-out; }
+  .practice[data-pointer=true] .card-grid { animation: practice-deal 180ms ease-out; }
   @keyframes practice-play { from { opacity: .5; transform: translateY(-14px) rotate(-4deg); } }
   @keyframes practice-deal { from { opacity: .4; transform: translateY(10px); } }
 }

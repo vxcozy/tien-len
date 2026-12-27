@@ -57,13 +57,13 @@ function VibrationSwitch() {
   if (enabled === null) return null;
   return (
     <button type="button" role="switch" aria-label="Card vibration" aria-checked={enabled}
-      className="mb-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-white/5 px-3 text-sm font-bold"
+      className="menu-switch"
       onClick={() => {
         setCardVibration(!enabled);
         setEnabled(!enabled);
       }}>
       Card vibration
-      <span className={enabled ? 'text-gold' : 'text-text-muted'}>{enabled ? 'On' : 'Off'}</span>
+      <span>{enabled ? 'On' : 'Off'}</span>
     </button>
   );
 }
@@ -116,7 +116,7 @@ export function GameScreen({ state, actions, code, room, solo, connected = true,
         onClickCapture={unlockSound} onKeyDownCapture={interruptDeal}>
         <TableArt theme={theme} />
         {solo && <RivalEffects state={state} />}
-        <header className="flex items-center justify-between gap-2 px-2 py-1">
+        <header>
           {code ? (
             <Panel title="Leave room?" trigger={<span className="text-sm">Exit</span>}>
               <p>Leaving now forfeits your seat.</p>

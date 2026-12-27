@@ -48,8 +48,8 @@ interface MultiplayerStore {
   enterTableForTwo: (inviteCode?: string, name?: string, bestOf?: 3 | 5) => Promise<string | null>;
   joinRoom: (code: string) => Promise<boolean>;
   leaveRoom: () => void;
-  toggleReady: () => void;
-  startGame: () => void;
+  toggleReady: () => Promise<void>;
+  startGame: () => Promise<void>;
   requestRematch: () => void;
 
   // Actions - Game
@@ -353,11 +353,11 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
         if (socket?.connected) socket.emit('leave_room', {});
         reset();
       },
-      toggleReady: () => {
-        if (get().roomState && !get().gameState) void request('toggle_ready');
+      toggleReady: async () => {
+        if (get().roomState && !get().gameState) await request('toggle_ready');
       },
-      startGame: () => {
-        if (get().roomState && !get().gameState) void request('start_game');
+      startGame: async () => {
+        if (get().roomState && !get().gameState) await request('start_game');
       },
       requestRematch: () => {
         const { gameState, roomState, userId } = get();

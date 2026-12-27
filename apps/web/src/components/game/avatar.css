@@ -1,5 +1,6 @@
 .harbor-avatar {
-  overflow: hidden;
+  overflow: visible;
+  filter: drop-shadow(0 1px 0 #ffdb98) drop-shadow(0 2px 2px #070d25aa);
   pointer-events: none;
 }
 
@@ -7,19 +8,19 @@
   transform-origin: 50% 82%;
 }
 
-.harbor-avatar[data-mood="passed"] .harbor-avatar-head {
-  transform: translateY(3px) rotate(-6deg);
-}
-
-.harbor-avatar[data-mood="leading"] .harbor-avatar-head {
-  transform: rotate(6deg);
-}
-
-.harbor-avatar[data-mood="worried"] .harbor-avatar-head {
-  transform: rotate(-5deg);
-}
-
 @media (prefers-reduced-motion: no-preference) {
+  .harbor-avatar[data-mood="passed"] .harbor-avatar-head {
+    transform: translateY(3px) rotate(-6deg);
+  }
+
+  .harbor-avatar[data-mood="leading"] .harbor-avatar-head {
+    transform: rotate(6deg);
+  }
+
+  .harbor-avatar[data-mood="worried"] .harbor-avatar-head {
+    transform: rotate(-5deg);
+  }
+
   .harbor-avatar .harbor-avatar-head {
     transition: transform 180ms ease-in-out;
   }
