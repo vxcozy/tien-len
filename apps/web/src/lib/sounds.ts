@@ -20,6 +20,12 @@ export type SoundName =
 let audioContext: AudioContext | null = null;
 let enabled: boolean | undefined;
 const preference = 'tien-len:sound';
+const listeners = new Set<() => void>();
+
+export function subscribeSound(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
 
 export function soundEnabled(): boolean {
   if (typeof window === 'undefined') return true;
@@ -45,6 +51,7 @@ export async function unlockSound(): Promise<void> {
 
 export function setSoundEnabled(value: boolean): void {
   enabled = value;
+  listeners.forEach(listener => listener());
   try {
     window.localStorage.setItem(preference, value ? 'on' : 'off');
   } catch {

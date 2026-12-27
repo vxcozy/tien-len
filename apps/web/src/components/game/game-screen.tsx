@@ -5,8 +5,9 @@ import { useEffect, useState } from 'react';
 import type { ClientGameState, Combination, RoomState } from '@tienlen/shared';
 import { DateScore } from './date-night';
 import { TableReactions } from './table-reactions';
-import { playSound, setSoundEnabled, soundEnabled, unlockSound } from '../../lib/sounds';
-import { cardVibration, setCardVibration, vibrateCard } from '../../lib/card-vibration';
+import { unlockSound } from '../../lib/sounds';
+import { cardVibration, setCardVibration } from '../../lib/card-vibration';
+import { selectionFeedback, SoundSwitch } from './table-sound';
 import { useTableFeedback } from './use-table-feedback';
 import { standingsDelay } from './table-feedback';
 import { CardFan } from '../card/card-fan';
@@ -63,29 +64,6 @@ function VibrationSwitch() {
       }}>
       Card vibration
       <span className={enabled ? 'text-gold' : 'text-text-muted'}>{enabled ? 'On' : 'Off'}</span>
-    </button>
-  );
-}
-
-function selectionFeedback() {
-  vibrateCard('select');
-  // A swipe can finish on pointerup before the first click unlocks audio.
-  void unlockSound().then(() => playSound('card-select'));
-}
-
-function SoundSwitch() {
-  const [enabled, setEnabled] = useState(soundEnabled);
-  return (
-    <button type="button" role="switch" aria-label="Game sounds" aria-checked={enabled}
-      className="panel-trigger" onClick={() => {
-        setSoundEnabled(!enabled);
-        setEnabled(!enabled);
-      }}>
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
-        strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" />
-        {enabled ? <path d="M16 9q3 3 0 6M19 5q6 7 0 14" /> : <path d="m16 10 5 5m0-5-5 5" />}
-      </svg>
     </button>
   );
 }
