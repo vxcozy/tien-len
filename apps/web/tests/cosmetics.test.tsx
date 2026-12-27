@@ -12,8 +12,9 @@ test('every back has distinct artwork even without color or metadata', () => {
     const svg = render(<CardBack back={id} />);
     assert.match(svg, /^<svg /);
     assert.match(svg, /viewBox="0 0 32 44"/);
-    assert.match(svg, /width="100%" height="auto"/);
-    assert.match(svg, /style="display:block"/);
+    assert.match(svg, /^<svg [^>]*width="100%"/);
+    assert.match(svg, /style="display:block;height:auto"/);
+    assert.doesNotMatch(svg, /height="auto"/);
     assert.match(svg, /aria-hidden="true" focusable="false"/);
     assert.doesNotMatch(svg, /\s(?:id|href|tabindex)=|url\(|<image/i);
     const paths = svg.match(/ d="[^"]+"/g);

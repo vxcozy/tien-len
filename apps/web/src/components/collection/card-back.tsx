@@ -161,7 +161,7 @@ export function CardBack({ back }: { back: BackId }) {
   const id = Object.hasOwn(designs, back) ? back : 'ruby';
   const { ground, trim, art } = designs[id];
   return (
-    <svg viewBox="0 0 32 44" width="100%" height="auto" style={{ display: 'block' }}
+    <svg viewBox="0 0 32 44" width="100%" style={{ display: 'block', height: 'auto' }}
       aria-hidden="true" focusable="false" data-back={id} strokeLinejoin="round" strokeLinecap="round">
       <rect width="32" height="44" rx="5" fill={ink} />
       <rect x="1" y="1" width="30" height="42" rx="4" fill={cream} />
