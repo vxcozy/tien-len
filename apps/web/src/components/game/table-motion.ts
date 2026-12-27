@@ -48,12 +48,14 @@ export function dealCards(root: HTMLElement): Animation[] {
         delay: (index - cards.length) * 12,
       });
     }
+    // Peel toward the receiving side, then settle without moving the button.
+    const twist = Math.max(-22, Math.min(22, dx / 6)) + (index % 2 ? 4 : -4);
     return element.animate([
-      start,
-      { opacity: 1, offset: .24 },
-      { translate: '0px 3px', scale: '1.02', rotate: '1deg', offset: .82 },
+      { ...start, rotate: twist + 'deg', easing: 'cubic-bezier(.18,.55,.42,1)' },
+      { opacity: 1, offset: .2 },
+      { translate: '0px 3px', scale: '1.02', rotate: -twist / 10 + 'deg', offset: .78, easing: 'ease-out' },
       { translate: '0px 0px', scale: '1', rotate: '0deg', opacity: 1, pointerEvents: 'none' },
-    ], { duration: 216, delay: index * DEAL_STEP, fill: 'backwards', easing: 'cubic-bezier(.22,.65,.35,1)' });
+    ], { duration: 216, delay: index * DEAL_STEP, fill: 'backwards' });
   });
 }
 
@@ -70,14 +72,26 @@ export function playCards(root: HTMLElement, playerId: string, origins: Origins)
     const dx = from.x - targets[index].x;
     const dy = from.y - targets[index].y;
     const tilt = Math.max(-16, Math.min(16, dx / 9)) + (index % 2 ? 3 : -3);
+    const lift = Math.min(38, Math.hypot(dx, dy) * .2);
     const duration = LANDING + 65;
-    return element.animate([
-      { translate: translate(dx, dy), rotate: tilt + 'deg', scale: seat ? '.45' : '.8',
-        opacity: .65, easing: 'ease-out' },
-      { translate: translate(dx * .45, dy * .45 - 24), rotate: tilt / 2 + 'deg',
-        scale: '1.08', opacity: 1, offset: .35, easing: 'ease-in' },
-      { translate: '0px 2px', rotate: '0deg', scale: '.97', offset: LANDING / duration, easing: 'ease-out' },
+
+    // Sample a parabolic arc so the card keeps travelling through the apex.
+    // All distances are relative to the final face, including on a wrapped run.
+    const frames: Keyframe[] = [0, .25, .5, .75, 1].map(t => {
+      const remaining = (1 - t) * (1 - .4 * t);
+      const height = 4 * t * (1 - t);
+      return {
+        offset: t * LANDING / duration,
+        translate: translate(dx * remaining, dy * remaining - lift * height),
+        rotate: tilt * remaining + 'deg',
+        scale: String(.98 - (seat ? .53 : .18) * remaining + .17 * height),
+        opacity: t === 0 ? .65 : 1,
+      };
+    });
+    frames.push(
+      { translate: '0px 2px', rotate: -tilt / 12 + 'deg', scale: '1.01', offset: .84, easing: 'ease-out' },
       { translate: '0px 0px', rotate: '0deg', scale: '1', opacity: 1 },
-    ], { duration, delay: index * CARD_STEP, fill: 'backwards' });
+    );
+    return element.animate(frames, { duration, delay: index * CARD_STEP, fill: 'backwards' });
   });
 }

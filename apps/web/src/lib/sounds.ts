@@ -3,6 +3,7 @@
 export type SoundName =
   | 'match-point'
   | 'moon-glass'
+  | 'card-select'
   | 'card-play'
   | 'card-deal'
   | 'pass'
@@ -68,11 +69,10 @@ export function playSound(name: SoundName): void {
       case 'moon-glass':
         playGlassChime(ctx);
         break;
+      case 'card-select':
       case 'card-play':
-        playCardSound(ctx);
-        break;
       case 'card-deal':
-        playDealSound(ctx);
+        playCardSound(ctx, name);
         break;
       case 'pass':
         playPassSound(ctx);
@@ -128,47 +128,47 @@ function playGlassChime(ctx: AudioContext, pitch = 1) {
   }
 }
 
-function playCardSound(ctx: AudioContext): void {
-  // Short crisp click like placing a card
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.connect(gain);
-  gain.connect(ctx.destination);
+// Render the paper texture and the dull knock of the felt once per context.
+// Only the source and a little pitch variation change on repeated deals.
+const cards = {
+  'card-select': { duration: .035, attack: .001, paper: .095, knock: .038, frequency: 540 },
+  'card-deal':   { duration: .085, attack: .016, paper: .105, knock: 0, frequency: 0 },
+  'card-play':   { duration: .115, attack: .002, paper: .17, knock: .125, frequency: 165 },
+};
+type CardSound = keyof typeof cards;
+const samples = new WeakMap<AudioContext, Partial<Record<CardSound, AudioBuffer>>>();
 
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(800, ctx.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.05);
-
-  gain.gain.setValueAtTime(0.15, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
-
-  osc.start(ctx.currentTime);
-  osc.stop(ctx.currentTime + 0.08);
+function cardSample(ctx: AudioContext, name: CardSound) {
+  const { duration, attack, paper, knock, frequency } = cards[name];
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  // Subtract two low passes to keep the rustle in the mid/high frequencies.
+  const fast = 1 - Math.exp(-2 * Math.PI * 6300 / ctx.sampleRate);
+  const slow = 1 - Math.exp(-2 * Math.PI * 1050 / ctx.sampleRate);
+  let high = 0;
+  let low = 0;
+  for (let i = 0; i < data.length; i++) {
+    const t = i / ctx.sampleRate;
+    const noise = Math.random() * 2 - 1;
+    high += fast * (noise - high);
+    low += slow * (noise - low);
+    const envelope = Math.min(t / attack, 1) * (1 - t / duration) ** 3;
+    const tap = Math.sin(2 * Math.PI * frequency * t) * Math.exp(-45 * t);
+    data[i] = envelope * (paper * (high - low) + knock * tap);
+  }
+  return buffer;
 }
 
-function playDealSound(ctx: AudioContext): void {
-  // Soft swish
-  const bufferSize = ctx.sampleRate * 0.06;
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+function playCardSound(ctx: AudioContext, name: CardSound) {
+  let cache = samples.get(ctx);
+  if (!cache) {
+    cache = {};
+    samples.set(ctx, cache);
   }
-
   const source = ctx.createBufferSource();
-  source.buffer = buffer;
-
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'highpass';
-  filter.frequency.setValueAtTime(2000, ctx.currentTime);
-
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.08, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
-
-  source.connect(filter);
-  filter.connect(gain);
-  gain.connect(ctx.destination);
+  source.buffer = cache[name] ??= cardSample(ctx, name);
+  source.playbackRate.value = .96 + Math.random() * .08;
+  source.connect(ctx.destination);
   source.start();
 }
 

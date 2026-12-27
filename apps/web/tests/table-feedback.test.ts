@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDeck } from '@tienlen/engine';
+import { playCards } from '../src/components/game/table-motion';
 import { tableFeedback, standingsDelay, LANDING, CARD_STEP } from '../src/components/game/table-feedback';
 import { useGameStore } from '../src/stores/game-store';
 
@@ -73,6 +74,8 @@ test('each accepted play lands once through the 20-turn history rollover and fin
     const feedback = tableFeedback(previous, played);
     assert.equal(feedback.motion, 'play');
     assert.deepEqual(feedback.sounds[1], { name: 'card-play', delay: LANDING });
+    assert.deepEqual(feedback.localLanding, { delay: LANDING, pulse: 'play' });
+    assert.equal(tableFeedback(played, structuredClone(played)).localLanding, undefined);
     if (played.phase === 'gameEnd') {
       assert.equal(feedback.sounds.at(-1)?.name, 'win');
       assert.deepEqual(tableFeedback(played, structuredClone(played)).sounds, []);
@@ -97,10 +100,40 @@ test('a bomb replaces the ordinary landing sound and waits for the last card', t
   game.playCards('human', quad.map(card => card.id));
   const feedback = tableFeedback(start, game.getStateForPlayer('human'));
   assert.equal(feedback.impactAt, LANDING + 3 * CARD_STEP);
+  assert.deepEqual(feedback.localLanding, { delay: feedback.impactAt, pulse: 'bomb' });
+  const opponent = tableFeedback({ ...start, myPlayerId: 'ai0' }, game.getStateForPlayer('ai0'));
+  assert.equal(opponent.impactAt, feedback.impactAt);
+  assert.equal(opponent.localLanding, undefined);
   assert.ok(standingsDelay(game.getStateForPlayer('human').currentCombination) >= feedback.impactAt + 380);
   assert.equal(standingsDelay(null), 0);
   assert.deepEqual(feedback.sounds, [
     { name: 'card-deal', delay: 0 },
     { name: 'bomb', delay: LANDING + 3 * CARD_STEP },
   ]);
+});
+
+test('a pair flies from its own card centers and touches down on the last sound', () => {
+  const flights: { frames: Keyframe[]; duration: number; delay: number }[] = [];
+  const cards = ['3s', '3c'].map((id, i) => ({
+    dataset: { playCard: id },
+    getBoundingClientRect: () => ({ left: 100 + i * 70, top: 200, width: 64, height: 88 }),
+    animate(frames: Keyframe[], timing: { duration: number; delay: number }) {
+      flights.push({ frames, ...timing });
+    },
+  }));
+  const root = {
+    querySelector: () => cards[0],
+    querySelectorAll: (selector: string) => selector === '[data-play-card]' ? cards : [],
+  } as unknown as HTMLElement;
+  playCards(root, 'me', new Map([['3s', { x: 52, y: 444 }], ['3c', { x: 282, y: 444 }]]));
+  assert.deepEqual(flights.map(f => f.frames[0].translate), ['-80px 200px', '80px 200px']);
+  assert.deepEqual(flights.map(f => f.delay), [0, CARD_STEP]);
+  for (const { frames, duration } of flights) {
+    const contact = frames.find(frame => frame.translate === '0px 0px');
+    assert.ok(contact?.offset);
+    assert.equal(contact.offset * duration, LANDING);
+    assert.ok(frames.some(frame => Number(frame.scale) > 1 && frame.offset! < contact.offset!));
+    assert.equal(frames.at(-1)?.scale, '1');
+    assert.equal(frames.at(-1)?.translate, '0px 0px');
+  }
 });

@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ClientGameState } from '@tienlen/shared';
 import { playSound } from '../../lib/sounds';
+import { vibrateCard } from '../../lib/card-vibration';
 import { standingsDelay, tableFeedback } from './table-feedback';
 import { captureHand, dealCards, playCards } from './table-motion';
 import { animatePlayEffects } from './play-effects';
@@ -97,6 +98,7 @@ export function useTableFeedback(state: ClientGameState, connected: boolean) {
       const timer = window.setTimeout(() => {
         pending.delete(timer);
         playSound(name);
+        if (feedback.localLanding?.delay === delay) vibrateCard(feedback.localLanding.pulse);
       }, delay);
       // A quick reply can supersede a turn prompt, but the previous
       // player's landing and victory still happened.

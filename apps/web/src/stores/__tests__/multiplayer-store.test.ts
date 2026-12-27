@@ -32,7 +32,7 @@ class TestSocket extends EventEmitter {
     assert.ok(ms > 0 && ms <= 10000);
     return this;
   }
-  async emitWithAck(event: string, data: object) {
+  async emitWithAck(event: string, data: object): Promise<{ success: boolean; room: RoomState } | { error: string }> {
     this.sent.push([event, data]);
     return { success: true, room };
   }
@@ -155,6 +155,43 @@ test('Date Night requests and cancels the current hand only, then deals without 
   assert.equal(state().roomCode, room.code);
   state().requestRematch();
   assert.equal(socket.sent.length, 3);
+});
+
+for (const cancel of [false, true]) {
+  test(`a late Date Night ${cancel ? 'cancel timeout' : 'duplicate tap rejection'} cannot overwrite the next hand`, async () => {
+    const { socket, state } = setup();
+    await state().enterTableForTwo(undefined, undefined, 3);
+    const dateNight = { bestOf: 3 as const, winners: ['me'], interrupted: false };
+    socket.emit('game_started', { ...game, phase: 'gameEnd', matchId: 'one', dateNight });
+    state().requestRematch();
+    if (cancel) socket.emit('room_updated', { ...room, rematchOffer: { matchId: 'one', playerId: 'me' } });
+
+    const late = Promise.withResolvers<{ error: string }>();
+    socket.emitWithAck = (event, data) => {
+      socket.sent.push([event, data]);
+      return late.promise;
+    };
+    state().requestRematch();
+    assert.deepEqual(socket.sent.at(-1), ['date_ready', { matchId: 'one', ready: !cancel }]);
+    socket.emit('game_started', { ...game, matchId: 'two', dateNight });
+    if (cancel) late.reject(new Error('operation has timed out'));
+    else late.resolve({ error: 'Invalid rematch request' });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(state().gameState?.matchId, 'two');
+    assert.equal(state().error, null);
+  });
+}
+
+test('Date Night still reports a rematch failure on the same results screen', async () => {
+  const { socket, state } = setup();
+  await state().enterTableForTwo(undefined, undefined, 3);
+  const dateNight = { bestOf: 3 as const, winners: ['me'], interrupted: false };
+  socket.emit('game_started', { ...game, phase: 'gameEnd', matchId: 'one', dateNight });
+  socket.emitWithAck = async () => ({ error: 'Both players must be connected' });
+  state().requestRematch();
+  socket.emit('room_updated', room);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(state().error, 'Both players must be connected');
 });
 
 test('gameEnd survives room updates, rematch returns to a fresh waiting room', async () => {

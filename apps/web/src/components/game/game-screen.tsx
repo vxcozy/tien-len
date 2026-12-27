@@ -6,6 +6,7 @@ import type { ClientGameState, Combination, RoomState } from '@tienlen/shared';
 import { DateScore } from './date-night';
 import { TableReactions } from './table-reactions';
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from '../../lib/sounds';
+import { cardVibration, setCardVibration, vibrateCard } from '../../lib/card-vibration';
 import { useTableFeedback } from './use-table-feedback';
 import { standingsDelay } from './table-feedback';
 import { CardFan } from '../card/card-fan';
@@ -48,6 +49,28 @@ interface GameScreenProps {
   error?: string | null;
   onReplay?: () => void;
   onExit: () => void;
+}
+
+function VibrationSwitch() {
+  const [enabled, setEnabled] = useState(cardVibration);
+  if (enabled === null) return null;
+  return (
+    <button type="button" role="switch" aria-label="Card vibration" aria-checked={enabled}
+      className="mb-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-white/5 px-3 text-sm font-bold"
+      onClick={() => {
+        setCardVibration(!enabled);
+        setEnabled(!enabled);
+      }}>
+      Card vibration
+      <span className={enabled ? 'text-gold' : 'text-text-muted'}>{enabled ? 'On' : 'Off'}</span>
+    </button>
+  );
+}
+
+function selectionFeedback() {
+  vibrateCard('select');
+  // A swipe can finish on pointerup before the first click unlocks audio.
+  void unlockSound().then(() => playSound('card-select'));
 }
 
 function SoundSwitch() {
@@ -140,6 +163,7 @@ export function GameScreen({ state, actions, code, room, solo, connected = true,
               <path d="M3 4v6h6M4 9a9 9 0 1 1 1 9M12 7v6l4 2"/>
             </svg>
           }>
+            <VibrationSwitch />
             {!ended && <HandGoals profile={profile} game={state} />}
             <GameLog history={state.turnHistory} />
           </Panel>
@@ -174,9 +198,9 @@ export function GameScreen({ state, actions, code, room, solo, connected = true,
               <Hand cards={state.myHand} selectedCardIds={actions.selectedCardIds}
                 onToggleRange={ids => {
                   actions.toggleCards(ids);
-                  playSound('card-play');
+                  selectionFeedback();
                 }}
-                onToggleSelect={id => { actions.toggleCard(id); playSound('card-play'); }} disabled={!myTurn} />
+                onToggleSelect={id => { actions.toggleCard(id); selectionFeedback(); }} disabled={!myTurn} />
               <GameControls
                 deadline={connected && !ended ? state.turnDeadline : undefined}
                 grid={grid} onSwitchView={() => setGrid(value => !value)}

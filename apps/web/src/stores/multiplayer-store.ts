@@ -273,6 +273,9 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
         reply = { error: 'The server did not respond. Please try again.' };
       }
       if (attempt !== revision) return null;
+      // Date Night deals directly without a lobby reset. A late vote or
+      // cancellation belongs to the results screen that sent it.
+      if (event === 'date_ready' && 'matchId' in data && data.matchId !== get().gameState?.matchId) return null;
       if (reply?.error || !reply) {
         set({ error: reply?.error || 'Invalid response from the server.' });
         return null;
