@@ -1,4 +1,5 @@
 import type { ClientGameState } from '@tienlen/shared';
+import { routeBonus, stopCount, type AdventureStop } from './adventure';
 import { advanceGoals, prizes, type Progress } from './challenges';
 
 export type ThemeId = 'harbor' | 'blossom' | 'bamboo' | 'market' | 'moonlit';
@@ -13,6 +14,7 @@ export interface Profile {
   wins: number;
   xp: number;
   dailyGames: number;
+  adventurePlaces: number[];
   date: string;
   lanterns: number;
   moonlitGift: boolean;
@@ -72,6 +74,7 @@ export interface Reward {
   matchId: string;
   xp: number;
   dailyBonus: boolean;
+  adventureBonus?: boolean;
   challenges: string[];
   newLevel: boolean;
   unlocks: string[];
@@ -84,7 +87,7 @@ export interface Collection extends Profile {
 
 export function newCollection(date: string): Collection {
   return { equipped: { ...starter }, games: 0, wins: 0, xp: 0, date, dailyGames: 0,
-    lanterns: 0, moonlitGift: false, progress: {}, recent: [] };
+    adventurePlaces: [], lanterns: 0, moonlitGift: false, progress: {}, recent: [] };
 }
 
 export function openMoonlitGift(profile: Collection): Collection {
@@ -96,7 +99,7 @@ export function equip(profile: Collection, choice: Loadout): Collection {
   return { ...profile, equipped: { theme: choice.theme, back: choice.back, portrait: choice.portrait } };
 }
 
-export function creditMatch(profile: Collection, game: ClientGameState): Collection {
+export function creditMatch(profile: Collection, game: ClientGameState, stop?: AdventureStop): Collection {
   const { matchId, phase, finishOrder, myPlayerId, players } = game;
   // A walkover where nobody emptied their hand is not a played game.
   if (!matchId || phase !== 'gameEnd' || profile.recent.includes(matchId) ||
@@ -107,12 +110,27 @@ export function creditMatch(profile: Collection, game: ClientGameState): Collect
   const me = players.find(player => player.id === myPlayerId);
   if (!me || (!me.isActive && me.handSize > 0)) return profile;
 
+  const adventurePlaces = [...profile.adventurePlaces];
+  if (stop) {
+    const { date, index } = stop;
+    if (date !== profile.date || index > adventurePlaces.length || index >= stopCount) return profile;
+    const place = finishOrder.indexOf(myPlayerId) + 1;
+    // Replaying the same deal can improve a finish, but never pays twice.
+    if (index < adventurePlaces.length) {
+      if (adventurePlaces[index] <= place) return profile;
+      adventurePlaces[index] = place;
+      return { ...profile, adventurePlaces };
+    }
+    adventurePlaces.push(place);
+  }
+
+  const adventureBonus = !!stop && adventurePlaces.length === stopCount;
   const won = finishOrder[0] === myPlayerId;
   const dailyBonus = profile.dailyGames === 1;
-  const xp = 20 + (won ? 20 : 0) + (dailyBonus ? 20 : 0);
+  const xp = 20 + (won ? 20 : 0) + (dailyBonus ? 20 : 0) + (adventureBonus ? routeBonus : 0);
   const { progress, earned } = advanceGoals(profile, game);
   const next: Collection = {
-    ...profile, games: profile.games + 1, wins: profile.wins + Number(won),
+    ...profile, adventurePlaces, games: profile.games + 1, wins: profile.wins + Number(won),
     xp: profile.xp + xp, dailyGames: profile.dailyGames + 1,
     progress, lanterns: profile.lanterns + earned.length,
     // Multiple clients can receive the same final snapshot. Bound the local history.
@@ -121,7 +139,7 @@ export function creditMatch(profile: Collection, game: ClientGameState): Collect
   const unlocks = categories.flatMap(key => catalog[key]
     .filter(entry => !entry.unlocked(profile) && entry.unlocked(next))
     .map(entry => entry.name));
-  next.reward = { matchId, xp, dailyBonus, challenges: earned,
+  next.reward = { matchId, xp, dailyBonus, adventureBonus, challenges: earned,
     newLevel: levelFor(next.xp) > levelFor(profile.xp), unlocks };
   return next;
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
+import { dailyDraw, type AdventureStop } from '../lib/adventure';
 import { TienLenGame, SimpleAI, detectCombination, type Difficulty } from '@tienlen/engine';
 import type { ClientGameState, Combination } from '@tienlen/shared';
 import { canPlayCards, orderHand, toggleCards } from './hand';
@@ -20,6 +21,8 @@ interface GameStore {
 
   // Actions
   startSinglePlayer: (playerCount?: number) => void;
+  adventure?: AdventureStop;
+  startAdventure: (stop: AdventureStop) => void;
   exitSinglePlayer: () => void;
   toggleCards: (ids: string[]) => void;
   toggleCard: (cardId: string) => void;
@@ -40,6 +43,10 @@ function choosePlay(state: ClientGameState, ai: SimpleAI) {
   const danger = state.players.some(player => player.id !== state.myPlayerId &&
     player.isActive && !player.hasPassed && player.handSize === 1);
   return ai.selectPlay(state.myHand, state.currentCombination, state.isFirstTurnOfGame, danger);
+}
+
+function seatsFor(rivals: string[]) {
+  return [{ id: 'human', name: 'You' }, ...rivals.map((name, i) => ({ id: `ai${i}`, name }))];
 }
 
 let aiTimer: ReturnType<typeof setTimeout> | undefined;
@@ -66,12 +73,12 @@ export const useGameStore = create<GameStore>((set, get) => {
     const id = game.getCurrentPlayerId();
     const state = game.getStateForPlayer(id);
     const rival = rivalFor(state.players[state.currentPlayerIndex].name);
-    const play = choosePlay(state, new SimpleAI(rival?.style, get().difficulty));
+    const play = choosePlay(state, new SimpleAI(rival?.style, get().adventure?.difficulty ?? get().difficulty));
     if (play) game.playCards(id, play);
     else game.pass(id);
   }
 
-  function deal(seats: { id: string; name: string }[], series: Series) {
+  function deal(seats: { id: string; name: string }[], series: Series, adventure?: AdventureStop) {
     clearTimeout(aiTimer);
     const game = new TienLenGame(seats.map(p => p.id), new Map(seats.map(p => [p.id, p.name])), {
       instantWins: {
@@ -79,8 +86,8 @@ export const useGameStore = create<GameStore>((set, get) => {
         threeConsecutiveTriples: false, twoPlusBombs: false,
       },
     }, series.games === 0);
-    game.start();
-    set({ game, series, mode: 'singleplayer', descending: false,
+    game.start(adventure ? dailyDraw(adventure.seed) : undefined);
+    set({ game, series, adventure, mode: 'singleplayer', descending: false,
       selectedCardIds: new Set(), clientState: game.getStateForPlayer('human') });
     if (!get().isMyTurn()) aiTimer = setTimeout(() => takeTurn(game), 800);
   }
@@ -99,13 +106,14 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     startSinglePlayer: (playerCount = 4) => {
       const previous = get().clientState?.players.map(player => player.name);
-      const rivals = drawRivals(playerCount - 1, previous);
-      deal([{ id: 'human', name: 'You' }, ...rivals.map((name, i) => ({ id: `ai${i}`, name }))], newSeries());
+      deal(seatsFor(drawRivals(playerCount - 1, previous)), newSeries());
     },
+
+    startAdventure: stop => deal(seatsFor(stop.rivals), newSeries(), stop),
 
     rematch: () => {
       const { clientState, series } = get();
-      if (clientState?.phase !== 'gameEnd') return;
+      if (clientState?.phase !== 'gameEnd' || get().adventure) return;
       // Rotate the whole ring to put the winner first without swapping neighbors.
       const { players, finishOrder } = clientState;
       const lead = players.findIndex(player => player.id === finishOrder[0]);
@@ -125,7 +133,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       clearTimeout(aiTimer);
       aiTimer = undefined;
       set({ game: null, clientState: null, selectedCardIds: new Set(), descending: false,
-        series: newSeries(), mode: 'idle' });
+        series: newSeries(), adventure: undefined, mode: 'idle' });
     },
 
     toggleCard: id => get().toggleCards([id]),

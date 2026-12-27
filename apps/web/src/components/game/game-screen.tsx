@@ -95,11 +95,13 @@ export function GameScreen({ state, actions, code, room, solo, connected = true,
   const ended = state.phase === 'gameEnd';
   const { profile, saved } = useCollection();
   const { portrait } = profile.equipped;
-  const theme = state.settings.tableForTwo ? 'moonlit' : profile.equipped.theme;
-  const back = state.settings.tableForTwo ? 'moonlit' : profile.equipped.back;
+  const adventure = solo?.adventure;
+  const retry = adventure && profile.adventurePlaces[adventure.index] !== undefined;
+  const theme = state.settings.tableForTwo ? 'moonlit' : adventure?.theme ?? profile.equipped.theme;
+  const back = state.settings.tableForTwo ? 'moonlit' : adventure?.back ?? profile.equipped.back;
   useEffect(() => {
-    if (state.phase === 'gameEnd') collection.finish(state);
-  }, [state]);
+    if (state.phase === 'gameEnd') collection.finish(state, adventure);
+  }, [state, adventure]);
   const hold = ended ? standingsDelay(state.currentCombination) : 0;
   const [results, setResults] = useState(ended);
   if (results && !ended) setResults(false);
@@ -143,7 +145,7 @@ export function GameScreen({ state, actions, code, room, solo, connected = true,
               <button className="btn-secondary mt-5 w-full" onClick={onExit}>Leave Room</button>
             </Panel>
           ) : (
-            <button aria-label="Back to home" className="size-11 text-3xl" onClick={onExit}>‹</button>
+            <button aria-label={adventure ? 'Back to route' : 'Back to home'} className="size-11 text-3xl" onClick={onExit}>‹</button>
           )}
           {solo ? (
             <>
@@ -164,7 +166,11 @@ export function GameScreen({ state, actions, code, room, solo, connected = true,
             </svg>
           }>
             <VibrationSwitch />
-            {!ended && <HandGoals profile={profile} game={state} />}
+            {!ended && (adventure && profile.date !== adventure.date ? (
+              <p className="mb-4">A new route is ready. This hand won’t count toward today’s goals.</p>
+            ) : retry ? (
+              <p className="mb-4">Replays can improve your best place. You’ve already earned this stop’s rewards.</p>
+            ) : <HandGoals profile={profile} game={state} />)}
             <GameLog history={state.turnHistory} />
           </Panel>
         </header>

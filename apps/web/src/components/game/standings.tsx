@@ -12,6 +12,7 @@ import { Avatar } from './avatar';
 import { Confetti } from './confetti';
 import { winCount, type SoloTable } from './solo-series';
 import { levels } from '../../lib/rivalries';
+import { routeBonus, stopCount } from '../../lib/adventure';
 import { ChallengeReward } from '../collection/challenge-progress';
 import { Fireworks } from '../gift/fireworks';
 import { prizes } from '../../lib/challenges';
@@ -81,7 +82,11 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
   }));
   const winner = places[0];
   const won = winner?.id === state.myPlayerId;
-  const series = solo?.series;
+  const adventure = solo?.adventure;
+  const series = adventure ? undefined : solo?.series;
+  const today = adventure && profile?.date === adventure.date;
+  const best = adventure && today ? profile?.adventurePlaces[adventure.index] : undefined;
+  const finalStop = adventure && adventure.index === stopCount - 1;
   const date = state.dateNight;
   const broken = series?.brokenStreak;
   const previous = broken && places.find(player => player.id === broken.playerId);
@@ -89,18 +94,31 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
   const portrait = profile?.equipped.portrait;
   const reward = profile?.reward;
   const newBack = prizes.some(prize => reward?.unlocks.includes(prize.name));
+  const celebrate = date?.champion || finalStop || (won && !date?.interrupted);
+  const moonlit = state.settings.tableForTwo || (adventure?.theme ?? profile?.equipped.theme) === 'moonlit';
+
+  function heading() {
+    if (adventure && !today) return 'New day, new route';
+    if (adventure) return finalStop ? 'Voyage complete!' : 'Stop complete!';
+    if (date?.champion) return 'Date Night Champion';
+    if (date?.interrupted) return 'Series ended';
+    return won ? 'You Won!' : 'Game Over';
+  }
 
   return (
     <main className="standings" data-series={solo ? 'solo' : undefined}>
       <Harbor showBoats />
-      {(date?.champion || (won && !date?.interrupted)) && (state.settings.tableForTwo || profile?.equipped.theme === 'moonlit'
+      {celebrate && (moonlit
         ? <div className="moonlit-victory"><Fireworks /></div>
         : <VictoryConfetti />)}
       <div className="standings-content">
         <header>
-          {solo && <p className="series-heading">{levels[solo.difficulty]} · Game {solo.series.games}</p>}
+          {solo && <p className="series-heading">{levels[solo.difficulty]} · {adventure
+            ? `Stop ${adventure.index + 1} of ${stopCount}` : `Game ${solo.series.games}`}</p>}
           {winner && !date?.interrupted && <WinnerCrest name={winner.name} portrait={won ? portrait : undefined} />}
-          <h1 className="font-brush">{date?.champion ? 'Date Night Champion' : date?.interrupted ? 'Series ended' : won ? 'You Won!' : 'Game Over'}</h1>
+          <h1 className="font-brush">{heading()}</h1>
+          {adventure && <p className="series-note" role="status">{!today ? 'A new route is ready for today.'
+            : best ? `Your place #${state.finishOrder.indexOf(state.myPlayerId) + 1} · Best today #${best}` : 'Recording your finish…'}</p>}
           {date && <DateResult date={date} state={state} />}
           {winner && !date?.champion && !date?.interrupted && (
             <p className="standings-winner">
@@ -122,6 +140,7 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
             <div>
               <strong>+{reward.xp} XP</strong>
               {reward.dailyBonus && <span>Daily bonus included</span>}
+              {reward.adventureBonus && <span>Includes {routeBonus} XP for the voyage</span>}
               <b>{reward.newLevel ? 'New level' : 'Level'} {levelFor(profile.xp)}</b>
             </div>
             <progress aria-label="XP this level" max={100} value={profile.xp % 100} />
@@ -149,7 +168,16 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
           ))}
         </ol>
         {alert}
-        {date && room && onReplay ? (
+        {adventure ? (
+          <button type="button" className="btn-primary" disabled={today && !best}
+            onClick={() => {
+              if (finalStop || !today) return onExit();
+              unlockSound();
+              solo.nextStop();
+            }}>
+            {finalStop || !today ? 'View route' : 'Next stop'}
+          </button>
+        ) : date && room && onReplay ? (
           <DateReplay state={state} room={room} connected={connected} onReplay={onReplay} />
         ) : onReplay ? (
           <button type="button" className="btn-primary" disabled={!connected}
@@ -159,17 +187,23 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
         ) : (
           <p role="status">Waiting for the host to start a rematch.</p>
         )}
-        {solo && <p className="series-note">Same rivals · Winner leads</p>}
+        {series && <p className="series-note">Same rivals · Winner leads</p>}
         <div className="standings-actions">
-          {solo && (
+          {solo && !adventure && (
             <button type="button" className="standings-exit" onClick={() => {
               unlockSound();
               solo.newRivals();
             }}>New rivals</button>
           )}
-          <button type="button" className="standings-exit" onClick={onExit}>
-            {code ? 'Leave Room' : 'Back to home'}
-          </button>
+          {adventure && today && onReplay && (
+            <button type="button" className="standings-exit" disabled={!best}
+              onClick={() => { unlockSound(); onReplay(); }}>Retry this deal</button>
+          )}
+          {(!adventure || (today && !finalStop)) && (
+            <button type="button" className="standings-exit" onClick={onExit}>
+              {code ? 'Leave Room' : adventure ? 'Back to route' : 'Back to home'}
+            </button>
+          )}
         </div>
       </div>
     </main>

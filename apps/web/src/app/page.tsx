@@ -28,6 +28,14 @@ export default function HomePage() {
         <Avatar name="You" portrait={profile.equipped.portrait} size="sm" />
         <span>Collection<small>Level {levelFor(profile.xp)}</small></span>
       </Link>
+      <Link className="voyage-link" href="/adventure" aria-label="Daily Solo Adventure">
+        <svg viewBox="0 0 32 30" width="28" fill="currentColor" aria-hidden="true">
+          <path d="M14 1v17H4Q10 12 14 1M17 3q9 5 10 15H17Z" fill="#ffedb6"/>
+          <path d="M1 20h30l-6 6H7Z" fill="#ff9872"/>
+          <path d="M3 28h26l-9 2H9Z"/>
+        </svg>
+        <span>Adventure<small>{profile.adventurePlaces.length ? `${profile.adventurePlaces.length}/3 stops` : 'Daily solo'}</small></span>
+      </Link>
       <HarborGift opened={profile.moonlitGift} saved={saved}
         equipped={profile.equipped.theme === 'moonlit' && profile.equipped.back === 'moonlit'}
         onPlay={() => router.push('/game/solo')} />
