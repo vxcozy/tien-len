@@ -81,6 +81,25 @@ for (const length of [3, 5] as const) {
   });
 }
 
+test('paired hearts survive reconnects and accumulate for both partners until a new series', t => {
+  const { room, manager } = start(t, ['b'], 30, undefined, 3);
+  for (const count of [1, 2]) {
+    const id = room.getGameStateForPlayer('a')!.matchId!;
+    assert.equal(room.sendHeart('a', id)?.paired, false);
+    assert.equal(room.sendHeart('b', id)?.paired, true);
+    assert.equal(room.sendHeart('a', id), null);
+    manager.handlePlayerDisconnect('a');
+    manager.handlePlayerReconnect('a');
+    assert.equal(room.getGameStateForPlayer('a')!.pairedHearts, undefined);
+    playHand(room);
+    for (const player of ['a', 'b']) assert.equal(room.getGameStateForPlayer(player)!.pairedHearts, count);
+    room.setDateReady('a', id, true);
+    room.setDateReady('b', id, true);
+  }
+  playHand(room);
+  assert.equal(room.getGameStateForPlayer('a')!.pairedHearts, 0);
+});
+
 test('a comeback from 0–1 keeps wins with their owners when the leader changes', t => {
   // Keep the standard deck order so the second seat can beat the first 3 with a 4.
   t.mock.method(Math, 'random', () => .99999);
@@ -185,6 +204,13 @@ test('table hearts pair once per exchange without changing either hand or the tu
   room.markReconnected('b');
   assert.equal(room.sendHeart('a', matchId)?.paired, false);
   assert.deepEqual(room.getPlayerIds().map(id => room.getGameStateForPlayer(id)), before);
+  playHand(room);
+  assert.equal(room.getGameStateForPlayer('a')!.pairedHearts, 1);
+  room.endGame('a');
+  room.setReady('b', true);
+  room.startGame();
+  playHand(room);
+  assert.equal(room.getGameStateForPlayer('b')!.pairedHearts, 0);
 });
 
 test('a two-seat invite survives sharing, reserves both seats and expires after grace', t => {

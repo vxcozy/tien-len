@@ -23,6 +23,7 @@ export class Room {
   private rematchOffer?: RoomState['rematchOffer'];
   private lastReactionAt = new Map<string, number>();
   private lastHeartAt = new Map<string, number>();
+  private pairedHearts = 0;
   private awaitingReply?: { playerId: string; until: number };
   private disconnectTimers: Map<string, NodeJS.Timeout> = new Map();
   private turn?: { playerId: string; deadline: number; timer: NodeJS.Timeout };
@@ -180,6 +181,7 @@ export class Room {
     this.rematchOffer = undefined;
     this.lastReactionAt.clear();
     this.lastHeartAt.clear();
+    if (!this.earlierWinners.length) this.pairedHearts = 0;
     this.awaitingReply = undefined;
     this.game.start();
     this.startTurnClock();
@@ -188,6 +190,7 @@ export class Room {
   getGameStateForPlayer(playerId: string): ClientGameState | null {
     if (!this.game || !this.hasPlayer(playerId)) return null;
     const state = this.game.getStateForPlayer(playerId);
+    if (this.settings.tableForTwo && state.phase === 'gameEnd') state.pairedHearts = this.pairedHearts;
     if (this.settings.bestOf) state.dateNight = this.dateNightScore();
     if (this.turn) state.turnDeadline = this.turn.deadline;
     return state;
@@ -222,6 +225,7 @@ export class Room {
 
     const pending = this.awaitingReply;
     const paired = !!pending && pending.playerId !== playerId && now < pending.until;
+    if (paired) this.pairedHearts++;
     this.lastHeartAt.set(playerId, now);
     this.awaitingReply = paired ? undefined : { playerId, until: now + HEART_REPLY_MS };
     return { matchId, playerId, paired };

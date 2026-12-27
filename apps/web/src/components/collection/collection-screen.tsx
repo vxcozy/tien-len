@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { dailyGoals } from '../../lib/challenges';
 import {
   catalog, categories, isUnlocked, levelFor, type Category, type EquipChoice, type Loadout, type Profile,
@@ -126,6 +127,10 @@ export function CollectionScreen({ initialCategory = 'theme', profile, onEquip, 
         <button className="btn-utility" type="button" onClick={onBack}>Back</button>
         <h1>Collection</h1>
       </header>
+      <Link className="album-link" href="/keepsakes">
+        <span aria-hidden="true">♥</span> Keepsakes
+        <small>{profile.keepsakes.length ? `${profile.keepsakes.length} saved` : 'Table for Two'} ›</small>
+      </Link>
       <Progress profile={profile} />
       <Sample look={preview} />
 

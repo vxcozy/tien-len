@@ -1,4 +1,5 @@
 import type { ClientGameState } from '@tienlen/shared';
+import type { Keepsake } from './keepsakes';
 import { routeBonus, stopCount, type AdventureStop } from './adventure';
 import { advanceGoals, prizes, type Progress } from './challenges';
 
@@ -15,6 +16,7 @@ export interface Profile {
   xp: number;
   dailyGames: number;
   adventurePlaces: number[];
+  keepsakes: Keepsake[];
   date: string;
   lanterns: number;
   moonlitGift: boolean;
@@ -87,7 +89,7 @@ export interface Collection extends Profile {
 
 export function newCollection(date: string): Collection {
   return { equipped: { ...starter }, games: 0, wins: 0, xp: 0, date, dailyGames: 0,
-    adventurePlaces: [], lanterns: 0, moonlitGift: false, progress: {}, recent: [] };
+    adventurePlaces: [], keepsakes: [], lanterns: 0, moonlitGift: false, progress: {}, recent: [] };
 }
 
 export function openMoonlitGift(profile: Collection): Collection {

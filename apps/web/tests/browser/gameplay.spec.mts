@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -103,6 +104,116 @@ test('home, solo, sort, selection and a legal move', async ({ page }, info) => {
   expect(errors).toEqual([]);
 });
 
+async function finishHand(host: Page, guest: Page, info: TestInfo) {
+  await Promise.race([turn(host).waitFor(), turn(guest).waitFor()]);
+  const [lead, other] = await turn(host).isVisible() ? [host, guest] : [guest, host];
+  for (let remaining = 13; remaining > 0; remaining--) {
+    await expect(turn(lead)).toBeVisible();
+    await expect(button(lead, 'Pass')).toBeDisabled();
+    await expect(cards(lead)).toHaveCount(remaining);
+    await selectFirst(lead);
+    await press(button(lead, 'Play 1'));
+    if (remaining > 1) {
+      await expect(turn(other)).toBeVisible();
+      if (remaining === 13) {
+        const table = other.getByRole('group', { name: 'Cards on the table' });
+        await expect(table).toBeInViewport({ ratio: 0.99 });
+        await expect(table.locator('.card-back-pattern')).toHaveCount(0);
+        await capture(other, info, 'played');
+      }
+      await press(button(other, 'Pass'));
+    }
+  }
+  await expect(lead.getByText('You Won!', { exact: true })).toBeVisible();
+  await expect(other.getByText('Game Over', { exact: true })).toBeVisible();
+  return lead;
+}
+
+test('Table for Two lets each partner keep a private postcard and download the winning play', async ({ page: host, browser }, info) => {
+  const guest = await browser.newPage();
+  const errors: string[] = [];
+  watch(host, errors);
+  watch(guest, errors);
+  try {
+    await host.goto('/together');
+    await host.getByRole('radio', { name: 'Single' }).check();
+    await host.getByLabel('Your name').fill('Bảo');
+    await press(button(host, 'Create a table'));
+    await expect(host).toHaveURL(/\/lobby\/[A-Z2-9]{6}$/);
+    await guest.goto('/together/' + host.url().split('/').pop());
+    await guest.getByLabel('Your name').fill('Mai');
+    await press(button(guest, 'Join the table'));
+    await press(button(guest, 'Ready Up'));
+    await press(button(host, 'Start Game'));
+    const make = button(host, 'Make a keepsake');
+    await expect(cards(host).first().or(make)).toBeVisible();
+    const instant = await make.isVisible();
+    if (!instant) {
+      await press(button(host, 'Send a heart to Mai'));
+      await expect(guest.getByText('A heart from Bảo', { exact: true })).toBeVisible();
+      await press(button(guest, 'Send a heart to Bảo'));
+      await finishHand(host, guest, info);
+    }
+    await press(make);
+    const art = host.locator('.keepsake-card');
+    await expect(art).toHaveAccessibleName(instant ? /Instant win/ : /Winning play .*1 heart exchange/);
+    const caption = 'Một ván nữa? ♥';
+    await host.getByLabel(/A line to remember/).fill(caption);
+    await press(button(host, 'Save to album'));
+    await expect(host.getByText(/Saved in Collection/)).toBeVisible();
+    await press(button(guest, 'Make a keepsake'));
+    await expect(guest.getByLabel(/A line to remember/)).toHaveValue('');
+    await press(button(host, 'Close keepsake'));
+    await expect(button(host, 'View keepsake')).toBeVisible();
+
+    await host.goto('/collection');
+    await press(host.getByRole('link', { name: /Keepsakes/ }));
+    await expect(host).toHaveURL('/keepsakes');
+    await host.reload();
+    await press(host.getByRole('button', { name: caption }));
+    await expect(art).toHaveAccessibleName(/Một ván nữa\? ♥/);
+    await expect(art).toBeInViewport({ ratio: .99 });
+    await capture(host, info, 'postcard');
+    const downloading = host.waitForEvent('download');
+    await press(button(host, 'Download PNG'));
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe('moonlit-harbor.png');
+    const png = await readFile(await download.path());
+    expect(png.toString('ascii', 1, 4)).toBe('PNG');
+    // A valid PNG can still be missing the nested harbor SVG or the winning play.
+    const picture = await host.evaluate(async data => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + data;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 400;
+      canvas.height = 552;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(image, 0, 0, 400, 552);
+      const sky = ctx.getImageData(20, 20, 1, 1).data;
+      const moon = ctx.getImageData(200, 40, 1, 1).data;
+      const play = ctx.getImageData(185, 415, 30, 44).data;
+      return {
+        width: image.naturalWidth, height: image.naturalHeight,
+        moonlit: sky[2] > sky[0] && moon[0] > 220,
+        ink: play.some((value, i) => i % 4 === 1 && value < 120),
+      };
+    }, png.toString('base64'));
+    expect(picture).toEqual({ width: 1200, height: 1656, moonlit: true, ink: true });
+
+    await press(button(host, 'Remove…'));
+    await press(button(host, 'Cancel'));
+    await press(button(host, 'Remove…'));
+    await press(button(host, 'Remove'));
+    await expect(host.getByText('Two seats under the moon')).toBeVisible();
+    await host.reload();
+    await expect(host.getByText('Two seats under the moon')).toBeVisible();
+    expect(errors).toEqual([]);
+  } finally {
+    await guest.close();
+  }
+});
+
 test('two players can finish a hand, reconnect and play again', async ({ page: host, browser }, info) => {
   const errors: string[] = [];
   const guest = await browser.newPage();
@@ -143,27 +254,7 @@ test('two players can finish a hand, reconnect and play again', async ({ page: h
     await checkHand(guest);
     await expect.poll(() => cards(guest).allTextContents()).toEqual(before);
     await capture(guest, info, 'rejoined');
-    await Promise.race([turn(host).waitFor(), turn(guest).waitFor()]);
-    const [lead, other] = await turn(host).isVisible() ? [host, guest] : [guest, host];
-    for (let remaining = 13; remaining > 0; remaining--) {
-      await expect(turn(lead)).toBeVisible();
-      await expect(button(lead, 'Pass')).toBeDisabled();
-      await expect(cards(lead)).toHaveCount(remaining);
-      await selectFirst(lead);
-      await press(button(lead, 'Play 1'));
-      if (remaining > 1) {
-        await expect(turn(other)).toBeVisible();
-        if (remaining === 13) {
-          const table = other.getByRole('group', { name: 'Cards on the table' });
-          await expect(table).toBeInViewport({ ratio: 0.99 });
-          await expect(table.locator('.card-back-pattern')).toHaveCount(0);
-          await capture(other, info, 'played');
-        }
-        await press(button(other, 'Pass'));
-      }
-    }
-    await expect(lead.getByText('You Won!', { exact: true })).toBeVisible();
-    await expect(other.getByText('Game Over', { exact: true })).toBeVisible();
+    const lead = await finishHand(host, guest, info);
     await expect(host.getByText('#2', { exact: true }).locator('..')).toHaveCSS('opacity', '1');
     await capture(host, info, 'results');
     await press(replay);
