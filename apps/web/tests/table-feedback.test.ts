@@ -11,6 +11,23 @@ function deal(t: test.TestContext, players = 2) {
   return useGameStore.getState().game!;
 }
 
+test('match point sounds once on the deciding deal and stays quiet on repeated snapshots', t => {
+  const game = deal(t);
+  const hand = game.getStateForPlayer('human');
+  const dateNight = { bestOf: 5 as const, winners: ['human', 'ai0'], interrupted: false };
+  const regular = { ...hand, dateNight };
+  const point = { ...hand, dateNight: { ...dateNight, winners: ['human', 'ai0', 'human', 'ai0'] } };
+  const isPoint = (sound: { name: string }) => sound.name === 'match-point';
+  assert.ok(!tableFeedback(null, regular).sounds.some(isPoint));
+  assert.equal(tableFeedback({ ...regular, phase: 'gameEnd' }, point).sounds.filter(isPoint).length, 1);
+  assert.ok(!tableFeedback(point, { ...point }).sounds.some(isPoint));
+  const interrupted = {
+    ...point, phase: 'gameEnd' as const, finishOrder: ['human', 'ai0'],
+    dateNight: { ...point.dateNight, interrupted: true },
+  };
+  assert.deepEqual(tableFeedback(point, interrupted).sounds, []);
+});
+
 test('the final response travels even if it clears the pile and immediately earns the lead', t => {
   const game = deal(t, 3);
   const hands = game.getFullState().hands;

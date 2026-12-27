@@ -18,6 +18,7 @@ export type {
 export { DEFAULT_GAME_SETTINGS } from './types/game';
 export type { RoomPhase, RoomState, RoomPlayer, RoomInfo } from './types/room';
 export type { ClientToServerEvents, ServerToClientEvents, TableHeart } from './types/socket-events';
+export { REACTIONS, type TableReaction } from './types/socket-events';
 export type { User, AuthPayload } from './types/user';
 
 // Constants
@@ -26,7 +27,7 @@ export {
   MIN_PLAYERS, MAX_PLAYERS, STANDARD_PLAYERS, TOTAL_CARDS,
   MIN_SEQUENCE_LENGTH,
   RECONNECT_TIMEOUT_MS, ROOM_CODE_LENGTH,
-  HEART_COOLDOWN_MS, HEART_REPLY_MS,
+  HEART_COOLDOWN_MS, HEART_REPLY_MS, REACTION_COOLDOWN_MS,
 } from './constants/game';
 export { C2S, S2C } from './constants/events';
 

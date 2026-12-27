@@ -1,6 +1,7 @@
 'use client';
 
 export type SoundName =
+  | 'match-point'
   | 'moon-glass'
   | 'card-play'
   | 'card-deal'
@@ -61,6 +62,9 @@ export function playSound(name: SoundName): void {
   if (!enabled || !ctx || ctx.state !== 'running' || document.hidden) return;
   try {
     switch (name) {
+      case 'match-point':
+        playGlassChime(ctx, .48);
+        break;
       case 'moon-glass':
         playGlassChime(ctx);
         break;
@@ -109,12 +113,12 @@ export async function playGiftChime() {
 }
 
 // A single glass strike with faint, shorter-lived overtones.
-function playGlassChime(ctx: AudioContext) {
+function playGlassChime(ctx: AudioContext, pitch = 1) {
   const now = ctx.currentTime;
   for (const [frequency, level, duration] of [[880, .065, 1.15], [2086, .024, .55], [3512, .009, .26]]) {
     const wave = ctx.createOscillator();
     const envelope = ctx.createGain();
-    wave.frequency.value = frequency;
+    wave.frequency.value = frequency * pitch;
     envelope.gain.setValueAtTime(0, now);
     envelope.gain.linearRampToValueAtTime(level, now + .008);
     envelope.gain.exponentialRampToValueAtTime(.0001, now + duration);

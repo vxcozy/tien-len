@@ -2,7 +2,9 @@
 
 import { useId, type ReactNode } from 'react';
 import Link from 'next/link';
-import type { ClientGameState } from '@tienlen/shared';
+import type { ClientGameState, RoomState } from '@tienlen/shared';
+import { DateReplay, DateResult } from './date-night';
+import { wins } from '../../lib/date-night';
 import { useReducedMotion } from '../../hooks/use-reduced-motion';
 import { unlockSound } from '../../lib/sounds';
 import { Harbor } from '../harbor';
@@ -20,6 +22,7 @@ interface StandingsProps {
   saved?: boolean;
   state: ClientGameState;
   code?: string;
+  room?: RoomState;
   solo?: SoloTable;
   connected: boolean;
   alert: ReactNode;
@@ -71,7 +74,7 @@ function WinnerCrest({ name, portrait }: { name: string; portrait?: PortraitId }
   );
 }
 
-export function Standings({ state, code, solo, connected, alert, onReplay, onExit, profile, saved }: StandingsProps) {
+export function Standings({ state, code, room, solo, connected, alert, onReplay, onExit, profile, saved }: StandingsProps) {
   const places = state.finishOrder.map(id => ({
     id,
     name: state.players.find(player => player.id === id)?.name ?? 'Player',
@@ -79,6 +82,7 @@ export function Standings({ state, code, solo, connected, alert, onReplay, onExi
   const winner = places[0];
   const won = winner?.id === state.myPlayerId;
   const series = solo?.series;
+  const date = state.dateNight;
   const broken = series?.brokenStreak;
   const previous = broken && places.find(player => player.id === broken.playerId);
   const rematch = won ? 'Defend your win' : `Rematch ${winner?.name ?? 'rivals'}`;
@@ -89,15 +93,16 @@ export function Standings({ state, code, solo, connected, alert, onReplay, onExi
   return (
     <main className="standings" data-series={solo ? 'solo' : undefined}>
       <Harbor showBoats />
-      {won && (state.settings.tableForTwo || profile?.equipped.theme === 'moonlit'
+      {(date?.champion || (won && !date?.interrupted)) && (state.settings.tableForTwo || profile?.equipped.theme === 'moonlit'
         ? <div className="moonlit-victory"><Fireworks /></div>
         : <VictoryConfetti />)}
       <div className="standings-content">
         <header>
           {solo && <p className="series-heading">{levels[solo.difficulty]} · Game {solo.series.games}</p>}
-          {winner && <WinnerCrest name={winner.name} portrait={won ? portrait : undefined} />}
-          <h1 className="font-brush">{won ? 'You Won!' : 'Game Over'}</h1>
-          {winner && (
+          {winner && !date?.interrupted && <WinnerCrest name={winner.name} portrait={won ? portrait : undefined} />}
+          <h1 className="font-brush">{date?.champion ? 'Date Night Champion' : date?.interrupted ? 'Series ended' : won ? 'You Won!' : 'Game Over'}</h1>
+          {date && <DateResult date={date} state={state} />}
+          {winner && !date?.champion && !date?.interrupted && (
             <p className="standings-winner">
               <span>Winner</span>
               <bdi title={winner.name}>{winner.name}</bdi>
@@ -139,11 +144,14 @@ export function Standings({ state, code, solo, connected, alert, onReplay, onExi
               <bdi>{name}</bdi>
               {id === state.myPlayerId && name !== 'You' && <span className="standings-me">(you)</span>}
               {series && <span className="series-wins">{winCount(series.wins[id])}</span>}
+              {date && <span className="series-wins">{winCount(wins(date, id))}</span>}
             </li>
           ))}
         </ol>
         {alert}
-        {onReplay ? (
+        {date && room && onReplay ? (
+          <DateReplay state={state} room={room} connected={connected} onReplay={onReplay} />
+        ) : onReplay ? (
           <button type="button" className="btn-primary" disabled={!connected}
             onClick={() => { unlockSound(); onReplay(); }}>
             {solo ? rematch : 'Play Again'}

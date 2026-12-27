@@ -87,6 +87,13 @@ test('private hands, full match, reconnection and rematch on the built server', 
     assert.equal(response.status, 200, path);
     const markup = await response.text();
     assert.ok(markup.includes(label), path);
+    if (path === '/together') {
+      assert.match(markup, /Date Night/);
+      assert.match(markup, /<input(?=[^>]*name="format")(?=[^>]*checked)(?=[^>]*value="3")[^>]*>/);
+      assert.match(markup, /Best of 5/);
+      assert.match(markup, /Single/);
+    }
+    if (path === '/together/ABC234') assert.doesNotMatch(markup, /name="format"/);
     if (path === '/') t.diagnostic(await checkHomeScreen(web.origin, markup));
   }
 
@@ -126,11 +133,12 @@ test('private hands, full match, reconnection and rematch on the built server', 
   }));
   const [host, guest] = players;
   const hostState = host.store!.getState;
-  const invite = await hostState().enterTableForTwo();
+  const invite = await hostState().enterTableForTwo(undefined, undefined, 3);
   assert.ok(invite);
   const guestInvite = await guest.socket.emitWithAck('join_room', { code: invite, tableForTwo: true });
   assert.equal(guestInvite.room.settings.tableForTwo, true);
   assert.equal(guestInvite.room.settings.maxPlayers, 2);
+  assert.equal(guestInvite.room.settings.bestOf, 3);
   assert.equal(guestInvite.room.players.length, 2);
   const expand = await host.socket.emitWithAck('update_settings', { settings: { maxPlayers: 8 } });
   assert.match(expand.error, /two seats/);
@@ -162,7 +170,8 @@ test('private hands, full match, reconnection and rematch on the built server', 
   const moonDeal = players.map(p => nextEvent<ClientGameState>(p.socket, 'game_started'));
   assert.ok((await guest.socket.emitWithAck('toggle_ready', {})).success);
   assert.ok((await host.socket.emitWithAck('start_game', {})).success);
-  for (const snapshot of await Promise.all(moonDeal)) {
+  let dateHands = await Promise.all(moonDeal);
+  for (const snapshot of dateHands) {
     assert.equal(snapshot.settings.tableForTwo, true);
     assert.equal(snapshot.players.length, 2);
     assert.equal(snapshot.players.find(p => p.id === host.userId)?.name, 'Mai');
@@ -185,8 +194,39 @@ test('private hands, full match, reconnection and rematch on the built server', 
   for (const event of await reply) {
     assert.deepEqual(event, { matchId, playerId: guest.userId, paired: true });
   }
+  const reactions = players.map(p => nextEvent(p.socket, 'table_reaction'));
+  guest.socket.emit('send_reaction', { matchId, playerId: host.userId, kind: 'clap' });
+  for (const reaction of await Promise.all(reactions)) {
+    assert.deepEqual(reaction, { matchId, playerId: guest.userId, kind: 'clap' });
+  }
   assert.equal(await hostState().enterTableForTwo(invite, 'Another name'), invite);
   assert.equal(hostState().roomState!.players.find(p => p.id === host.userId)?.name, 'Mai');
+  const first = dateHands[0].currentPlayerIndex;
+  for (let turn = 0; turn < 25; turn++) {
+    await delay(110);
+    const finished = turn === 24 && nextEvent<RoomState>(guest.socket, 'room_updated');
+    const update = states('game_state_updated');
+    const action = turn % 2 === 0
+      ? await players[first].socket.emitWithAck('play_cards', { cardIds: [dateHands[first].myHand[0].id] })
+      : await players[1 - first].socket.emitWithAck('pass', {});
+    assert.equal(action.success, true, action.error);
+    dateHands = await update;
+    if (finished) assert.equal((await finished).isGameInProgress, false);
+  }
+  const winner = players[first].userId;
+  assert.deepEqual(dateHands[0].dateNight?.winners, [winner]);
+  assert.deepEqual(dateHands[1].dateNight, dateHands[0].dateNight);
+  const offer = nextEvent<RoomState>(guest.socket, 'room_updated');
+  hostState().requestRematch();
+  assert.deepEqual((await offer).rematchOffer, { matchId, playerId: host.userId });
+  const newHand = states('game_started');
+  assert.ok((await guest.socket.emitWithAck('date_ready', { matchId, ready: true })).success);
+  for (const hand of await newHand) {
+    assert.notEqual(hand.matchId, matchId);
+    assert.equal(hand.players[hand.currentPlayerIndex].id, winner);
+    assert.equal(hand.myHand.length, 13);
+    assert.deepEqual(hand.dateNight?.winners, [winner]);
+  }
   assert.ok((await guest.socket.emitWithAck('leave_room', {})).success);
   const code = await hostState().createRoom();
   assert.ok(code);
@@ -198,7 +238,9 @@ test('private hands, full match, reconnection and rematch on the built server', 
   // A legal instant win would skip the turn sequence exercised here.
   assert.ok((await host.socket.emitWithAck('update_settings', { settings: { instantWins } })).success);
 
-  const states = (event: string) => Promise.all(players.map(p => nextEvent<ClientGameState>(p.socket, event)));
+  function states(event: string) {
+    return Promise.all(players.map(p => nextEvent<ClientGameState>(p.socket, event)));
+  }
   async function start() {
     assert.ok((await guest.socket.emitWithAck('toggle_ready', {})).success);
     const deal = states('game_started');

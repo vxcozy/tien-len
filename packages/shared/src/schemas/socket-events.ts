@@ -22,6 +22,7 @@ export const CreateRoomSchema = z.object({
   playerName: z.string().min(1).max(20).trim().optional(),
   settings: z.object({
     tableForTwo: z.boolean().optional(),
+    bestOf: z.union([z.literal(3), z.literal(5)]).optional(),
     maxPlayers: z.number().int().min(2).max(8).optional(),
     instantWins: z.object({
       dragon: z.boolean().optional(),
@@ -33,7 +34,7 @@ export const CreateRoomSchema = z.object({
     }).optional(),
     turnTimeoutSeconds: z.number().int().min(10).max(120).optional(),
     winnerLeads: z.boolean().optional(),
-  }).optional().default({}),
+  }).refine(settings => !settings.bestOf || settings.tableForTwo).optional().default({}),
 });
 
 export const RoomSettingsSchema = z.object({

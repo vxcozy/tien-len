@@ -20,13 +20,16 @@ export function TableEntry({ code, invalid }: { code?: string; invalid?: boolean
     }
   }, []);
 
-  async function enter(name: string) {
+  async function enter(form: FormData) {
     if (joining.current) return;
     joining.current = true;
     setPending(true);
     setError('');
     void unlockSound();
-    const room = await useMultiplayerStore.getState().enterTableForTwo(code, name);
+    const name = String(form.get('name') ?? '');
+    const format = Number(form.get('format'));
+    const bestOf = format === 3 || format === 5 ? format : undefined;
+    const room = await useMultiplayerStore.getState().enterTableForTwo(code, name, bestOf);
     if (!joining.current) return;
     joining.current = false;
     if (room) {
@@ -48,11 +51,12 @@ export function TableEntry({ code, invalid }: { code?: string; invalid?: boolean
           ) : (
             <form onSubmit={e => {
               e.preventDefault();
-              void enter(String(new FormData(e.currentTarget).get('name') ?? ''));
+              void enter(new FormData(e.currentTarget));
             }}>
               <p>{code ? 'Someone saved you a seat at Moonlit Harbor.' :
                 'Start a game at Moonlit Harbor and send the second seat to someone special.'}</p>
               {code && <p className="moon-code">Room {code}</p>}
+              {!code && <DateNightFormat disabled={pending} />}
               <label htmlFor="table-name">Your name <small>(optional)</small></label>
               <input id="table-name" name="name" autoComplete="nickname" maxLength={20}
                 placeholder="Use a guest name" disabled={pending} />
@@ -66,5 +70,21 @@ export function TableEntry({ code, invalid }: { code?: string; invalid?: boolean
         </div>
       </section>
     </main>
+  );
+}
+
+export function DateNightFormat({ disabled }: { disabled: boolean }) {
+  return (
+    <fieldset className="date-format" disabled={disabled}>
+      <legend>Date Night</legend>
+      <div>
+        {[1, 3, 5].map(count => (
+          <label key={count}>
+            <input type="radio" name="format" value={count} defaultChecked={count === 3} />
+            <span>{count === 1 ? 'Single' : `Best of ${count}`}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

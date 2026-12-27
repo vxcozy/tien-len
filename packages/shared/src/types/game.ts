@@ -46,6 +46,8 @@ export interface GameSettings {
   maxPlayers: number;
   /** A Moonlit Harbor invitation with two fixed seats. */
   tableForTwo?: boolean;
+  /** A Table for Two series. Omit for a single hand. */
+  bestOf?: 3 | 5;
   instantWins: {
     dragon: boolean;
     fourTwos: boolean;
@@ -86,6 +88,13 @@ export interface PlayStats {
 
 /** Game state visible to a specific player (redacted view) */
 export interface ClientGameState {
+  dateNight?: {
+    bestOf: 3 | 5;
+    /** One player ID per completed hand, in deal order. */
+    winners: string[];
+    champion?: string;
+    interrupted: boolean;
+  };
   /** Stable across private snapshots and reconnects, unique per deal. */
   matchId?: string;
   phase: GamePhase;

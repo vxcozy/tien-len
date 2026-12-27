@@ -2,7 +2,9 @@
 
 import { MotionConfig } from 'framer-motion';
 import { useEffect, useState } from 'react';
-import type { ClientGameState, Combination } from '@tienlen/shared';
+import type { ClientGameState, Combination, RoomState } from '@tienlen/shared';
+import { DateScore } from './date-night';
+import { TableReactions } from './table-reactions';
 import { playSound, setSoundEnabled, soundEnabled, unlockSound } from '../../lib/sounds';
 import { useTableFeedback } from './use-table-feedback';
 import { standingsDelay } from './table-feedback';
@@ -40,6 +42,7 @@ interface GameScreenProps {
     sortMyHand: () => void;
   };
   code?: string;
+  room?: RoomState;
   solo?: SoloTable;
   connected?: boolean;
   error?: string | null;
@@ -64,7 +67,7 @@ function SoundSwitch() {
   );
 }
 
-export function GameScreen({ state, actions, code, solo, connected = true, error, onReplay, onExit }: GameScreenProps) {
+export function GameScreen({ state, actions, code, room, solo, connected = true, error, onReplay, onExit }: GameScreenProps) {
   const { table, interruptDeal, rememberHand, closingPlay } = useTableFeedback(state, connected);
   const ended = state.phase === 'gameEnd';
   const { profile, saved } = useCollection();
@@ -99,7 +102,7 @@ export function GameScreen({ state, actions, code, solo, connected = true, error
   const alert = message && <p role="alert" className="text-center text-sm font-bold text-gold">{message}</p>;
 
   if (results && ended) {
-    return <Standings state={state} code={code} connected={connected} alert={alert}
+    return <Standings key={state.matchId} state={state} code={code} room={room} connected={connected} alert={alert}
       profile={profile} saved={saved} solo={solo}
       onReplay={onReplay} onExit={onExit} />;
   }
@@ -146,8 +149,14 @@ export function GameScreen({ state, actions, code, solo, connected = true, error
           myHandSize={state.myHand.length} back={back} solo={!!solo}
           currentCombination={state.currentCombination ?? closingPlay?.combination ?? null}
           lastPlayedBy={state.lastPlayedBy ?? closingPlay?.playerId ?? null}>
+          {partner && state.dateNight && (
+            <DateScore key={state.matchId} date={state.dateNight} me={state.myPlayerId} partner={partner} />
+          )}
           {partner && state.matchId && connected && (
-            <TableHearts key={state.matchId} matchId={state.matchId} me={state.myPlayerId} partner={partner} />
+            <>
+              <TableHearts key={state.matchId} matchId={state.matchId} me={state.myPlayerId} partner={partner} />
+              <TableReactions key={'reactions-' + state.matchId} matchId={state.matchId} me={state.myPlayerId} partner={partner} />
+            </>
           )}
         </PokerTable>
         <section aria-label="Your hand" className="hand-dock">

@@ -1,6 +1,9 @@
 import { TienLenGame } from '@tienlen/engine';
-import type { GameSettings, ClientGameState, RoomState, RoomPlayer, TableHeart } from '@tienlen/shared';
-import { DEFAULT_GAME_SETTINGS, HEART_COOLDOWN_MS, HEART_REPLY_MS, RECONNECT_TIMEOUT_MS } from '@tienlen/shared';
+import type { GameSettings, ClientGameState, RoomState, RoomPlayer, TableHeart, TableReaction } from '@tienlen/shared';
+import {
+  DEFAULT_GAME_SETTINGS, HEART_COOLDOWN_MS, HEART_REPLY_MS,
+  REACTION_COOLDOWN_MS, REACTIONS, RECONNECT_TIMEOUT_MS,
+} from '@tienlen/shared';
 
 type SettingsUpdate = Partial<Omit<GameSettings, 'instantWins'>> & {
   instantWins?: Partial<GameSettings['instantWins']>;
@@ -15,6 +18,10 @@ export class Room {
   private game: TienLenGame | null = null;
   private settings: GameSettings;
   private previousWinner?: string;
+  private earlierWinners: string[] = [];
+  private interrupted = false;
+  private rematchOffer?: RoomState['rematchOffer'];
+  private lastReactionAt = new Map<string, number>();
   private lastHeartAt = new Map<string, number>();
   private awaitingReply?: { playerId: string; until: number };
   private disconnectTimers: Map<string, NodeJS.Timeout> = new Map();
@@ -54,6 +61,8 @@ export class Room {
 
   removePlayer(id: string): void {
     if (!this.players.has(id)) return;
+    this.rematchOffer = undefined;
+    if (this.isGameInProgress()) this.interrupted = true;
     this.game?.forfeit(id);
     if (!this.isGameInProgress() || this.turn?.playerId === id) this.startTurnClock();
     this.clearDisconnectTimer(id);
@@ -72,6 +81,7 @@ export class Room {
     if (!player?.isConnected) return;
 
     player.isConnected = false;
+    this.rematchOffer = undefined;
     this.awaitingReply = undefined;
     const timer = setTimeout(onTimeout, RECONNECT_TIMEOUT_MS);
     this.disconnectTimers.set(id, timer);
@@ -166,6 +176,9 @@ export class Room {
     );
 
     this.game = new TienLenGame(playerIds, playerNames, this.settings, winnerIndex < 0);
+    this.interrupted = false;
+    this.rematchOffer = undefined;
+    this.lastReactionAt.clear();
     this.lastHeartAt.clear();
     this.awaitingReply = undefined;
     this.game.start();
@@ -175,14 +188,33 @@ export class Room {
   getGameStateForPlayer(playerId: string): ClientGameState | null {
     if (!this.game || !this.hasPlayer(playerId)) return null;
     const state = this.game.getStateForPlayer(playerId);
+    if (this.settings.bestOf) state.dateNight = this.dateNightScore();
     if (this.turn) state.turnDeadline = this.turn.deadline;
     return state;
   }
 
+  private bothOnline(): boolean {
+    return this.players.size === 2 && [...this.players.values()].every(player => player.isConnected);
+  }
+
+  private canReact(playerId: string, matchId: string): boolean {
+    return !!this.settings.tableForTwo && this.isGameInProgress() && this.game?.matchId === matchId &&
+      this.hasPlayer(playerId) && this.bothOnline();
+  }
+
+  react(playerId: string, matchId: string, kind: unknown): TableReaction | null {
+    if (!this.canReact(playerId, matchId)) return null;
+    const reaction = REACTIONS.find(value => value === kind);
+    if (!reaction) return null;
+    const now = Date.now();
+    const last = this.lastReactionAt.get(playerId);
+    if (last !== undefined && now - last < REACTION_COOLDOWN_MS) return null;
+    this.lastReactionAt.set(playerId, now);
+    return { matchId, playerId, kind: reaction };
+  }
+
   sendHeart(playerId: string, matchId: string): TableHeart | null {
-    if (!this.settings.tableForTwo || !this.game || this.game.matchId !== matchId ||
-        !this.isGameInProgress() || !this.hasPlayer(playerId) || this.players.size !== 2 ||
-        ![...this.players.values()].every(player => player.isConnected)) return null;
+    if (!this.canReact(playerId, matchId)) return null;
 
     const now = Date.now();
     const last = this.lastHeartAt.get(playerId);
@@ -221,10 +253,45 @@ export class Room {
     return this.game !== null && this.game.getPhase() === 'playing';
   }
 
+  // Only advance the stored score when dealing again. Reading results is idempotent.
+  private dateNightScore(): ClientGameState['dateNight'] {
+    const bestOf = this.settings.bestOf;
+    if (!bestOf) return;
+    const winners = [...this.earlierWinners];
+    const winner = this.isGameOver() && !this.interrupted ? this.getFinishOrder()[0] : undefined;
+    if (winner) winners.push(winner);
+    const champion = winner && winners.filter(id => id === winner).length > bestOf / 2 ? winner : undefined;
+    return { bestOf, winners, champion, interrupted: this.interrupted };
+  }
+
+  setDateReady(playerId: string, matchId: string, ready: boolean): boolean {
+    const score = this.dateNightScore();
+    if (!score || !this.isGameOver() || this.game?.matchId !== matchId ||
+        !this.hasPlayer(playerId) || typeof ready !== 'boolean') throw new Error('Invalid rematch request');
+    if (!this.bothOnline()) throw new Error('Both players must be connected');
+    if (!ready) {
+      if (this.rematchOffer?.playerId === playerId) this.rematchOffer = undefined;
+      return false;
+    }
+    if (!this.rematchOffer || this.rematchOffer.playerId === playerId) {
+      this.rematchOffer = { matchId, playerId };
+      return false;
+    }
+
+    this.earlierWinners = score.champion ? [] : score.winners;
+    this.previousWinner = this.getFinishOrder()[0];
+    this.game = null;
+    for (const player of this.players.values()) player.isReady = !player.isHost;
+    this.startGame();
+    return true;
+  }
+
   endGame(requesterId: string): void {
     if (requesterId !== this.hostId) throw new Error('Only the host can request a rematch');
     if (!this.isGameOver()) throw new Error('Game is not over');
-    this.previousWinner = this.getFinishOrder()[0];
+    if (this.settings.bestOf && this.players.size === 2) throw new Error('Both players must agree');
+    this.earlierWinners = [];
+    this.previousWinner = this.settings.bestOf ? undefined : this.getFinishOrder()[0];
     this.game = null;
     // Reset ready states
     for (const player of this.players.values()) {
@@ -237,6 +304,7 @@ export class Room {
   getState(): RoomState {
     return {
       code: this.code,
+      rematchOffer: this.rematchOffer,
       hostId: this.hostId,
       players: [...this.players.values()],
       settings: { ...this.settings },

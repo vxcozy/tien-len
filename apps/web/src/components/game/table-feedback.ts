@@ -1,5 +1,6 @@
 import type { ClientGameState, Combination, CombinationType, TurnHistoryEntry } from '@tienlen/shared';
 import type { SoundName } from '../../lib/sounds';
+import { matchPoint } from '../../lib/date-night';
 
 export const DEAL_STEP = 28;
 export const LANDING = 185;
@@ -40,6 +41,7 @@ export function tableFeedback(previous: ClientGameState | null, state: ClientGam
 
   if (!previous || previous.phase === 'gameEnd') {
     if (turn || state.phase !== 'playing') return { sounds };
+    if (state.dateNight && matchPoint(state.dateNight)) sounds.push({ name: 'match-point', delay: 0 });
     for (let i = 0; i < state.myHand.length; i += 3) {
       sounds.push({ name: 'card-deal', delay: i * DEAL_STEP });
     }
@@ -59,7 +61,7 @@ export function tableFeedback(previous: ClientGameState | null, state: ClientGam
     sounds.push({ name: 'pass', delay: 0 });
   }
 
-  if (state.finishOrder[0] === state.myPlayerId && !previous.finishOrder.length) {
+  if (!state.dateNight?.interrupted && state.finishOrder[0] === state.myPlayerId && !previous.finishOrder.length) {
     sounds.push({ name: 'win', delay: delay + 100 });
   } else if (myTurn && previous.players[previous.currentPlayerIndex]?.id !== state.myPlayerId) {
     sounds.push({ name: 'your-turn', delay: delay + 100 });

@@ -138,6 +138,25 @@ test('leaving, reconnect failure or timeout cancels a pending invitation', async
   }
 });
 
+test('Date Night requests and cancels the current hand only, then deals without a lobby reset', async () => {
+  const { socket, state } = setup();
+  await state().connect();
+  await state().enterTableForTwo(undefined, undefined, 5);
+  assert.deepEqual(socket.sent[0][1], { playerName: 'Me', settings: { tableForTwo: true, maxPlayers: 2, bestOf: 5 } });
+  const dateNight = { bestOf: 5 as const, winners: ['me'], interrupted: false };
+  socket.emit('game_started', { ...game, phase: 'gameEnd', matchId: 'one', dateNight });
+  state().requestRematch();
+  assert.deepEqual(socket.sent.at(-1), ['date_ready', { matchId: 'one', ready: true }]);
+  socket.emit('room_updated', { ...room, rematchOffer: { matchId: 'one', playerId: 'me' } });
+  state().requestRematch();
+  assert.deepEqual(socket.sent.at(-1), ['date_ready', { matchId: 'one', ready: false }]);
+  socket.emit('game_started', { ...game, matchId: 'two', dateNight });
+  assert.equal(state().gameState?.matchId, 'two');
+  assert.equal(state().roomCode, room.code);
+  state().requestRematch();
+  assert.equal(socket.sent.length, 3);
+});
+
 test('gameEnd survives room updates, rematch returns to a fresh waiting room', async () => {
   const { socket, state, store } = setup();
   assert.equal(await state().connect(), true);

@@ -8,8 +8,17 @@ export interface TableHeart {
   paired: boolean;
 }
 
+export const REACTIONS = ['laugh', 'tease', 'clap'] as const;
+export interface TableReaction {
+  matchId: string;
+  playerId: string;
+  kind: typeof REACTIONS[number];
+}
+
 /** Client -> Server events */
 export interface ClientToServerEvents {
+  date_ready: (data: { matchId: string; ready: boolean }, callback: (response: { success?: boolean; error?: string }) => void) => void;
+  send_reaction: (data: Pick<TableReaction, 'kind' | 'matchId'>) => void;
   send_heart: (
     data: { matchId: string },
     callback: (response: { success: boolean }) => void,
@@ -72,6 +81,7 @@ export interface ClientToServerEvents {
 
 /** Server -> Client events */
 export interface ServerToClientEvents {
+  table_reaction: (reaction: TableReaction) => void;
   table_heart: (heart: TableHeart) => void;
   'room:updated': (room: RoomInfo) => void;
   'room:player_joined': (player: RoomPlayer) => void;
