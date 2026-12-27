@@ -24,7 +24,7 @@
 }
 .daily-lantern[data-lit=true] {
   --silk: oklch(55% .18 26);
-  --paper: var(--daily-coral);
+  --paper: var(--daily-coral, oklch(70% .17 38));
   color: var(--gold);
   filter: drop-shadow(0 1px 5px oklch(76% .15 61 / .45));
 }

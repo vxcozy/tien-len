@@ -72,6 +72,8 @@ export default function HomePage() {
           <Panel title="How to play" trigger={<><span aria-hidden="true" className="help-mark">?</span>How to play</>}>
             <div className="space-y-4 text-base leading-relaxed">
               <p>Empty your hand first. Play solo against three opponents or invite friends to a room for 2–8 players.</p>
+              <Link href="/practice" className="btn-primary flex min-h-12 items-center justify-center gap-2 text-lg focus-visible:outline-2 focus-visible:outline-offset-4"
+                onClick={() => void unlockSound()}>Try 6 practice hands <span aria-hidden="true">›</span></Link>
               <p><strong>Solo rivals.</strong> Choose Relaxed, Classic or Expert on Home. Tap the game number to see your rivals and table scores. Rematch to keep your seats and let the winner lead. Choose New rivals to reset the scores.</p>
               <p><strong>Select cards.</strong> Tap cards or swipe across a row in Grid view. Start on a selected card to deselect a range. Slide back to adjust, then lift to confirm your selection. Tap Play to play the cards or Clear to start over.</p>
               <p><strong>Sound and touch.</strong> Tap the speaker to mute the game. On supported phones, open Play history to turn on Card vibration for selections and landings.</p>
