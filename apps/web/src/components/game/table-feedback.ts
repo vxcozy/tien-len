@@ -28,6 +28,7 @@ export type TableFeedback = {
   motion?: 'deal' | 'play';
   play?: TurnHistoryEntry;
   impactAt?: number;
+  localLanding?: { delay: number; pulse: 'play' | 'bomb' };
   sounds: { name: SoundName; delay: number }[];
 };
 
@@ -67,5 +68,10 @@ export function tableFeedback(previous: ClientGameState | null, state: ClientGam
     sounds.push({ name: 'your-turn', delay: delay + 100 });
   }
   if (!played) return { sounds };
-  return { motion: 'play', play: turn, impactAt: impacts[played.type] ? delay : undefined, sounds };
+  const bomb = !!impacts[played.type];
+  return {
+    motion: 'play', play: turn, sounds,
+    impactAt: bomb ? delay : undefined,
+    localLanding: turn.playerId === state.myPlayerId ? { delay, pulse: bomb ? 'bomb' : 'play' } : undefined,
+  };
 }

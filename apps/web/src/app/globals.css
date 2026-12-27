@@ -505,7 +505,15 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .card-grid .text-card-red[aria-pressed="true"] { color: #941433; }
 @media (prefers-reduced-motion: no-preference) {
-  .grid-face { transition: transform 120ms ease-out; }
+  .grid-face { transition: transform 115ms ease-out; }
+  .card-grid [aria-pressed="true"] .grid-face {
+    transform: translateY(-4px);
+    transition: transform 155ms cubic-bezier(.18, .9, .36, 1.45);
+  }
+  .card-grid button:enabled:active .grid-face {
+    transform: scale(.96);
+    transition-duration: 60ms;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .celebration { display: none; }
