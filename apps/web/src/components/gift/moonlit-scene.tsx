@@ -186,7 +186,7 @@ function Pig({ paint, flowers }: Palette & { flowers: boolean }) {
                 <circle cx="-1.3" cy="-2.4" r="2.1" fill="#fffdf3" />
                 <circle cx="1.3" cy="2.5" r=".95" fill="#ffdcc1" />
               </g>
-              <path className="moonlit-lid" d="M-5 1Q0-5 5 1" fill="none" stroke="#431527" strokeWidth="2.8" />
+              <path className="moonlit-lid" opacity="0" d="M-5 1Q0-5 5 1" fill="none" stroke="#431527" strokeWidth="2.8" />
               {!flowers && <path d="M-4-11Q0-14 4-12" fill="none" stroke="#bb5260" strokeWidth="2" />}
             </g>
           ))}

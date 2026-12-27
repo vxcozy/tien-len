@@ -18,6 +18,7 @@ import { checkInstantWin } from './instant-wins';
 export class TienLenGame {
   readonly matchId = globalThis.crypto.getRandomValues(new Uint32Array(4)).join('-');
   private state: InternalGameState;
+  private finishedAt?: number;
   private readonly forfeits: string[] = [];
 
   constructor(
@@ -275,6 +276,7 @@ export class TienLenGame {
 
     return {
       matchId: this.matchId,
+      finishedAt: this.finishedAt,
       phase: this.state.phase,
       players,
       myHand: sortHand(this.state.hands.get(playerId) ?? []),
@@ -336,6 +338,7 @@ export class TienLenGame {
 
     finishOrder.push(...activePlayers, ...this.forfeits);
     this.state.phase = 'gameEnd';
+    this.finishedAt = Date.now();
     this.state.currentPlayerIndex = playerIds.indexOf(activePlayers[0]);
     events?.push({ type: 'game_over', data: { finishOrder: [...finishOrder] } });
     return true;

@@ -88,6 +88,8 @@ export interface PlayStats {
 
 /** Game state visible to a specific player (redacted view) */
 export interface ClientGameState {
+  /** Completed heart exchanges in this Table for Two hand or series, at results only. */
+  pairedHearts?: number;
   dateNight?: {
     bestOf: 3 | 5;
     /** One player ID per completed hand, in deal order. */
@@ -97,6 +99,8 @@ export interface ClientGameState {
   };
   /** Stable across private snapshots and reconnects, unique per deal. */
   matchId?: string;
+  /** Unix milliseconds when the deal ended, including instant wins with no turn log. */
+  finishedAt?: number;
   phase: GamePhase;
   /** Unix time in milliseconds. Solo games have no deadline. */
   turnDeadline?: number;

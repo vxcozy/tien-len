@@ -14,6 +14,7 @@ import { winCount, type SoloTable } from './solo-series';
 import { levels } from '../../lib/rivalries';
 import { routeBonus, stopCount } from '../../lib/adventure';
 import { ChallengeReward } from '../collection/challenge-progress';
+import { KeepNight } from '../collection/keepsake-dialog';
 import { Fireworks } from '../gift/fireworks';
 import { prizes } from '../../lib/challenges';
 import { levelFor, type Collection, type PortraitId } from '../../lib/collection';
@@ -135,6 +136,10 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
             </p>
           )}
         </header>
+        {state.settings.tableForTwo && (
+          <KeepNight key={state.matchId} state={state}
+            kept={!!profile?.keepsakes.some(card => card.matchId === state.matchId)} />
+        )}
         {profile && reward && reward.matchId === state.matchId && (
           <section className="match-reward" role="status">
             <div>

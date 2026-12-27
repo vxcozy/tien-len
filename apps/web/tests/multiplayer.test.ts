@@ -215,6 +215,7 @@ test('private hands, full match, reconnection and rematch on the built server', 
   }
   const winner = players[first].userId;
   assert.deepEqual(dateHands[0].dateNight?.winners, [winner]);
+  assert.deepEqual(dateHands.map(hand => hand.pairedHearts), [1, 1]);
   assert.deepEqual(dateHands[1].dateNight, dateHands[0].dateNight);
   const offer = nextEvent<RoomState>(guest.socket, 'room_updated');
   hostState().requestRematch();

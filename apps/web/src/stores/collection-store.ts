@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import type { ClientGameState } from '@tienlen/shared';
+import { albumLimit, readAlbum, type Keepsake } from '../lib/keepsakes';
 import { savedPlaces, type AdventureStop } from '../lib/adventure';
 import { dailyGoals, type Progress } from '../lib/challenges';
 import { creditMatch, equip, newCollection, openMoonlitGift, type Collection, type EquipChoice } from '../lib/collection';
@@ -38,6 +39,7 @@ function readProfile(raw: string | null, today: string): Collection {
     ...empty, games, wins: Math.min(games, count(data.wins)), xp: count(data.xp),
     progress, lanterns: Math.min(games * 3, count(data.lanterns)),
     moonlitGift: data.moonlitGift === true,
+    keepsakes: readAlbum(data.keepsakes),
     dailyGames,
     adventurePlaces: data.date === today ? savedPlaces(data.adventurePlaces).slice(0, dailyGames) : [],
     recent: Array.isArray(data.recent) ? data.recent.filter(id => typeof id === 'string').slice(0, 64) : [],
@@ -86,7 +88,7 @@ export function createCollectionStore(
     let saved = current.saved;
     if (saved) {
       try {
-        // The results banner is temporary. Never restore messages from storage.
+        // The results banner is temporary.
         const raw = JSON.stringify({ ...profile, reward: undefined });
         storage().setItem(key, raw);
         lastRead = raw;
@@ -118,6 +120,14 @@ export function createCollectionStore(
 
   return {
     store, refresh,
+    keep: (card: Keepsake) => update(profile => {
+      if (profile.keepsakes.length >= albumLimit ||
+          profile.keepsakes.some(item => item.matchId === card.matchId)) return profile;
+      return { ...profile, keepsakes: [card, ...profile.keepsakes] };
+    }),
+    removeKeepsake: (matchId: string) => update(profile => ({
+      ...profile, keepsakes: profile.keepsakes.filter(item => item.matchId !== matchId),
+    })),
     openGift: () => update(openMoonlitGift),
     equipGift: () => update(profile => equip(openMoonlitGift(profile), {
       ...profile.equipped, theme: 'moonlit', back: 'moonlit',

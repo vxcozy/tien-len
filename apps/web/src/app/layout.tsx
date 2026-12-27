@@ -18,6 +18,7 @@ import "../components/gift/together.css";
 import "../components/game/table-hearts.css";
 import "../components/game/date-night.css";
 import "../components/game/adventure.css";
+import "../components/collection/keepsakes.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
