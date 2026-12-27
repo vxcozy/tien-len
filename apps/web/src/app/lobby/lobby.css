@@ -1,0 +1,121 @@
+.lobby {
+  grid-template-columns: minmax(0, 1fr);
+  padding: max(14px, env(safe-area-inset-top)) 12px max(22px, env(safe-area-inset-bottom));
+}
+.lobby .harbor { position: fixed; }
+.lobby .harbor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0314330d, #0a214c56, #071b36a6);
+}
+.lobby-entry .menu-heading { margin: -5px -5px 0; }
+.lobby-entry header button { font: 800 2rem/1 var(--menu-display); }
+.lobby-crew {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  margin: 10px auto 14px;
+  background: radial-gradient(closest-side, #52c7be80, transparent);
+}
+.lobby-crew svg:first-child { rotate: -9deg; }
+.lobby-crew svg:nth-child(2) { z-index: 1; margin-inline: -5px; }
+.lobby-crew svg:last-child { rotate: 9deg; }
+.lobby-entry fieldset { min-width: 0; }
+.lobby-entry form { display: grid; grid-template-columns: minmax(0, 1fr); }
+.lobby-entry label { font-size: .9375rem; font-weight: 700; margin-bottom: 6px; }
+.lobby-entry small { color: var(--text-muted); font-size: .875rem; font-weight: 500; }
+.lobby-entry input {
+  height: 50px;
+  border-radius: 14px;
+  color: var(--foreground);
+  background: var(--menu-inset);
+  padding-inline: 14px;
+  border: 1px solid #42637d;
+  box-shadow: inset 0 2px 5px #020c2777;
+  transition: border-color 150ms ease;
+}
+.lobby-entry input::placeholder { color: #adbfce; }
+.lobby-entry input:focus-visible { border-color: var(--menu-mint); }
+.lobby-entry #room-code:not(:placeholder-shown) {
+  text-align: center;
+  font: 800 1.375rem/1 ui-monospace, monospace;
+  letter-spacing: .2em;
+  text-indent: .2em;
+}
+.lobby-entry form button { margin-top: 14px; font-size: 1.125rem; }
+.lobby-entry :is(.btn-utility, .btn-primary) { min-height: 50px; }
+.lobby-entry .btn-utility:enabled { background: linear-gradient(#057d79, #035961); border-color: #6be1d5; }
+.lobby-entry .moon-link:disabled { color: var(--text-muted); background: var(--menu-inset); }
+.lobby-divider {
+  display: flex;
+  align-items: center;
+  font-size: .875rem;
+  color: var(--text-muted);
+  gap: 12px;
+  margin-block: 20px 14px;
+}
+.lobby-divider::before, .lobby-divider::after { content: ""; height: 1px; flex: 1; background: var(--border); }
+.lobby-entry input[aria-invalid=true] { border-color: #ff8893; }
+.lobby-entry [role=alert], .waiting-room [role=alert] {
+  margin-top: 10px;
+  color: #ffb3ab;
+  font-size: .875rem;
+  font-weight: 650;
+  text-align: center;
+}
+.lobby-entry [role=alert] span {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid;
+  line-height: 1;
+}
+.waiting-room {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(100%, 440px);
+}
+.lobby .waiting-room {
+  max-height: max(454px, 100dvh - max(14px, env(safe-area-inset-top)) - max(22px, env(safe-area-inset-bottom)));
+}
+.room-invite { text-align: center; }
+.room-invite h1 { font: 800 1.25rem/1.15 var(--menu-display); }
+.room-invite .select-all {
+  display: block;
+  font: 800 clamp(1.875rem, 10vw, 2.875rem)/1.35 ui-monospace, monospace;
+  letter-spacing: .14em;
+  text-indent: .14em;
+  color: var(--gold);
+  text-shadow: 0 3px #653324;
+}
+.room-invite button { min-width: 112px; margin-block: 6px 12px; font-size: 1.0625rem; }
+.room-invite p { color: var(--text-muted); font-size: .875rem; }
+.room-players {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--menu-inset);
+  border-radius: 16px;
+  padding: 0 14px 4px;
+}
+.room-players h2 { position: sticky; top: 0; padding-block: 10px; background: #071932; z-index: 1; }
+.room-players li { font-size: .9375rem; }
+.waiting-room footer { display: grid; gap: 8px; }
+.waiting-room footer .btn-primary { min-height: 50px; font-size: 1.25rem; }
+.waiting-room footer button:last-child { min-height: 44px; font-weight: 700; color: var(--text-muted); border-radius: 16px; }
+.waiting-room footer button:last-child:active { background: var(--menu-inset); }
+@media (hover: hover) and (pointer: fine) {
+  .lobby-entry input:enabled:hover { border-color: var(--menu-mint); }
+  .waiting-room footer button:last-child:hover { background: var(--menu-inset); color: var(--foreground); }
+}
+@media (max-height: 660px) {
+  .lobby-crew { margin: 3px auto; }
+  .lobby-crew svg { height: 42px; width: auto; }
+  .lobby-crew svg:nth-child(2) { height: 56px; }
+  .lobby-divider { margin-block: 12px 6px; }
+  .lobby-entry form button { margin-top: 10px; }
+  .waiting-room { gap: 9px; }
+}

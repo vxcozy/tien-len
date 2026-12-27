@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Baloo_2, Geist } from "next/font/google";
 import "./globals.css";
+import "./menus.css";
 import "../components/game/avatar.css";
 import "../components/game/play-effects.css";
 import "../components/game/standings.css";

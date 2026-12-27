@@ -35,8 +35,8 @@ async function checkHomeScreen(origin: string, markup: string) {
     .map(([, , body]) => body.replace(/<[^>]+>/g, '').trim());
   assert.ok(buttons.includes('Solo'));
   assert.ok(buttons.includes('Multiplayer'));
-  assert.match(markup, /<select[^>]*aria-label="Solo difficulty"/);
-  assert.match(markup, /<option value="classic" selected="">Classic<\/option>/);
+  assert.match(markup, /<button[^>]*aria-label="Solo difficulty" aria-haspopup="dialog"/);
+  assert.match(markup, /<button[^>]*value="classic" aria-pressed="true"/);
   assert.match(markup, /href="\/collection"/);
   assert.match(markup, /aria-label="Daily challenges"/);
   assert.match(markup, /aria-label="Open your gift" aria-haspopup="dialog"/);

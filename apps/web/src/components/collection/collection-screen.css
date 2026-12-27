@@ -1,4 +1,12 @@
+.collection-screen .harbor { position: fixed; }
+.collection-screen .harbor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#05183155, #061831a1 45%, #061831e6);
+}
 .collection-screen {
+  isolation: isolate;
   --inlay: oklch(19% .042 237);
   --mint: oklch(89% .11 169);
   --foil: oklch(97% .05 93);
@@ -24,8 +32,9 @@
 .collection-screen header button { justify-self: start; padding-inline: 14px; }
 .collection-screen h1 {
   font: 800 2rem/1.15 var(--display);
-  color: var(--foil);
-  text-shadow: 0 3px var(--inlay);
+  color: var(--gold);
+  text-align: center;
+  text-shadow: 0 3px #7e3820, 0 5px 9px var(--inlay);
 }
 
 .collection-progress {
@@ -112,10 +121,8 @@
   filter: drop-shadow(0 4px 3px oklch(15% .04 242 / .45));
 }
 .collection-host {
-  width: 21%;
-  top: 11%;
-  border-radius: 50%;
-  box-shadow: 0 0 0 3px var(--gold), 0 0 0 5px var(--wood-dark);
+  width: 26%;
+  top: 3%;
 }
 .collection-host svg { width: 100%; height: auto; }
 .collection-fan { display: grid; width: 13%; bottom: 6%; }
@@ -183,7 +190,20 @@
   font-weight: 800;
 }
 .collection-back { width: 4rem; transform: rotate(-7deg); margin-block: 8px; }
-.collection-art .harbor-avatar { width: min(92%, 76px); height: auto; margin-top: 5px; }
+.collection-art .harbor-avatar { width: min(95%, 96px); height: auto; margin-block: 6px; }
+.collection-grid[data-category=portrait] .collection-art {
+  background:
+    radial-gradient(ellipse at 50% 85%, #75fadc40, transparent 65%),
+    linear-gradient(var(--menu-inset), var(--surface));
+}
+.collection-grid[data-category=portrait] .collection-badge { inset: auto -3px -4px auto; }
+.collection-grid[data-category=portrait] .collection-art::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  background: radial-gradient(circle at 5% 20%, #ffecb0, transparent 2px),
+    radial-gradient(circle at 94% 8%, #ffecb0, transparent 2px);
+}
 .collection-note { color: var(--text-muted); text-align: center; font-size: .8125rem; }
 .collection-action {
   position: sticky;
@@ -206,15 +226,32 @@
   .collection-screen {
     max-width: 62rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      "title title"
+      "album categories"
+      "progress items"
+      "preview items"
+      "note items"
+      "equip items"
+      ". items";
+    grid-template-rows: repeat(6, auto) 1fr;
     align-items: start;
     column-gap: 28px;
   }
-  .collection-screen header { grid-column: 1 / -1; }
-  .collection-categories { grid-area: 2 / 2; }
-  .collection-grid { grid-area: 3 / 2 / 6; }
-  .collection-note { grid-area: 5 / 1; }
-  .collection-action { grid-area: 4 / 1; border-radius: 18px; position: static; }
+  .collection-screen header { grid-area: title; }
+  .album-link { grid-area: album; }
+  .collection-progress { grid-area: progress; }
+  .collection-screen > .theme-sample { grid-area: preview; }
+  .collection-categories { grid-area: categories; }
+  .collection-grid { grid-area: items; }
+  .collection-note { grid-area: note; }
+  .collection-action { grid-area: equip; border-radius: 18px; position: static; }
+}
+@media (max-height: 650px) {
+  .collection-screen { row-gap: 9px; }
+  .collection-screen > .theme-sample { height: 144px; aspect-ratio: auto; }
+  .collection-host { max-width: 76px; }
+  .collection-fan { max-width: 38px; }
 }
 @media (max-height: 25rem) {
   .collection-action { position: static; }
@@ -223,8 +260,8 @@
   .collection-grid button:hover, .collection-categories button:hover { filter: brightness(1.14); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .collection-screen button { transition: scale 120ms ease-out, filter 120ms ease-out; }
-  .collection-screen button:enabled:active { scale: .97; }
+  .collection-screen button:not(:focus-visible) { transition: scale 120ms ease-out, filter 120ms ease-out; }
+  .collection-screen button:enabled:active:not(:focus-visible) { scale: .97; }
 }
 @media (prefers-reduced-motion: reduce) {
   .collection-screen button { transition: none; }

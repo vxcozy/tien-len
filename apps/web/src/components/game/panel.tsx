@@ -2,24 +2,39 @@
 
 import { useRef, type ReactNode } from 'react';
 
-export function Panel({ title, trigger, children }: {
+export function Panel({ title, trigger, children, describedBy }: {
   title: string;
+  describedBy?: string;
   trigger: ReactNode;
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   return (
     <>
       <button type="button" className="panel-trigger" aria-label={title} aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}>{trigger}</button>
-      <dialog ref={dialog} className="game-panel open:flex open:flex-col" aria-label={title}>
-        <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
-          <h2 className="font-brush text-3xl font-extrabold text-gold">{title}</h2>
+        aria-describedby={describedBy}
+        onClick={event => {
+          const panel = dialog.current;
+          if (!panel) return;
+          panel.dataset.pointer = String(event.detail > 0);
+          panel.showModal();
+          if (content.current) content.current.scrollTop = 0;
+          panel.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+        }}>{trigger}</button>
+      <dialog ref={dialog} className="game-panel harbor-sheet" aria-label={title}
+        onKeyDownCapture={event => { event.currentTarget.dataset.pointer = 'false'; }}>
+        <div className="menu-heading">
+          <h2>{title}</h2>
           <form method="dialog">
-            <button className="btn-utility size-11 text-xl" aria-label="Close">×</button>
+            <button aria-label="Close">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M5 5l10 10M15 5 5 15" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+              </svg>
+            </button>
           </form>
         </div>
-        <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
+        <div className="menu-content" ref={content}>{children}</div>
       </dialog>
     </>
   );

@@ -27,7 +27,10 @@ test('each difficulty is selectable before a game and stays fixed during the ser
     state().setDifficulty(level);
     const menu = renderToStaticMarkup(<DifficultyPicker value={state().difficulty} onChange={state().setDifficulty} />);
     assert.match(menu, /aria-label="Solo difficulty"/);
-    assert.ok(menu.includes(`value="${level}" selected="">${levels[level]}</option>`));
+    assert.match(menu, /<dialog[^>]*aria-label="Solo difficulty"/);
+    assert.equal(menu.match(/aria-pressed="true"/g)?.length, 1);
+    assert.ok(menu.includes(`value="${level}" aria-pressed="true"`));
+    assert.ok(menu.includes(`<strong>${levels[level]}</strong>`));
     state().startSinglePlayer();
     state().setDifficulty(level === 'classic' ? 'expert' : 'classic');
     assert.equal(state().difficulty, level);

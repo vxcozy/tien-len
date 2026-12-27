@@ -1,28 +1,4 @@
-.collection-link {
-  position: absolute;
-  z-index: 2;
-  top: max(10px, env(safe-area-inset-top));
-  left: max(10px, env(safe-area-inset-left));
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 3px 13px 3px 3px;
-  min-height: 48px;
-  color: #fff7dd;
-  background: linear-gradient(#16395a, #081c39);
-  border: 1.5px solid #f2c170;
-  box-shadow: inset 0 2px #ffffff19, 0 3px #041635, 0 6px 12px #02102a45;
-  border-radius: 32px;
-  font: 800 15px/1.05 var(--font-display), system-ui, sans-serif;
-  touch-action: manipulation;
-}
-.collection-link small { display: block; margin-top: 3px; color: var(--gold); font-size: 13px; }
-.collection-link:active { filter: brightness(.86); }
-.collection-link:focus-visible, .match-reward a:focus-visible { outline: 3px solid white; outline-offset: 3px; }
-@media (max-width: 400px) {
-  .collection-link { font-size: 13px; }
-  .collection-link svg { width: 36px; height: 36px; }
-}
+.match-reward a:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 .player-badge {
   display: flex;
   gap: .45em;

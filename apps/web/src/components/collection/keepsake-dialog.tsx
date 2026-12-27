@@ -38,6 +38,7 @@ export function KeepsakeDialog({ source, inAlbum, onClose }: {
 
   useLayoutEffect(() => {
     dialog.current?.showModal();
+    if (matchMedia('(pointer: fine)').matches) dialog.current?.querySelector('input')?.focus({ preventScroll: true });
   }, []);
 
   async function run(action: () => Promise<void>) {
@@ -55,12 +56,15 @@ export function KeepsakeDialog({ source, inAlbum, onClose }: {
 
   return (
     <dialog className="keepsake-dialog" ref={dialog} aria-label="Moonlit Harbor keepsake" onClose={onClose}>
-      <header>
+      <header className="menu-heading">
         <h2>{kept ? 'Our keepsake' : 'Make a keepsake'}</h2>
         <form method="dialog"><button aria-label="Close keepsake">×</button></form>
       </header>
       <KeepsakeCard ref={art} card={card} />
-      <div className="keepsake-tools">
+      <form className="keepsake-tools" onSubmit={event => {
+        event.preventDefault();
+        if (!full && !kept) void run(() => collection.keep(card));
+      }}>
         {!kept && (
           <label>
             <span>A line to remember <small>{caption.length}/{captionLimit}</small></span>
@@ -89,15 +93,15 @@ export function KeepsakeDialog({ source, inAlbum, onClose }: {
           </>
         ) : (
           <div className="keepsake-actions">
-            {!kept && !full && <button type="button" className="btn-primary" disabled={busy}
-              onClick={() => run(() => collection.keep(card))}>{saved ? 'Save to album' : 'Keep in tab'}</button>}
+            {!kept && !full && <button type="submit" className="btn-primary" disabled={busy}>
+              {busy ? 'Working…' : saved ? 'Save to album' : 'Keep in tab'}</button>}
             <button type="button" className={kept || full ? 'btn-primary' : 'btn-utility'} disabled={busy}
               onClick={() => run(() => downloadPostcard(art.current!))}>Download PNG</button>
             {kept && inAlbum && <button type="button" className="btn-utility" disabled={busy}
               onClick={() => setConfirm(true)}>Remove…</button>}
           </div>
         )}
-      </div>
+      </form>
     </dialog>
   );
 }

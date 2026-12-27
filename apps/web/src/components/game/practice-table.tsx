@@ -94,14 +94,18 @@ export function PracticeTable() {
   }
 
   return (
-    <main className="practice">
+    <main className="practice"
+      onPointerDownCapture={event => { event.currentTarget.dataset.pointer = 'true'; }}
+      onKeyDownCapture={event => { event.currentTarget.dataset.pointer = 'false'; }}>
       <Harbor showBoats />
       <div className="practice-board">
         <header>
           <Link href="/" replace aria-label="Back to home">‹</Link>
-          <h1>Practice table</h1>
-          <SoundSwitch />
-          <Link href="/game/solo" onClick={() => void unlockSound()}>Solo <span aria-hidden="true">›</span></Link>
+          <h1>Practice<span> table</span></h1>
+          <div className="practice-links">
+            <SoundSwitch />
+            <Link href="/game/solo" onClick={() => void unlockSound()}>Solo <span aria-hidden="true">›</span></Link>
+          </div>
         </header>
         <nav aria-label="Practice hands">
           {lessons.map((hand, i) => (

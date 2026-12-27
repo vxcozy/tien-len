@@ -13,7 +13,11 @@
   touch-action: manipulation;
 }
 .moon-link span { color: #ff8aab; font-size: 1.4rem; }
-.moon-link:active { scale: .98; }
+.moon-link:active { filter: brightness(.9); }
+@media (prefers-reduced-motion: no-preference) {
+  .moon-link { transition: scale 140ms ease-out, border-color 150ms ease; }
+  .moon-link:active:not(:focus-visible) { scale: .97; }
+}
 .moon-link:focus-visible, .together a:focus-visible {
   outline: 3px solid #fff6b6;
   outline-offset: 2px;
@@ -90,10 +94,12 @@
 .moon-banner + .moon-ticket-body { padding-block: 10px 6px; }
 .moon-banner + .moon-ticket-body .btn-primary { margin-top: 4px; }
 .moon-ticket [role=status] { font-size: .875rem; color: #f5ddef; }
-@media (prefers-reduced-motion: no-preference) {
-  .moon-link { transition: scale 120ms ease-out; }
-  .moon-ticket { animation: moon-arrive .24s ease-out; }
-  @keyframes moon-arrive {
-    from { opacity: 0; transform: translateY(8px); }
-  }
+@media (max-height: 650px) {
+  .together { padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom)); }
+  .moon-ticket > .moonlit-scene { max-height: 22dvh; }
+  .moon-ticket-body { padding-block: 10px 4px; }
+  .moon-ticket h1 { font-size: 1.625rem; }
+  .moon-ticket p { font-size: .875rem; margin-block: 5px; }
+  .moon-ticket .date-format, .moon-ticket label[for=table-name] { margin-top: 8px; }
+  .moon-ticket .btn-primary { margin-top: 10px; }
 }

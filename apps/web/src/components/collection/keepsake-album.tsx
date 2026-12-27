@@ -29,8 +29,10 @@ export function KeepsakeAlbum({ cards, saved, loaded }: { cards: Keepsake[]; sav
     <main className="album">
       <Harbor showBoats />
       <div className="album-book">
-        <Link href="/collection" replace className="album-back">‹ Collection</Link>
-        <h1>Keepsakes</h1>
+        <header className="menu-heading">
+          <Link href="/collection" replace aria-label="Back to Collection">‹</Link>
+          <h1>Keepsakes</h1>
+        </header>
         {!loaded ? <p role="status">Opening your album…</p> : (
           <>
             {cards.length === 0 ? (
