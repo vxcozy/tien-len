@@ -2,16 +2,19 @@
 
 import type { Difficulty } from '@tienlen/engine';
 import type { ClientGameState } from '@tienlen/shared';
-import type { PortraitId } from '../../lib/collection';
+import { catalog, type PortraitId } from '../../lib/collection';
+import { stopCount, type AdventureStop } from '../../lib/adventure';
 import { levels, rivalFor, type Series } from '../../lib/rivalries';
 import { Avatar, type AvatarMood } from './avatar';
 import { Panel } from './panel';
 
-export interface SoloTable {
+export type SoloTable = {
   series: Series;
   difficulty: Difficulty;
-  newRivals: () => void;
-}
+} & (
+  | { adventure?: undefined; newRivals: () => void }
+  | { adventure: AdventureStop; nextStop: () => void }
+);
 
 export function DifficultyPicker({ value, onChange }: {
   value: Difficulty;
@@ -51,16 +54,17 @@ export function RivalPanel({ state, solo, portrait, mood }: {
   portrait: PortraitId;
   mood: AvatarMood;
 }) {
-  const { series, difficulty } = solo;
+  const { series, difficulty, adventure } = solo;
   const players = [...state.players].sort((a, b) => (series.wins[b.id] ?? 0) - (series.wins[a.id] ?? 0));
   return (
     <Panel title="Rivals and scores" trigger={
       <span className="series-trigger">
         <Avatar name="You" size="sm" portrait={portrait} mood={mood} />
-        <span>Game {state.phase === 'gameEnd' ? series.games : series.games + 1} <span aria-hidden="true">▾</span></span>
+        <span>{adventure ? `Stop ${adventure.index + 1}` : `Game ${state.phase === 'gameEnd' ? series.games : series.games + 1}`} <span aria-hidden="true">▾</span></span>
       </span>
     }>
       <div className="rival-guide">
+        {adventure && <h3>Stop {adventure.index + 1} of {stopCount} · {catalog.theme.find(t => t.id === adventure.theme)?.name}</h3>}
         <p><strong>{levels[difficulty]}</strong> · {approach[difficulty]}</p>
         <ul>
           {players.map(player => {
@@ -74,12 +78,13 @@ export function RivalPanel({ state, solo, portrait, mood }: {
                   {rival && <span> · {rival.style}</span>}
                   <small>{me ? 'Your seat' : rival?.tell}</small>
                 </div>
-                <strong>{winCount(series.wins[player.id])}</strong>
+                {!adventure && <strong>{winCount(series.wins[player.id])}</strong>}
               </li>
             );
           })}
         </ul>
-        <p>First place earns one win. The winner leads the next game. Leaving the table ends the series.</p>
+        {adventure ? <p>Finish the hand to mark this stop. Replay today’s deal to improve your best place.</p>
+          : <p>First place earns one win. The winner leads the next game. Leaving the table ends the series.</p>}
       </div>
     </Panel>
   );

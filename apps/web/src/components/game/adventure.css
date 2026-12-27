@@ -1,0 +1,120 @@
+.voyage-link {
+  position: absolute;
+  z-index: 2;
+  top: calc(max(10px, env(safe-area-inset-top)) + 58px);
+  left: max(10px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 46px;
+  padding: 4px 12px 4px 7px;
+  border-radius: 32px;
+  border: 1.5px solid #ffd88c;
+  color: #fff7de;
+  background: linear-gradient(#176770, #09344c);
+  box-shadow: inset 0 2px #ffffff29, 0 3px #062434, 0 6px 12px #02102a45;
+  font: 800 15px/1.05 var(--font-display), system-ui, sans-serif;
+}
+.voyage-link small { display: block; color: var(--gold); margin-top: 3px; }
+.voyage-link:focus-visible, .voyage a:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+
+.voyage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: max(10px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+  text-align: center;
+}
+.voyage .harbor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#02123e33, #03234088 44%, #061932ee 90%);
+}
+.voyage-chart {
+  width: min(100%, 28rem);
+  font: 700 .925rem/1.35 var(--font-display), system-ui, sans-serif;
+  text-shadow: 0 2px 4px #021831;
+}
+.voyage header, .voyage-stop, .voyage-rivals { display: flex; align-items: center; }
+.voyage header { justify-content: space-between; color: var(--gold); }
+.voyage header a {
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  min-height: 44px;
+  padding-inline: 14px;
+  background: #071937b8;
+  color: white;
+}
+.voyage h1 {
+  font-size: clamp(2rem, 9vw, 3rem);
+  font-weight: 800;
+  line-height: 1.08;
+  margin-block: 12px 6px;
+  color: #fff5be;
+  text-shadow: 0 3px #933539, 0 5px 12px #05162a;
+}
+.voyage p { max-width: 36ch; text-wrap: balance; margin: auto; }
+.voyage-passage { width: 100%; height: clamp(54px, 10dvh, 88px); margin-block: 4px; }
+.voyage ol { display: grid; gap: clamp(10px, 2dvh, 18px); }
+.voyage-stop {
+  position: relative;
+  isolation: isolate;
+  justify-content: space-between;
+  width: 100%;
+  border-radius: 20px;
+  border: 2px solid #92ccb9;
+  box-shadow: inset 0 1px #fff4, 0 4px #071932, 0 8px 16px #04183655;
+  text-align: left;
+  min-height: clamp(96px, 15dvh, 136px);
+  gap: 5px;
+  padding: 10px clamp(10px, 4vw, 20px);
+  text-shadow: 0 1px 3px #031936;
+}
+.voyage-stop .table-art { border-radius: 18px; z-index: -2; }
+.voyage-stop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 18px;
+  background: linear-gradient(100deg, #04142cfa 0%, #061c3ecc 39%, #06142b17 82%);
+}
+.voyage-stop[aria-current] { border-color: #ffdf77; box-shadow: 0 4px #9a4923, 0 0 19px #ffcc5459; }
+.voyage-stop:disabled { border-color: #6e819c; }
+.voyage-stop:disabled .table-art { opacity: .5; }
+.voyage-info { display: grid; gap: 3px; }
+.voyage-info small { color: #ffdf8e; font-size: .875rem; }
+.voyage-info b { font-size: clamp(1.2rem, 5.5vw, 1.6rem); line-height: 1.1; }
+.voyage-rivals { font-size: .875rem; }
+.voyage-rivals svg { width: 28px; height: 28px; flex: none; margin-right: 5px; }
+.voyage-rivals svg + svg { margin-left: -13px; }
+.voyage-action { display: grid; gap: 4px; flex: none; text-align: center; }
+.voyage-action > * {
+  padding: 5px 10px;
+  color: #fff;
+  border-radius: 16px;
+  background: #061b3ce8;
+}
+.voyage-action strong { color: var(--gold); }
+.voyage-stop[aria-current] .voyage-action span {
+  color: #471c11;
+  text-shadow: none;
+  padding: 9px 16px;
+  background: linear-gradient(#fff49d, #ffad39);
+  box-shadow: 0 3px #a84024;
+  font-size: 1.125rem;
+}
+.voyage .voyage-rules { margin-top: 20px; max-width: 48ch; font: 500 .8125rem/1.5 var(--font-geist-sans), sans-serif; }
+@media (prefers-reduced-motion: no-preference) {
+  .voyage-boat { animation: voyage-bob 2.8s ease-in-out infinite alternate; }
+  .voyage-stop { transition: transform 140ms ease-out; }
+  .voyage-stop:enabled:active { transform: scale(.98); }
+}
+@keyframes voyage-bob { to { transform: translateY(3px) rotate(4deg); } }
+@media (max-width: 510px) {
+  .voyage .lantern { display: none; }
+}

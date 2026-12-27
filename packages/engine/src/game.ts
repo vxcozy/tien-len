@@ -54,9 +54,9 @@ export class TienLenGame {
   }
 
   /** Start the game: shuffle, deal, check instant wins, determine first player */
-  start(): GameEvent[] {
+  start(random = Math.random): GameEvent[] {
     const events: GameEvent[] = [];
-    const deck = shuffle(createDeck());
+    const deck = shuffle(createDeck(), random);
     const { hands } = deal(deck, this.state.playerIds.length, 13);
 
     // Assign and sort hands

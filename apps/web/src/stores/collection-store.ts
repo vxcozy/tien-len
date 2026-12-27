@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import type { ClientGameState } from '@tienlen/shared';
+import { savedPlaces, type AdventureStop } from '../lib/adventure';
 import { dailyGoals, type Progress } from '../lib/challenges';
 import { creditMatch, equip, newCollection, openMoonlitGift, type Collection, type EquipChoice } from '../lib/collection';
 
@@ -38,6 +39,7 @@ function readProfile(raw: string | null, today: string): Collection {
     progress, lanterns: Math.min(games * 3, count(data.lanterns)),
     moonlitGift: data.moonlitGift === true,
     dailyGames,
+    adventurePlaces: data.date === today ? savedPlaces(data.adventurePlaces).slice(0, dailyGames) : [],
     recent: Array.isArray(data.recent) ? data.recent.filter(id => typeof id === 'string').slice(0, 64) : [],
   };
   return data.equipped ? equip(profile, data.equipped) : profile;
@@ -71,7 +73,9 @@ export function createCollectionStore(
         store.setState({ saved: false });
       }
     }
-    if (profile.date !== date) store.setState({ profile: { ...profile, dailyGames: 0, progress: {}, date } });
+    if (profile.date !== date) {
+      store.setState({ profile: { ...profile, dailyGames: 0, adventurePlaces: [], progress: {}, date } });
+    }
   }
 
   function commit(change: (profile: Collection) => Collection) {
@@ -120,7 +124,7 @@ export function createCollectionStore(
     })),
     equip: ({ category, id }: EquipChoice) =>
       update(profile => equip(profile, { ...profile.equipped, [category]: id })),
-    finish: (state: ClientGameState) => update(profile => creditMatch(profile, state)),
+    finish: (state: ClientGameState, stop?: AdventureStop) => update(profile => creditMatch(profile, state, stop)),
   };
 }
 

@@ -24,12 +24,8 @@ export function rivalFor(name: string) {
   return rivals.find(rival => rival.name === name);
 }
 
-function pick<T>(items: T[]): T {
-  return items[Math.floor(Math.random() * items.length)];
-}
-
 // Offer each play style once before repeating a style at the same table.
-export function drawRivals(count: number, previous: string[] = []): string[] {
+export function drawRivals(count: number, previous: string[] = [], random = Math.random): string[] {
   const choices = rivals.slice();
   const drawn: Rival[] = [];
   const styles = new Set<Style>();
@@ -37,7 +33,8 @@ export function drawRivals(count: number, previous: string[] = []): string[] {
     const distinct = choices.filter(rival => !styles.has(rival.style));
     const pool = distinct.length ? distinct : choices;
     const fresh = pool.filter(rival => !previous.includes(rival.name));
-    const next = pick(fresh.length ? fresh : pool);
+    const choicesForSeat = fresh.length ? fresh : pool;
+    const next = choicesForSeat[Math.floor(random() * choicesForSeat.length)];
     drawn.push(next);
     styles.add(next.style);
     choices.splice(choices.indexOf(next), 1);
