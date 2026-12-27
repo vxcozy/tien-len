@@ -6,4 +6,5 @@ export const MIN_SEQUENCE_LENGTH = 3;
 export const RECONNECT_TIMEOUT_MS = 30_000;
 export const HEART_COOLDOWN_MS = 5_000;
 export const HEART_REPLY_MS = 4_000;
+export const REACTION_COOLDOWN_MS = 3_000;
 export const ROOM_CODE_LENGTH = 6;

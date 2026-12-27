@@ -16,6 +16,7 @@ import "../components/gift/moonlit-scene.css";
 import "../components/gift/harbor-gift.css";
 import "../components/gift/together.css";
 import "../components/game/table-hearts.css";
+import "../components/game/date-night.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

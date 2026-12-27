@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { HEART_COOLDOWN_MS, HEART_REPLY_MS, RECONNECT_TIMEOUT_MS } from '@tienlen/shared';
+import { HEART_COOLDOWN_MS, HEART_REPLY_MS, RECONNECT_TIMEOUT_MS, CreateRoomSchema } from '@tienlen/shared';
 import { RoomManager } from '../rooms/room-manager.js';
 import type { Room } from '../rooms/room.js';
 
-function start(t: TestContext, guests = ['b', 'c'], turnTimeoutSeconds = 30, onAutoMove?: (room: Room) => void) {
+function start(t: TestContext, guests = ['b', 'c'], turnTimeoutSeconds = 30,
+  onAutoMove?: (room: Room) => void, bestOf?: 3 | 5) {
   const removals: string[] = [];
   const manager = new RoomManager((_room, id, reason) => removals.push(`${id}:${reason}`), onAutoMove);
   t.after(() => manager.destroy());
   const room = manager.createRoom('a', 'A');
   room.updateSettings({
     turnTimeoutSeconds,
+    ...(bestOf && { tableForTwo: true, bestOf }),
     instantWins: {
       dragon: false, fourTwos: false, sixPairs: false,
       fiveConsecutivePairs: false, threeConsecutiveTriples: false, twoPlusBombs: false,
@@ -29,6 +31,125 @@ function current(room: Room) {
   const state = room.getGameStateForPlayer(room.hostId)!;
   return state.players[state.currentPlayerIndex].id;
 }
+
+function playHand(room: Room) {
+  const leader = current(room);
+  const other = leader === 'a' ? 'b' : 'a';
+  for (const card of room.getGameStateForPlayer(leader)!.myHand) {
+    room.playCards(leader, [card.id]);
+    if (!room.isGameOver()) room.pass(other);
+  }
+  assert.equal(room.isGameOver(), true);
+  return leader;
+}
+
+test('only Table for Two accepts a best-of-three or best-of-five series', () => {
+  const valid = (bestOf: number, tableForTwo = true) =>
+    CreateRoomSchema.safeParse({ settings: { bestOf, tableForTwo } }).success;
+  assert.ok(valid(3) && valid(5));
+  assert.ok(!valid(4) && !valid(3, false));
+});
+
+for (const length of [3, 5] as const) {
+  test(`best of ${length} scores once per hand, rotates the lead and resets after a series`, t => {
+    const { room } = start(t, ['b'], 30, undefined, length);
+    const leader = current(room);
+    const target = Math.ceil(length / 2);
+    for (let hand = 1; hand <= target; hand++) {
+      const id = room.getGameStateForPlayer('a')!.matchId!;
+      assert.throws(() => room.setDateReady('a', id, true), /Invalid/);
+      assert.equal(playHand(room), leader);
+      const score = room.getGameStateForPlayer('a')!.dateNight!;
+      assert.deepEqual(score.winners, Array(hand).fill(leader));
+      assert.equal(score.champion, hand === target ? leader : undefined);
+      assert.throws(() => room.endGame('a'), /both players/i);
+      assert.equal(room.setDateReady('b', id, true), false);
+      assert.equal(room.setDateReady('b', id, true), false);
+      assert.equal(room.setDateReady('a', id, false), false);
+      assert.equal(room.getState().rematchOffer?.playerId, 'b');
+      room.setDateReady('b', id, false);
+      assert.equal(room.getState().rematchOffer, undefined);
+      assert.deepEqual(room.getGameStateForPlayer('b')!.dateNight, score);
+      room.setDateReady('a', id, true);
+      assert.equal(room.setDateReady('b', id, true), true);
+      assert.equal(room.getState().rematchOffer, undefined);
+      const next = room.getGameStateForPlayer('a')!;
+      assert.notEqual(next.matchId, id);
+      assert.equal(next.myHand.length, 13);
+      assert.deepEqual(next.dateNight?.winners, hand === target ? [] : score.winners);
+    }
+  });
+}
+
+test('a comeback from 0–1 keeps wins with their owners when the leader changes', t => {
+  // Keep the standard deck order so the second seat can beat the first 3 with a 4.
+  t.mock.method(Math, 'random', () => .99999);
+  const { room } = start(t, ['b'], 30, undefined, 3);
+  function next() {
+    const match = room.getGameStateForPlayer('b')!.matchId!;
+    room.setDateReady('a', match, true);
+    room.setDateReady('b', match, true);
+  }
+  assert.equal(playHand(room), 'a');
+  next();
+  room.playCards('a', ['3s']);
+  room.playCards('b', ['4c']);
+  room.pass('a');
+  assert.equal(playHand(room), 'b');
+  const tied = room.getGameStateForPlayer('a')!.dateNight!;
+  assert.deepEqual(tied.winners, ['a', 'b']);
+  assert.equal(tied.champion, undefined);
+  next();
+  assert.equal(current(room), 'b');
+  assert.equal(playHand(room), 'b');
+  const final = room.getGameStateForPlayer('a')!.dateNight!;
+  assert.deepEqual(final.winners, ['a', 'b', 'b']);
+  assert.equal(final.champion, 'b');
+});
+
+test('a dropped connection clears consent, a departed seat cannot carry points to a new partner', t => {
+  const { room, manager } = start(t, ['b'], 30, undefined, 3);
+  const leader = playHand(room);
+  const id = room.getGameStateForPlayer('a')!.matchId!;
+  room.setDateReady('b', id, true);
+  manager.handlePlayerDisconnect('b');
+  assert.equal(room.getState().rematchOffer, undefined);
+  assert.throws(() => room.setDateReady('a', id, true), /connected/);
+  manager.handlePlayerReconnect('b');
+  assert.deepEqual(room.getGameStateForPlayer('b')!.dateNight?.winners, [leader]);
+  assert.throws(() => room.setDateReady('a', 'stale', true), /Invalid/);
+  room.setDateReady('a', id, true);
+  room.setDateReady('b', id, true);
+  manager.removePlayerFromCurrentRoom('b');
+  const score = room.getGameStateForPlayer('a')!.dateNight!;
+  assert.equal(score.interrupted, true);
+  assert.deepEqual(score.winners, [leader]);
+  assert.equal(score.champion, undefined);
+  room.endGame('a');
+  manager.joinRoom(room.code, 'c', 'C');
+  room.setReady('c', true);
+  room.startGame();
+  assert.deepEqual(room.getGameStateForPlayer('c')!.dateNight?.winners, []);
+});
+
+test('only seated partners can react, with a cooldown independent of hearts and turns', t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const { room } = start(t, ['b'], 30, undefined, 3);
+  const before = room.getGameStateForPlayer('a')!;
+  const id = before.matchId!;
+  assert.equal(room.react('a', id, 'other'), null);
+  assert.equal(room.react('x', id, 'laugh'), null);
+  assert.equal(room.react('a', 'old', 'laugh'), null);
+  assert.equal(room.react('a', id, 'laugh')?.kind, 'laugh');
+  assert.equal(room.react('a', id, 'tease'), null);
+  assert.ok(room.sendHeart('a', id));
+  assert.equal(room.react('b', id, 'clap')?.kind, 'clap');
+  t.mock.timers.tick(3000);
+  assert.equal(room.react('a', id, 'tease')?.kind, 'tease');
+  assert.deepEqual(room.getGameStateForPlayer('a'), before);
+  playHand(room);
+  assert.equal(room.react('b', id, 'laugh'), null);
+});
 
 test('table hearts pair once per exchange without changing either hand or the turn deadline', t => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });

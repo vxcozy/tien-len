@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { DEFAULT_GAME_SETTINGS, type ClientGameState } from '@tienlen/shared';
+import { DEFAULT_GAME_SETTINGS, type ClientGameState, type RoomState } from '@tienlen/shared';
 import { Standings } from '../src/components/game/standings';
 import { Confetti } from '../src/components/game/confetti';
 import { newCollection } from '../src/lib/collection';
@@ -28,6 +28,36 @@ function finishedGame(myPlayerId: string, winnerName: string): ClientGameState {
     lockedPlayerIds: [],
   };
 }
+
+test('both partners see the champion, final score and mutual replay controls', () => {
+  const state = finishedGame('a', 'Bảo');
+  state.players = state.players.filter(p => p.id !== 'c');
+  state.finishOrder = ['b', 'a'];
+  state.matchId = 'final';
+  state.settings = { ...state.settings, tableForTwo: true, bestOf: 3 };
+  state.dateNight = { bestOf: 3, winners: ['a', 'b', 'b'], champion: 'b', interrupted: false };
+  const room: RoomState = {
+    code: 'ABC234', hostId: 'b', isGameInProgress: false, settings: state.settings,
+    players: state.players.map(p => ({ ...p, isHost: p.id === 'b', isReady: false, isConnected: true })),
+  };
+  const render = () => renderToStaticMarkup(
+    <Standings state={state} room={room} connected alert={null} onReplay={() => {}} onExit={() => {}} />
+  );
+  const html = render();
+  assert.match(html, /Date Night Champion/);
+  assert.match(html, /Bảo<\/bdi> takes the series/);
+  assert.match(html, /2–1 against/);
+  assert.match(html, /New series/);
+  assert.match(html, /love-fireworks/);
+  room.rematchOffer = { matchId: 'final', playerId: 'b' };
+  assert.match(render(), /Bảo is ready/);
+  state.myPlayerId = 'b';
+  assert.match(render(), /Cancel request/);
+  room.players.find(p => p.id === 'a')!.isConnected = false;
+  assert.match(render(), /Waiting for your partner to reconnect/);
+  room.players = room.players.filter(p => p.id === 'b');
+  assert.match(render(), /Invite someone new/);
+});
 
 function controls(html: string) {
   return Array.from(html.matchAll(/<button\b([^>]*)>([^<]+)<\/button>/g), ([, attrs, label]) => ({

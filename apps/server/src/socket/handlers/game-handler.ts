@@ -56,6 +56,21 @@ export function registerGameHandlers(
     }
   });
 
+  socket.on('date_ready', (data, callback) => {
+    if (typeof callback !== 'function') return;
+    if (!gameActionLimiter.consume(socket.id)) return callback({ error: 'Too many actions. Slow down.' });
+    const room = roomManager.getRoomForPlayer(userId);
+    if (!room) return callback({ error: 'Not in a room' });
+    try {
+      const started = room.setDateReady(userId, data?.matchId, data?.ready);
+      callback({ success: true });
+      if (started) broadcastGameState(io, room, 'game_started');
+      io.to(room.code).emit('room_updated', room.getState());
+    } catch (err) {
+      callback({ error: err instanceof Error ? err.message : 'Failed to start next hand' });
+    }
+  });
+
   socket.on('request_rematch', (_, callback) => {
     try {
       const room = roomManager.getRoomForPlayer(userId);

@@ -12,6 +12,7 @@ export interface RoomPlayer {
 
 /** Room state broadcast to all clients */
 export interface RoomState {
+  rematchOffer?: { matchId: string; playerId: string };
   code: string;
   hostId: string;
   players: RoomPlayer[];

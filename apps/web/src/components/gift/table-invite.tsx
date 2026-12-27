@@ -6,7 +6,9 @@ import { playSound } from '../../lib/sounds';
 import { Fireworks } from './fireworks';
 import { MoonlitScene } from './moonlit-scene';
 
-export function TableInvite({ code, full, connected }: { code: string; full: boolean; connected: boolean }) {
+export function TableInvite({ code, full, connected, bestOf }: {
+  code: string; full: boolean; connected: boolean; bestOf?: 3 | 5;
+}) {
   const wasFull = useRef(false);
   useEffect(() => {
     if (full && !wasFull.current) playSound('moon-glass');
@@ -21,6 +23,7 @@ export function TableInvite({ code, full, connected }: { code: string; full: boo
       </div>
       <div className="moon-ticket-body">
         <h1>Table for Two</h1>
+        {bestOf && <p className="date-rules">Date Night · Best of {bestOf} · First to {Math.ceil(bestOf / 2)} wins</p>}
         <p className="moon-code">Room <span className="select-all">{code}</span></p>
         {full ? <div role="status">Both seats taken</div> : <ShareSeat code={code} connected={connected} />}
       </div>

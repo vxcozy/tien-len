@@ -45,7 +45,7 @@ interface MultiplayerStore {
 
   // Actions - Room
   createRoom: () => Promise<string | null>;
-  enterTableForTwo: (inviteCode?: string, name?: string) => Promise<string | null>;
+  enterTableForTwo: (inviteCode?: string, name?: string, bestOf?: 3 | 5) => Promise<string | null>;
   joinRoom: (code: string) => Promise<boolean>;
   leaveRoom: () => void;
   toggleReady: () => void;
@@ -280,7 +280,7 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       return reply;
     }
 
-    async function enter(code?: string, tableForTwo = false, displayName?: string) {
+    async function enter(code?: string, tableForTwo = false, displayName?: string, bestOf?: 3 | 5) {
       const { userName, roomCode } = get();
       if (entering || !get().isConnected) return null;
       // An explicit invitation can rename a seat already restored by the socket.
@@ -290,7 +290,7 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       const playerName = code && tableForTwo ? displayName : userName;
       const reply = code
         ? await request('join_room', { code, playerName, ...(tableForTwo && { tableForTwo }) })
-        : await request('create_room', { playerName, ...(tableForTwo && { settings: { tableForTwo, maxPlayers: 2 } }) });
+        : await request('create_room', { playerName, ...(tableForTwo && { settings: { tableForTwo, maxPlayers: 2, bestOf } }) });
       if (attempt !== revision) return null;
       entering = false;
       if (!reply) return null;
@@ -333,7 +333,7 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
         };
       },
       createRoom: () => enter(),
-      enterTableForTwo: async (code, name) => {
+      enterTableForTwo: async (code, name, bestOf) => {
         if (pendingInvite) return null;
         const displayName = name?.trim() || undefined;
         // A reservation belongs to the signed session. An invite name applies
@@ -342,7 +342,7 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
           ? await waitForInviteReconnect()
           : await connect(code ? undefined : displayName);
         if (!connected) return null;
-        return enter(code, true, displayName);
+        return enter(code, true, displayName, bestOf);
       },
       joinRoom: async code => !!(await enter(code.toUpperCase())),
       leaveRoom: () => {
@@ -357,7 +357,17 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
         if (get().roomState && !get().gameState) void request('start_game');
       },
       requestRematch: () => {
-        if (get().gameState?.phase === 'gameEnd') void request('request_rematch');
+        const { gameState, roomState, userId } = get();
+        if (gameState?.phase !== 'gameEnd' || !roomState) return;
+        if (gameState.dateNight && roomState.players.length === 2) {
+          if (!roomState.players.every(player => player.isConnected)) return;
+          const { matchId } = gameState;
+          const offer = roomState.rematchOffer;
+          const waiting = offer && offer.matchId === matchId && offer.playerId === userId;
+          void request('date_ready', { matchId, ready: !waiting });
+        } else {
+          void request('request_rematch');
+        }
       },
       toggleCard: id => get().toggleCards([id]),
       toggleCards: ids => {

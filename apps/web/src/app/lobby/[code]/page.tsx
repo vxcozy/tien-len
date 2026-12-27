@@ -37,9 +37,9 @@ export default function WaitingRoomPage({ params }: { params: Promise<{ code: st
 
   if (room && gameState) {
     return (
-      <GameScreen state={gameState} actions={store} code={room.code}
+      <GameScreen state={gameState} actions={store} code={room.code} room={room}
         connected={isConnected} error={error} onExit={handleLeave}
-        onReplay={isHost ? store.requestRematch : undefined} />
+        onReplay={isHost || gameState.dateNight ? store.requestRematch : undefined} />
     );
   }
 
@@ -51,7 +51,8 @@ export default function WaitingRoomPage({ params }: { params: Promise<{ code: st
     <main className={room?.settings.tableForTwo ? 'together' : 'flex min-h-dvh flex-col items-center justify-center p-4'}>
       <div className="flex w-full max-w-md flex-col gap-5">
         {room?.settings.tableForTwo ? (
-          <TableInvite key={room.code} code={room.code} connected={isConnected} full={room.players.length === 2} />
+          <TableInvite key={room.code} code={room.code} connected={isConnected}
+            bestOf={room.settings.bestOf} full={room.players.length === 2} />
         ) : <div className="text-center">
           <h1 className="font-brush text-xl font-bold">Room code</h1>
           <div className="flex items-center justify-center gap-3">

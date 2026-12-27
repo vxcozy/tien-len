@@ -11,6 +11,12 @@ export function registerChatHandlers(
 ): void {
   const userId = socket.data.userId as string;
 
+  socket.on('send_reaction', data => {
+    const room = roomManager.getRoomForPlayer(userId);
+    const reaction = room?.react(userId, data?.matchId, data?.kind);
+    if (room && reaction) io.to(room.code).emit('table_reaction', reaction);
+  });
+
   socket.on('send_heart', (data, callback) => {
     const room = roomManager.getRoomForPlayer(userId);
     const heart = room?.sendHeart(userId, data?.matchId);
