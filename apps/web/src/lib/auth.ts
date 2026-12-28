@@ -24,6 +24,7 @@ export async function getOrCreateToken(name?: string): Promise<Session> {
     body: JSON.stringify({ name: requestedName || `Player${Math.floor(Math.random() * 9999)}` }),
     signal: AbortSignal.timeout(8000),
   });
+  if (response.status === 503) throw new Error('Multiplayer is unavailable. Try again later or play Solo.');
   if (!response.ok) throw new Error('Could not start a multiplayer session. Please try again.');
   const session: Session = await response.json();
   try {

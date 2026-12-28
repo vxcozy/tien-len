@@ -1,6 +1,24 @@
 import { test, expect } from '@playwright/test';
 import { playPublicHand } from './play-public-hand.mjs';
 
+test('a session outage allows reconnecting without joining a queue or losing the nickname', async ({ page }) => {
+  await page.route('**/api/session', route => route.fulfill({
+    status: 503, json: { error: 'Multiplayer is not configured' },
+  }), { times: 1 });
+  await page.goto('/quick');
+  const alert = page.getByRole('main').getByRole('alert');
+  await expect(alert).toContainText('Multiplayer is unavailable');
+  await expect(page.getByText('Connecting…')).toHaveCount(0);
+  const nickname = page.getByLabel('Public nickname');
+  await nickname.fill('Mai');
+  await page.getByRole('radio', { name: '25 gold' }).check();
+  await page.getByRole('button', { name: 'Reconnect' }).click();
+  await expect(page.getByRole('button', { name: 'Find players' })).toBeEnabled();
+  await expect(nickname).toHaveValue('Mai');
+  await expect(page.getByRole('radio', { name: '25 gold' })).toBeChecked();
+  await expect(alert).toHaveCount(0);
+});
+
 test('public search cancels, auto-deals, restores a private hand and lets either seat queue again', async ({ page, browser }) => {
   // The public pool is shared across browser projects.
   test.skip(test.info().project.name !== 'pixel');

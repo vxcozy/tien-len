@@ -27,6 +27,7 @@ export default function QuickMatch() {
     isConnected && !gameState && !waiting ? store.socket : null,
   );
   const insufficient = !!stake && (!record || record.gold < stake);
+  const retry = !store.socket && !!error;
   const nickname = gameState?.players.find(p => p.id === gameState.myPlayerId)?.name ?? alias ?? record?.nickname ?? '';
   useEffect(() => enterRoomPage(), [enterRoomPage]);
 
@@ -35,7 +36,10 @@ export default function QuickMatch() {
     setPending(true);
     void unlockSound();
     try {
-      if (cancel) await store.cancelMatch();
+      if (retry) {
+        store.clearError();
+        await store.connect();
+      } else if (cancel) await store.cancelMatch();
       else {
         setEntry(stake);
         await store.findMatch(nickname.trim(), stake);
@@ -95,7 +99,7 @@ export default function QuickMatch() {
                     <label key={value}>
                       <input type="radio" name="entry" value={value} checked={stake === value} onChange={() => {
                         setEntry(value);
-                        store.clearError();
+                        if (isConnected) store.clearError();
                       }} />
                       <span>{value ? value + ' gold' : 'Ranked'}</span>
                     </label>
@@ -105,9 +109,9 @@ export default function QuickMatch() {
               <p className="entry-info">{stake
                 ? 'Winner Takes All · First out wins the pot. Entry is charged at the deal. Leaving costs your entry. Unranked.'
                 : 'Free to play. Your public nickname appears on the monthly leaderboard.'}</p>
-              {insufficient && <p role="alert">⚠ {record ? 'Short on gold? Play ranked for free.' : 'Waiting for your balance.'}</p>}
-              <button type="submit" className="btn-primary" disabled={!isConnected || pending || insufficient}>
-                {pending ? 'Joining…' : !isConnected ? 'Connecting…' : 'Find players'}
+              {isConnected && insufficient && <p role="alert">⚠ {record ? 'Short on gold? Play ranked for free.' : 'Waiting for your balance.'}</p>}
+              <button type="submit" className="btn-primary" disabled={pending || (!retry && (!isConnected || insufficient))}>
+                {retry ? 'Reconnect' : !isConnected ? 'Connecting…' : pending ? 'Joining…' : 'Find players'}
               </button>
             </form>
             {record && <div className="quick-wallet">
@@ -120,7 +124,6 @@ export default function QuickMatch() {
           </>
         )}
         {error && <p role="alert">⚠ {error}</p>}
-        {!store.socket && error && <button className="btn-utility" onClick={() => void store.connect()}>Reconnect</button>}
       </div>
     </main>
   );

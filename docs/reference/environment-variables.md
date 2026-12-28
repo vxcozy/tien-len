@@ -10,7 +10,7 @@ Environment variables for the web frontend located at `/apps/web`.
 
 **Type:** String (URL)
 
-**Default:** `http://localhost:3001`
+**Default:** `http://localhost:3001` when playing on localhost. Hosted deployments need an explicit game server URL.
 
 **Description:** WebSocket server URL for real-time game communication. Must be publicly accessible as it is used in client-side code.
 
@@ -31,7 +31,7 @@ NEXT_PUBLIC_SOCKET_URL=http://localhost:3001
 
 **Notes:**
 - Variable is prefixed with `NEXT_PUBLIC_` to expose it to browser code
-- Changes require application restart
+- Rebuild the web app after changing this value
 - Must match the server's listening address and CORS configuration
 
 ### JWT_SECRET

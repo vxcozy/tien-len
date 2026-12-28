@@ -41,10 +41,10 @@ These settings tell Vercel to install from the monorepo root (where `pnpm-worksp
 
 ### 3. Set environment variables
 
-The frontend needs these environment variables (set in Vercel dashboard > Project Settings > Environment Variables):
+Deploy the game server below first to get its public HTTPS origin. In Vercel, open the project's Environment Variables and select **Production**.
 
-- `NEXT_PUBLIC_SOCKET_URL` - URL of your deployed server (e.g., `https://your-server.railway.app`)
-- `JWT_SECRET` - Private key for the Next.js session route and game server. Generate a new value with `openssl rand -hex 32`. Remove any legacy `NEXT_PUBLIC_JWT_SECRET` from the web environment and rotate the old key before deploying.
+- Set `NEXT_PUBLIC_SOCKET_URL` to the public origin of the game server, such as `https://your-server.railway.app`. Omit the `/socket.io` path. Next.js includes this value in the browser bundle at build time. Rebuild after changing it.
+- Set `JWT_SECRET` to the game server's private signing key (at least 32 characters). For a new installation, generate one key with `openssl rand -hex 32` and store the same value on both services. Keep an existing private key to preserve guest identities. If a key was exposed as `NEXT_PUBLIC_JWT_SECRET`, remove that variable and rotate the exposed key on both services.
 
 ### 4. Deploy
 
@@ -71,7 +71,7 @@ docker build -t tienlen-server -f apps/server/Dockerfile .
 ```
 
 The Dockerfile:
-- Uses Node 20 slim base image
+- Uses Node 22 slim base image
 - Enables pnpm via corepack
 - Installs dependencies with `pnpm install --frozen-lockfile`
 - Builds the server with `pnpm --filter @tienlen/server build`
@@ -89,36 +89,18 @@ The server requires these environment variables:
 
 ### 3. Deploy to Railway
 
-#### Using Railway CLI:
+On the `@tienlen/server` service, keep **Root Directory** at the repository root so the build can access shared packages. Set **Config File** to `/apps/server/railway.json` for this service only. This selects `apps/server/Dockerfile`, runs a single replica and checks `/health` before sending traffic to the new deployment. Leave any separate web service on its own configuration.
 
-```bash
-railway login
-railway init
-railway up
-```
+1. Confirm the project, service, environment and source revision in Railway. For an existing installation, check which volume holds player data before changing the service.
+2. Attach a persistent volume at `/data` for a new installation. For an existing database, use its actual mount and filename.
+3. In the service variables, set `NODE_ENV=production`, `PLAYER_DB=/data/players.sqlite`, `CORS_ORIGIN=https://your-app.vercel.app` and the private `JWT_SECRET` shared with Vercel. Use the exact web origin without a trailing slash. The server listens on Railway's assigned `PORT`.
+4. Deploy the reviewed source from the repository root. In Railway's Networking settings, generate or confirm the public HTTPS domain for the game server. Check `/health` before configuring and rebuilding the frontend.
 
-#### Using Docker Hub:
+#### Restoring service after a security incident
 
-1. Tag and push your image:
-   ```bash
-   docker tag tienlen-server your-dockerhub-username/tienlen-server
-   docker push your-dockerhub-username/tienlen-server
-   ```
+Verify workspace access, connected repositories and deployment settings before starting a suspended service. Keep the original volume intact and take a backup before opening an existing database. On startup the server automatically refunds pending entries and updates the database.
 
-2. In Railway:
-   - Create a new project
-   - Deploy from Docker Hub
-   - Provide image name: `your-dockerhub-username/tienlen-server`
-
-#### Configure environment variables in Railway:
-
-1. Go to your service > Variables
-2. Add all required environment variables:
-   - `PORT=3001`
-   - `JWT_SECRET` from the previous step
-   - `CORS_ORIGIN=https://your-app.vercel.app`
-   - `NODE_ENV=production`
-3. Redeploy the service
+Revoke compromised access and use a fresh private signing key on both services if the old key may have been exposed. Rotation invalidates existing guest sessions. Keep secrets out of Git, browser code and deployment logs.
 
 ### 4. Alternative Docker platforms
 
@@ -133,16 +115,15 @@ Always configure the same environment variables regardless of platform.
 
 ## Verify Deployment
 
-1. Check server health by visiting `https://your-server-url`
-2. Open frontend at `https://your-app.vercel.app`
-3. Create a room and verify WebSocket connection
-4. Check browser console for connection errors
-5. Verify CORS_ORIGIN matches your frontend domain
+1. Visit `https://your-server-url/health` and check that the response includes `"status":"ok"`.
+2. Open `/quick` on the deployed site in a new private window. Check that **Find players** becomes available and the gold balance loads. This verifies session creation, the authenticated connection and a reply from the game server without joining a public queue.
+3. Create a private room. Join from a second device or another browser profile and start a hand. Verify each player sees their own cards.
 
 ## Troubleshooting
 
 ### WebSocket connection fails
 
+- If `POST /api/session` returns 503 with `Multiplayer is not configured`, check the private `JWT_SECRET` in Vercel's Production environment and redeploy. The browser needs a session before it can open a socket.
 - Verify `NEXT_PUBLIC_SOCKET_URL` in Vercel matches your server URL
 - Ensure server `CORS_ORIGIN` includes your frontend domain
 - Check server logs for connection errors

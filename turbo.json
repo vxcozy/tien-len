@@ -3,6 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "env": ["NEXT_PUBLIC_SOCKET_URL"],
       "outputs": ["dist/**", ".next/**"]
     },
     "dev": {
