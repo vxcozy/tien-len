@@ -137,6 +137,9 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
             </p>
           )}
         </header>
+        {state.publicRecord?.goldChange !== undefined && (
+          <p className="series-note">+{state.publicRecord.goldChange} gold · {state.publicRecord.gold} total</p>
+        )}
         {season && (
           <p className="series-heading">{season.change === undefined ? 'Walkover · No points' :
             `${divisionFor(season.points).name} · ${season.points} pts (${season.change > 0 ? '+' : ''}${season.change})`}</p>

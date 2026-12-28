@@ -23,6 +23,9 @@ export class PlayerRecords {
         peak INTEGER NOT NULL, wins INTEGER NOT NULL, PRIMARY KEY (month, id)
       );
       CREATE INDEX IF NOT EXISTS leaders ON seasons (month, points DESC, wins DESC, id);
+      CREATE TABLE IF NOT EXISTS wallets (
+        id TEXT PRIMARY KEY, gold INTEGER NOT NULL CHECK(gold >= 0), claimed TEXT
+      );
       CREATE TABLE IF NOT EXISTS results (match TEXT PRIMARY KEY);
     `);
   }
@@ -38,13 +41,28 @@ export class PlayerRecords {
     `).all(id, this.month()).map(row => ({ ...row, me: !!row.me }));
   }
 
+  claim(id: string) {
+    return this.transaction(() => {
+      const today = this.now().toISOString().slice(0, 10);
+      this.db.prepare(`
+        INSERT INTO wallets (id, gold, claimed) VALUES (?, 400, ?)
+        ON CONFLICT (id) DO UPDATE SET gold = gold + 100, claimed = excluded.claimed
+        WHERE claimed IS NULL OR claimed < excluded.claimed
+      `).run(id, today);
+      return this.read(id);
+    });
+  }
+
   read(id: string, month = this.month()): PlayerRecord {
+    const wallet = this.db.prepare('SELECT gold, claimed FROM wallets WHERE id = ?').get(id);
     const current = this.db.prepare('SELECT points FROM seasons WHERE id = ? AND month = ?').get(id, month);
     const points = Number(current?.points ?? 0);
     const higher = current && this.db.prepare('SELECT count(*) AS n FROM seasons WHERE month = ? AND points > ?').get(month, points);
     const past = this.db.prepare('SELECT max(peak) AS best FROM seasons WHERE id = ? AND month < ?').get(id, month);
     const row = this.db.prepare('SELECT nickname, games, wins, streak, best, chops, biggest FROM players WHERE id = ?').get(id);
     return {
+      gold: Number(wallet?.gold ?? 300),
+      canClaim: String(wallet?.claimed ?? '') < this.now().toISOString().slice(0, 10),
       season: { month, points, place: higher ? 1 + Number(higher.n) : undefined,
         pastBest: past?.best == null ? undefined : Number(past.best) },
       nickname: String(row?.nickname ?? ''), games: Number(row?.games ?? 0), wins: Number(row?.wins ?? 0),
@@ -68,12 +86,21 @@ export class PlayerRecords {
   settle({ matchId, seats, played }: Result) {
     return this.transaction(() => {
       const month = this.month();
+      const payouts = new Map<string, number>();
       const changes = new Map<string, number>();
       const fresh = this.db.prepare('INSERT OR IGNORE INTO results (match) VALUES (?)').run(matchId).changes;
       if (fresh) {
         for (const seat of seats) {
           if (!played && !seat.forfeited) continue;
           const { id, nickname, won, chops, biggest, forfeited } = seat;
+          if (!forfeited) {
+            const bonus = won ? 30 : 10;
+            this.db.prepare(`
+              INSERT INTO wallets (id, gold) VALUES (?, 300 + ?)
+              ON CONFLICT (id) DO UPDATE SET gold = gold + ?
+            `).run(id, bonus, bonus);
+            payouts.set(id, bonus);
+          }
           const before = this.read(id, month).season.points;
           const delta = forfeited ? -12 : won ? 12 * (seats.length - 1) : -6;
           const points = Math.max(0, before + delta);
@@ -94,6 +121,7 @@ export class PlayerRecords {
       }
       return new Map(seats.map(({ id }) => {
         const record = this.read(id, month);
+        record.goldChange = payouts.get(id);
         record.season.change = changes.get(id);
         return [id, record];
       }));

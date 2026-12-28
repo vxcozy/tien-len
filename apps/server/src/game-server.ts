@@ -97,11 +97,13 @@ export function createGameServer(handleWeb?: http.RequestListener) {
     }
 
     // Register event handlers
-    socket.on('player_record', (_, reply) => {
+    socket.on('player_record', (data, reply) => {
       if (typeof reply !== 'function') return;
       if (!gameActionLimiter.consume(socket.id)) return reply({ error: 'Wait a moment and retry.' });
       try {
-        reply({ record: records.read(userId), leaders: records.leaderboard(userId) });
+        const record = data?.claim === true ? records.claim(userId) : records.read(userId);
+        if (data?.claim === true) socket.to(channel).emit('wallet_changed');
+        reply({ record, leaders: records.leaderboard(userId) });
       } catch {
         reply({ error: 'Your record is unavailable. Try reconnecting.' });
       }
