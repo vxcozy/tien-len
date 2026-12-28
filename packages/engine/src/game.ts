@@ -334,9 +334,11 @@ export class TienLenGame {
 
   private endGameIfNeeded(events?: GameEvent[]): boolean {
     const { activePlayers, finishOrder, playerIds } = this.state;
-    if (activePlayers.length > 1) return false;
-
-    finishOrder.push(...activePlayers, ...this.forfeits);
+    // Winner Takes All ends on the first finish. The remaining players
+    // share the loss and must not be assigned invented finishing places.
+    const firstOut = this.state.settings.stake && finishOrder.length > 0;
+    if (!firstOut && activePlayers.length > 1) return false;
+    if (!firstOut) finishOrder.push(...activePlayers, ...this.forfeits);
     this.state.phase = 'gameEnd';
     this.finishedAt = Date.now();
     this.state.currentPlayerIndex = playerIds.indexOf(activePlayers[0]);

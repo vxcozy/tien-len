@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { stakes, type Stake } from '@tienlen/shared';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePublicRecord } from './use-public-record';
@@ -18,11 +19,14 @@ export default function QuickMatch() {
   const router = useRouter();
   const store = useMultiplayerStore();
   const { gameState, roomState, waiting, error, isConnected, enterRoomPage } = store;
+  const [entry, setEntry] = useState<Stake>(0);
+  const stake = gameState?.settings.stake ?? entry;
   const [pending, setPending] = useState(false);
   const [alias, setAlias] = useState<string>();
   const { record, leaders, claiming, claim, issue, refresh } = usePublicRecord(
     isConnected && !gameState && !waiting ? store.socket : null,
   );
+  const insufficient = !!stake && (!record || record.gold < stake);
   const nickname = alias ?? gameState?.players.find(p => p.id === gameState.myPlayerId)?.name ?? record?.nickname ?? '';
   useEffect(() => enterRoomPage(), [enterRoomPage]);
 
@@ -32,15 +36,19 @@ export default function QuickMatch() {
     void unlockSound();
     try {
       if (cancel) await store.cancelMatch();
-      else await store.findMatch(nickname.trim());
+      else {
+        setEntry(stake);
+        await store.findMatch(nickname.trim(), stake);
+      }
     } finally {
       setPending(false);
     }
   }
 
   if (roomState?.publicMatch && gameState) {
+    const canReplay = !stake || (gameState.publicRecord?.gold ?? 0) >= stake;
     return <GameScreen state={gameState} actions={store} room={roomState} code={roomState.code}
-      connected={isConnected && !pending} error={error} onReplay={() => void search()}
+      connected={isConnected && !pending} error={error} onReplay={canReplay ? () => void search() : undefined}
       onExit={() => { store.leaveRoom(); router.replace('/lobby'); }} />;
   }
 
@@ -62,6 +70,7 @@ export default function QuickMatch() {
               ))}
             </div>
             <div role="status">
+              <p>{stake ? 'Winner Takes All · ' + stake + ' gold' : 'Ranked'}</p>
               <h2>{waiting} of 4 seats filled</h2>
               <p>{waiting === 1 ? 'Looking for another player…' : 'Dealing in a few seconds…'}</p>
             </div>
@@ -72,12 +81,30 @@ export default function QuickMatch() {
         ) : (
           <>
             {record && <SeasonPanel season={record.season} leaders={leaders} />}
-            <p>Ranked · 2–4 people · 15s turns<br />Your nickname appears on the leaderboard.</p>
+            <p>2–4 people · 15s turns</p>
             <form onSubmit={event => { event.preventDefault(); void search(); }}>
               <label htmlFor="alias">Public nickname <small>(optional)</small></label>
               <input id="alias" autoComplete="nickname" maxLength={20} value={nickname}
                 spellCheck={false} onChange={event => setAlias(event.target.value)} placeholder="Player" />
-              <button type="submit" className="btn-primary" disabled={!isConnected || pending}>
+              <fieldset className="entry-options" disabled={pending}>
+                <legend>Table</legend>
+                <div>
+                  {stakes.map(value => (
+                    <label key={value}>
+                      <input type="radio" name="entry" value={value} checked={stake === value} onChange={() => {
+                        setEntry(value);
+                        store.clearError();
+                      }} />
+                      <span>{value ? value + ' gold' : 'Ranked'}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <p className="entry-info">{stake
+                ? 'Winner Takes All · First out wins the pot. Entry is charged at the deal. Leaving costs your entry. Unranked.'
+                : 'Free to play. Your public nickname appears on the monthly leaderboard.'}</p>
+              {insufficient && <p role="alert">⚠ {record ? 'Short on gold? Play ranked for free.' : 'Waiting for your balance.'}</p>}
+              <button type="submit" className="btn-primary" disabled={!isConnected || pending || insufficient}>
                 {pending ? 'Joining…' : !isConnected ? 'Connecting…' : 'Find players'}
               </button>
             </form>

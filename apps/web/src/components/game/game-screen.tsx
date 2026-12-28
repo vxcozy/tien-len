@@ -119,7 +119,7 @@ export function GameScreen({ state, actions, code, room, solo, connected = true,
         <header>
           {code ? (
             <Panel title="Leave room?" trigger={<span className="text-sm">Exit</span>}>
-              <p>Leaving now forfeits your seat.</p>
+              <p>{state.settings.stake ? 'Leaving forfeits your seat and ' + state.settings.stake + ' gold.' : 'Leaving now forfeits your seat.'}</p>
               <button className="btn-secondary mt-5 w-full" onClick={onExit}>Leave Room</button>
             </Panel>
           ) : (
@@ -133,7 +133,7 @@ export function GameScreen({ state, actions, code, room, solo, connected = true,
           ) : (
             <h1 className="player-badge font-brush text-lg font-extrabold text-gold max-[480px]:text-sm">
               <Avatar name="You" size="sm" portrait={portrait} mood={mood} />
-              <span>{room?.publicMatch ? 'Public' : code || 'Tiến Lên'}</span>
+              <span>{state.settings.stake ? state.settings.stake * state.players.length + ' gold' : room?.publicMatch ? 'Public' : code || 'Tiến Lên'}</span>
             </h1>
           )}
           <TurnIndicator playerName={current.name} isMyTurn={myTurn} />

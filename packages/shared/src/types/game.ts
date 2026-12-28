@@ -42,7 +42,12 @@ export interface TurnHistoryEntry {
   timestamp: number;
 }
 
+export const stakes = [0, 25, 100] as const;
+export type Stake = typeof stakes[number];
+
 export interface GameSettings {
+  /** A nonzero entry is only available through public matchmaking. */
+  stake?: Stake;
   maxPlayers: number;
   /** A Moonlit Harbor invitation with two fixed seats. */
   tableForTwo?: boolean;

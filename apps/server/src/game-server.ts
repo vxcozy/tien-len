@@ -57,13 +57,14 @@ export function createGameServer(handleWeb?: http.RequestListener) {
   }, room => {
     broadcastGameState(io, room);
     if (room.isGameOver()) io.to(room.code).emit('room_updated', room.getState());
-  }, room => records.settle(room.publicResult()));
+  }, room => records.settle(room.publicResult()),
+  (match, players, stake) => records.reserve(match, players, stake));
 
   const queue = new Matchmaker(roomManager, room => {
     for (const id of room.getPlayerIds()) io.in(playerChannel(id)).socketsJoin(room.code);
     io.to(room.code).emit('room_updated', room.getState());
     broadcastGameState(io, room, 'game_started');
-  });
+  }, records);
 
   // Authentication middleware
   io.use(authMiddleware);

@@ -16,7 +16,7 @@ export type {
   GameEvent,
   InstantWinType,
 } from './types/game';
-export { DEFAULT_GAME_SETTINGS } from './types/game';
+export { DEFAULT_GAME_SETTINGS, stakes, type Stake } from './types/game';
 export type { RoomPhase, RoomState, RoomPlayer, RoomInfo } from './types/room';
 export type { ClientToServerEvents, ServerToClientEvents, TableHeart } from './types/socket-events';
 export { REACTIONS, type TableReaction } from './types/socket-events';

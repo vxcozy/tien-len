@@ -2,7 +2,7 @@
 
 import { create } from 'zustand';
 import type { Socket } from 'socket.io-client';
-import type { RoomState, ClientGameState, Combination } from '@tienlen/shared';
+import type { Stake, RoomState, ClientGameState, Combination } from '@tienlen/shared';
 import { detectCombination } from '@tienlen/engine';
 import { createSocket } from '../lib/socket';
 import { canPlayCards, orderHand, toggleCards } from './hand';
@@ -42,7 +42,7 @@ interface MultiplayerStore {
   connect: (name?: string) => Promise<boolean>;
   disconnect: () => void;
   waiting: number;
-  findMatch: (name: string) => Promise<void>;
+  findMatch: (name: string, stake?: Stake) => Promise<void>;
   cancelMatch: () => Promise<void>;
   enterRoomPage: (code?: string) => () => void;
 
@@ -313,11 +313,11 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       return room.code;
     }
 
-    async function queue(name?: string) {
+    async function queue(name?: string, stake: Stake = 0) {
       if (entering || !get().isConnected) return;
       entering = true;
       const attempt = ++revision;
-      const reply = name === undefined ? await request('quick_cancel') : await request('quick_join', { name });
+      const reply = name === undefined ? await request('quick_cancel') : await request('quick_join', { name, stake });
       if (attempt !== revision) return;
       entering = false;
       if (!reply && !get().roomState && !get().waiting) {
@@ -337,7 +337,7 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       error: null,
       connect,
       disconnect: () => reset(),
-      findMatch: name => queue(name),
+      findMatch: (name, stake) => queue(name, stake),
       cancelMatch: () => queue(),
       enterRoomPage: code => {
         const page = Symbol(code);

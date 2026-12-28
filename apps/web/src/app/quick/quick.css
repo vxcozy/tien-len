@@ -46,6 +46,31 @@
 .quick-wallet strong { color: var(--gold); font-variant-numeric: tabular-nums; }
 .quick .quick-wallet .btn-utility { min-height: 44px; padding: 6px 12px; font-size: .94rem; }
 .quick label { text-align: left; }
+.entry-options { margin-top: 12px; }
+.entry-options legend { font-size: .9375rem; font-weight: 700; margin-bottom: 6px; text-align: left; }
+.entry-options > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.entry-options label { position: relative; cursor: pointer; }
+.entry-options label input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
+.entry-options span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 12px;
+  font: 800 .9375rem/1.15 var(--menu-display);
+  background: var(--menu-inset);
+  color: var(--text-muted);
+}
+.entry-options input:checked + span { background: var(--menu-mint); color: var(--menu-inset); }
+.entry-options input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+.entry-options label:active span { box-shadow: inset 0 0 0 2px var(--gold); }
+.entry-info { font-size: .875rem; text-wrap: balance; color: var(--text-muted); }
+@media (max-height: 760px) {
+  .quick { gap: 9px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gold-result { animation: gold-arrival 220ms cubic-bezier(.32,.72,0,1); }
+}
+@keyframes gold-arrival { from { opacity: 0; transform: translateY(6px); } }
 .quick :is(h2, a) { font: 800 1.25rem/1.3 var(--menu-display); color: var(--gold); }
 .quick a { display: grid; align-content: center; min-height: 44px; }
 .quick-seats { display: flex; justify-content: center; gap: 8px; }

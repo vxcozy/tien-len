@@ -24,6 +24,7 @@ export function usePublicRecord(socket: Socket | null) {
     }
   }, [socket]);
 
+  const invalidate = useCallback(() => { version.current++; }, []);
   const refresh = useCallback(() => { void fetchRecord(false); }, [fetchRecord]);
   useEffect(() => {
     if (!socket) return;
@@ -37,12 +38,12 @@ export function usePublicRecord(socket: Socket | null) {
     schedule();
     socket.on('wallet_changed', refresh);
     return () => {
-      version.current++;
+      invalidate();
       window.clearTimeout(start);
       window.clearTimeout(midnight);
       socket.off('wallet_changed', refresh);
     };
-  }, [socket, refresh]);
+  }, [socket, refresh, invalidate]);
 
   return { record: view.record, leaders: view.leaders ?? [], issue: view.error,
     claiming, claim: () => void fetchRecord(true), refresh };

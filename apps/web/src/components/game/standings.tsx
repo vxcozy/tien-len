@@ -94,7 +94,8 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
   const rematch = won ? 'Defend your win' : `Rematch ${winner?.name ?? 'rivals'}`;
   const portrait = profile?.equipped.portrait;
   const reward = profile?.reward;
-  const season = state.publicRecord?.season;
+  const stake = state.settings.stake;
+  const season = stake ? undefined : state.publicRecord?.season;
   const newBack = prizes.some(prize => reward?.unlocks.includes(prize.name));
   const celebrate = date?.champion || finalStop || (won && !date?.interrupted);
   const moonlit = state.settings.tableForTwo || (adventure?.theme ?? profile?.equipped.theme) === 'moonlit';
@@ -138,7 +139,10 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
           )}
         </header>
         {state.publicRecord?.goldChange !== undefined && (
-          <p className="series-note">+{state.publicRecord.goldChange} gold · {state.publicRecord.gold} total</p>
+          <p className="series-note gold-result">
+            {!!stake && (state.publicRecord.goldChange === 0 ? 'Entry returned · ' : stake * state.players.length + ' gold pot · ')}
+            {state.publicRecord.goldChange > 0 && '+'}{state.publicRecord.goldChange} gold · {state.publicRecord.gold} total
+          </p>
         )}
         {season && (
           <p className="series-heading">{season.change === undefined ? 'Walkover · No points' :
@@ -200,10 +204,10 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
         ) : onReplay ? (
           <button type="button" className="btn-primary" disabled={!connected}
             onClick={() => { unlockSound(); onReplay(); }}>
-            {room?.publicMatch ? 'Find another table' : solo ? rematch : 'Play Again'}
+            {stake ? 'Find another · ' + stake + ' gold' : room?.publicMatch ? 'Find another table' : solo ? rematch : 'Play Again'}
           </button>
         ) : (
-          <p role="status">Waiting for the host to start a rematch.</p>
+          <p role="status">{room?.publicMatch ? 'Leave to play ranked for free.' : 'Waiting for the host to start a rematch.'}</p>
         )}
         {series && <p className="series-note">Same rivals · Winner leads</p>}
         <div className="standings-actions">
