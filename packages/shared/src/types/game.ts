@@ -88,6 +88,13 @@ export interface PlayStats {
 
 /** Public tables only. Returned to the owner, never the other seats. */
 export interface PlayerRecord {
+  season: {
+    month: string;
+    points: number;
+    place?: number;
+    change?: number;
+    pastBest?: number;
+  };
   nickname: string;
   games: number;
   wins: number;

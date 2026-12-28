@@ -2,7 +2,7 @@
 
 import { useId, type ReactNode } from 'react';
 import Link from 'next/link';
-import type { ClientGameState, RoomState } from '@tienlen/shared';
+import { divisionFor, type ClientGameState, type RoomState } from '@tienlen/shared';
 import { DateReplay, DateResult } from './date-night';
 import { wins } from '../../lib/date-night';
 import { useReducedMotion } from '../../hooks/use-reduced-motion';
@@ -94,6 +94,7 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
   const rematch = won ? 'Defend your win' : `Rematch ${winner?.name ?? 'rivals'}`;
   const portrait = profile?.equipped.portrait;
   const reward = profile?.reward;
+  const season = state.publicRecord?.season;
   const newBack = prizes.some(prize => reward?.unlocks.includes(prize.name));
   const celebrate = date?.champion || finalStop || (won && !date?.interrupted);
   const moonlit = state.settings.tableForTwo || (adventure?.theme ?? profile?.equipped.theme) === 'moonlit';
@@ -136,6 +137,10 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
             </p>
           )}
         </header>
+        {season && (
+          <p className="series-heading">{season.change === undefined ? 'Walkover · No points' :
+            `${divisionFor(season.points).name} · ${season.points} pts (${season.change > 0 ? '+' : ''}${season.change})`}</p>
+        )}
         {room?.publicMatch && (
           <p className="series-note">{state.publicRecord
             ? `Public record · ${state.publicRecord.wins} wins in ${state.publicRecord.games} games`

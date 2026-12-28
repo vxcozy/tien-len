@@ -28,6 +28,25 @@ test('public records persist, pay once and keep best streak through losses', t =
   assert.equal(next.read('b').streak, 1);
 });
 
+test('the ladder is public, hides IDs, clamps losses, and keeps badges after UTC rollover', t => {
+  let now = new Date('2026-12-31T23:59:59Z');
+  const records = new PlayerRecords(':memory:', () => now);
+  t.after(() => records.close());
+  const result = records.settle({ matchId: 'ranked', seats, played: true });
+  assert.equal(result.get('a')?.season.change, 12);
+  assert.equal(result.get('b')?.season.change, 0);
+  assert.equal(records.read('b').season.place, 2);
+  assert.deepEqual({ ...records.leaderboard('a')[0] }, { nickname: 'Player a', place: 1, points: 12, wins: 1, me: true });
+  records.settle({ matchId: 'left', played: false, seats: [{ ...seats[0], won: false, forfeited: true }, { ...seats[1], won: true }] });
+  assert.equal(records.read('a').season.points, 0);
+  assert.equal(records.read('b').season.place, 1);
+  now = new Date('2027-01-01T00:00:00Z');
+  assert.equal(records.read('a').season.pastBest, 12);
+  assert.equal(records.read('a').season.place, undefined);
+  assert.equal(records.leaderboard('b').length, 0);
+  assert.equal(records.read('a').wins, 1);
+});
+
 test('only private snapshots show personal results, walkovers never earn wins', t => {
   const records = new PlayerRecords(':memory:');
   const rooms = new RoomManager(undefined, undefined, room => records.settle(room.publicResult()));

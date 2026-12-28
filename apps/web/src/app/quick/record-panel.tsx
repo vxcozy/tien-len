@@ -1,4 +1,4 @@
-import type { PlayerRecord } from '@tienlen/shared';
+import { divisionFor, type PlayerRecord } from '@tienlen/shared';
 import { Panel } from '@/components/game/panel';
 import { Avatar } from '@/components/game/avatar';
 import { useCollection } from '@/stores/collection-store';
@@ -12,6 +12,9 @@ export function RecordPanel({ record }: { record: PlayerRecord }) {
       <span>My record · {wins} {wins === 1 ? 'win' : 'wins'}</span> ›
     </>}>
       <h3>{record.nickname || 'Your public tables'}</h3>
+      {record.season.pastBest !== undefined && <p className="season-badge">
+        ✦ {divisionFor(record.season.pastBest).name} · Best past season
+      </p>}
       <dl className="record-grid">
         {Object.entries({
           Games: games, Wins: wins, 'Win rate': games ? Math.round(wins / games * 100) + '%' : '—',

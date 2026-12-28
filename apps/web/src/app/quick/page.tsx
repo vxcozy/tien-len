@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { PlayerRecord } from '@tienlen/shared';
+import { SeasonPanel, type Leader } from './season-panel';
 import { RecordPanel } from './record-panel';
 import { Avatar } from '@/components/game/avatar';
 import { Harbor } from '@/components/harbor';
@@ -20,12 +21,16 @@ export default function QuickMatch() {
   const [pending, setPending] = useState(false);
   const [alias, setAlias] = useState<string>();
   const [record, setRecord] = useState<PlayerRecord>();
+  const [leaders, setLeaders] = useState<Leader[]>([]);
   const { socket } = store;
   useEffect(() => {
     if (!socket || !isConnected || gameState) return;
     let live = true;
     socket.timeout(8000).emitWithAck('player_record', {}).then(reply => {
-      if (live) setRecord(reply.record);
+      if (live) {
+        setRecord(reply.record);
+        setLeaders(reply.leaders ?? []);
+      }
     }).catch(() => { if (live) setRecord(undefined); });
     return () => { live = false; };
   }, [socket, isConnected, gameState]);
@@ -77,7 +82,8 @@ export default function QuickMatch() {
           </>
         ) : (
           <>
-            <p>Play with 2–4 people online. Each turn lasts 15 seconds.</p>
+            {record && <SeasonPanel season={record.season} leaders={leaders} />}
+            <p>Ranked · 2–4 people · 15s turns<br />Your nickname appears on the leaderboard.</p>
             <form onSubmit={event => { event.preventDefault(); void search(); }}>
               <label htmlFor="alias">Public nickname <small>(optional)</small></label>
               <input id="alias" autoComplete="nickname" maxLength={20} value={nickname}
