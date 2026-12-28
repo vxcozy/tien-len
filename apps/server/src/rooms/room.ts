@@ -214,7 +214,9 @@ export class Room {
   }
 
   react(playerId: string, matchId: string, kind: unknown): TableReaction | null {
-    if (!this.canReact(playerId, matchId)) return null;
+    if (!this.isGameInProgress() || this.game?.matchId !== matchId ||
+      !this.players.get(playerId)?.isConnected ||
+      ![...this.players.values()].some(p => p.id !== playerId && p.isConnected)) return null;
     const reaction = REACTIONS.find(value => value === kind);
     if (!reaction) return null;
     const now = Date.now();

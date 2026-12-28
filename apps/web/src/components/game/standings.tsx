@@ -9,6 +9,7 @@ import { useReducedMotion } from '../../hooks/use-reduced-motion';
 import { unlockSound } from '../../lib/sounds';
 import { Harbor } from '../harbor';
 import { Avatar } from './avatar';
+import { VictoryEffect } from './victory-effect';
 import { Confetti } from './confetti';
 import { winCount, type SoloTable } from './solo-series';
 import { levels } from '../../lib/rivalries';
@@ -114,6 +115,7 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
       {celebrate && (moonlit
         ? <div className="moonlit-victory"><Fireworks /></div>
         : <VictoryConfetti />)}
+      {won && !date?.interrupted && <VictoryEffect />}
       <div className="standings-content">
         <header>
           {solo && <p className="series-heading">{levels[solo.difficulty]} · {adventure

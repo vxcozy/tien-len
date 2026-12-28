@@ -18,6 +18,8 @@ import "../components/gift/harbor-gift.css";
 import "../components/gift/together.css";
 import "../components/game/table-hearts.css";
 import "../components/game/date-night.css";
+import "../components/game/table-reactions.css";
+import "../components/collection/style-locker.css";
 import "../components/game/adventure.css";
 import "../components/collection/keepsakes.css";
 
@@ -33,12 +35,14 @@ const display = Baloo_2({
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://tien-len-ruby.vercel.app';
 
+const description = 'Play Tiến Lên solo, find real opponents in a free ranked match, or invite family to a private table for 2–8 players.';
+
 export const metadata: Metadata = {
   title: {
     default: 'Tien Len — Vietnamese Card Game',
     template: '%s | Tien Len',
   },
-  description: 'Play Tien Len (Tiến Lên), the most popular Vietnamese card game. Solo vs AI or multiplayer with 2-8 friends. Twos are highest. Bombs beat twos. First to empty wins.',
+  description,
   keywords: ['tien len', 'tiến lên', 'vietnamese card game', 'card game', 'multiplayer', 'online game'],
   authors: [{ name: 'vxcozy' }],
   metadataBase: new URL(siteUrl),
@@ -48,12 +52,12 @@ export const metadata: Metadata = {
     url: siteUrl,
     siteName: 'Tien Len',
     title: 'Tien Len — Vietnamese Card Game',
-    description: 'Play the most popular Vietnamese card game. Solo vs AI or multiplayer with 2-8 friends online.',
+    description,
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Tien Len — Vietnamese Card Game',
-    description: 'Play the most popular Vietnamese card game. Solo vs AI or multiplayer with 2-8 friends online.',
+    description,
   },
   robots: {
     index: true,

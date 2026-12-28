@@ -1,95 +1,97 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
-import { REACTIONS, REACTION_COOLDOWN_MS, type TableReaction } from '@tienlen/shared';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { REACTIONS, type PlayerState } from '@tienlen/shared';
 import { useMultiplayerStore } from '../../stores/multiplayer-store';
+import { locker, useStyleLocker } from '../../stores/style-locker';
+import { listenForReactions, type ReactionFeedback } from '../../stores/table-reactions';
+import { reactionLabels, Sticker } from './reaction-art';
 
-type Kind = TableReaction['kind'];
-const labels = { laugh: 'Laugh', tease: 'Tease', clap: 'Clap' };
+type Props = {
+  matchId: string;
+  me: string;
+  partner?: PlayerState;
+  players?: PlayerState[];
+};
 
-// The same little pig is the picker trigger and the three illustrated stickers.
-function Pig({ kind }: { kind?: Kind }) {
-  return (
-    <svg viewBox="0 0 52 48" width="38" height="36" aria-hidden="true">
-      <g stroke="#752941" strokeWidth="2" strokeLinejoin="round">
-        <path d="M8 21Q1 8 7 5T22 13M44 21Q51 8 45 5T30 13" fill="#ff8aa4" />
-        <path fill="#ffbcc1" d="M26 7C9 7 5 20 5 28C5 48 47 48 47 28C47 20 43 7 26 7Z" />
-        <path d="M9 28h5m24 0h5" stroke="#f67589" strokeWidth="4" strokeLinecap="round" />
-        <g fill="none" strokeWidth="2.8" strokeLinecap="round">
-          {kind === 'laugh' ? <path d="m13 16 7 3-7 3m26-6-7 3 7 3" /> :
-            <path d={kind === 'tease' ? 'M16 17v4m15-1q4-5 8 0' : 'M16 17v4m20-4v4'} />}
-          <path d="M20 33q6 6 12 0" />
-        </g>
-        {kind === 'laugh' && <path fill="#9e2846" d="M18 32q8 3 16 0-8 17-16 0Z" />}
-        {kind === 'tease' && <path fill="#ff456e" d="M24 36q4 0 8-3 2 11-8 7Z" />}
-        <ellipse cx="26" cy="27" rx="9" ry="5" fill="#ff91a7" />
-        <path d="M23 26v2m6-2v2" strokeWidth="3" strokeLinecap="round" />
-        {kind === 'clap' && <>
-          <path fill="#ffa5ad" d="M12 44q-1-14 9-11l6 6q4 6-15 5Zm28 0q1-14-9-11l-6 6q-4 6 15 5Z" />
-          <path d="M26 4V0m-5 6-4-5m14 5 4-5" stroke="#ffdf73" strokeWidth="3" />
-        </>}
-      </g>
-    </svg>
-  );
-}
-
-export function TableReactions({ matchId, me, partner }: {
-  matchId: string; me: string; partner: { id: string; name: string };
-}) {
+export function TableReactions({ matchId, me, partner, players }: Props) {
   const socket = useMultiplayerStore(s => s.socket);
-  const online = useMultiplayerStore(s => s.roomState?.players.every(p => p.isConnected));
-  const [reaction, setReaction] = useState<TableReaction | null>(null);
-  const [cooling, setCooling] = useState(false);
+  const online = useMultiplayerStore(s => s.isConnected && s.roomState?.players.some(
+    p => p.isConnected && p.id !== me && (!partner || p.id === partner.id),
+  ));
+  const { pack, muted, saved } = useStyleLocker();
+  const [{ sticker, seconds }, setFeedback] = useState<ReactionFeedback>({ sticker: null, seconds: 0 });
+  const channel = useRef<ReturnType<typeof listenForReactions> | null>(null);
   const picker = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const menu = useId();
+
+  // Fresh snapshots change player objects on every turn. Keep the same timers.
+  const sender = useEffectEvent((id: string) => {
+    if (partner?.id === id) return partner.name;
+    return players?.find(p => p.id === id)?.name;
+  });
 
   useEffect(() => {
     if (!socket) return;
-    let clear: ReturnType<typeof setTimeout>;
-    let cooldown: ReturnType<typeof setTimeout>;
-    function receive(event: TableReaction) {
-      if (event.matchId !== matchId || !REACTIONS.includes(event.kind)) return;
-      if (event.playerId !== me && event.playerId !== partner.id) return;
-      if (event.playerId === me) {
-        setCooling(true);
-        clearTimeout(cooldown);
-        cooldown = setTimeout(() => setCooling(false), REACTION_COOLDOWN_MS);
-      }
-      if (document.hidden) return;
-      setReaction(event);
-      clearTimeout(clear);
-      clear = setTimeout(() => setReaction(null), 2100);
-    }
-    socket.on('table_reaction', receive);
+    const reactions = listenForReactions(socket, matchId, me, id => sender(id), setFeedback);
+    channel.current = reactions;
     return () => {
-      clearTimeout(clear);
-      clearTimeout(cooldown);
-      socket.off('table_reaction', receive);
+      channel.current = null;
+      reactions.dispose();
     };
-  }, [socket, me, partner.id, matchId]);
+  }, [socket, me, matchId]);
 
+  useEffect(() => {
+    channel.current?.setMuted(muted);
+  }, [muted, socket, me, matchId]);
+
+  function close() {
+    picker.current?.hidePopover();
+    trigger.current?.focus({ preventScroll: true });
+  }
+
+  const active = muted ? null : sticker;
+  const status = muted ? 'Reactions muted' : !online ? 'Waiting for another player'
+    : seconds ? `Ready in ${seconds}s` : pack.name;
   return (
-    <div className="date-reactions">
-      <button className="reaction-trigger" type="button" popoverTarget={menu} aria-label="Send a reaction"
-        disabled={!online || cooling}>
-        <span key={reaction && reaction.playerId + reaction.kind} data-kind={reaction?.kind}>
-          <Pig kind={reaction?.kind} />
+    <div className="table-reactions" data-pair={!!partner}>
+      <button ref={trigger} type="button" className="sticker-trigger" popoverTarget={menu}
+        aria-label={muted ? 'Reactions muted' : 'Send a reaction'}>
+        <span key={active?.sequence} data-kind={active?.kind}>
+          <Sticker kind={active?.kind ?? (pack.goal ? pack.stickers[0] : undefined)} />
         </span>
+        {muted ? <span className="sticker-slash" aria-hidden="true" /> :
+          seconds > 0 && <span className="sticker-count" aria-hidden="true">{seconds}</span>}
       </button>
-      <div ref={picker} popover="auto" id={menu} role="group" aria-label="Reactions">
-        {REACTIONS.map(kind => (
-          <button type="button" key={kind} disabled={!online || cooling}
+      <div ref={picker} popover="auto" id={menu} role="group" aria-label="Reactions"
+        className="sticker-picker">
+        <div className="sticker-heading">
+          <div><strong>Reactions</strong><span role="status">{status}</span></div>
+          <button type="button" onClick={close} aria-label="Close reactions">
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M5 5l10 10M15 5 5 15" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+        {[...REACTIONS.slice(0, 3), ...pack.stickers].map(kind => (
+          <button type="button" key={kind} disabled={!online || muted || seconds > 0}
             onClick={() => {
-              if (socket?.connected) socket.volatile.emit('send_reaction', { matchId, kind });
-              picker.current?.hidePopover();
+              channel.current?.send(kind);
+              close();
             }}>
-            <Pig kind={kind} />{labels[kind]}
+            <Sticker kind={kind} />{reactionLabels[kind]}
           </button>
         ))}
+        <button type="button" className="sticker-mute" role="switch" aria-label="Mute reactions"
+          aria-checked={muted} onClick={() => locker.mute(!muted)}>
+          Mute reactions <span>{muted ? 'On' : 'Off'}</span>
+        </button>
+        {!saved && <p>Mute settings apply to this tab only.</p>}
       </div>
-      <span role="status" className="date-reaction-label">
-        {reaction && <span key={reaction.playerId + reaction.kind}>
-          <bdi>{reaction.playerId === me ? 'You' : partner.name}</bdi> · {labels[reaction.kind]}
+      <span role="status" aria-atomic="true" className="sticker-caption">
+        {active && <span key={active.sequence}>
+          <bdi title={active.name}>{active.name}</bdi> {reactionLabels[active.kind]}
         </span>}
       </span>
     </div>

@@ -151,6 +151,17 @@ test('a dropped connection clears consent, a departed seat cannot carry points t
   assert.deepEqual(room.getGameStateForPlayer('c')!.dateNight?.winners, []);
 });
 
+test('family rooms accept bounded reactions from live players and keep hearts private', t => {
+  const { room } = start(t);
+  const id = room.getGameStateForPlayer('a')!.matchId!;
+  assert.equal(room.sendHeart('a', id), null);
+  assert.equal(room.react('a', id, 'wave')?.kind, 'wave');
+  assert.equal(room.react('a', id, 'cheers'), null);
+  room.markDisconnected('b', () => {});
+  assert.equal(room.react('b', id, 'tease'), null);
+  assert.equal(room.react('c', id, 'gg')?.kind, 'gg');
+});
+
 test('only seated partners can react, with a cooldown independent of hearts and turns', t => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
   const { room } = start(t, ['b'], 30, undefined, 3);

@@ -1,0 +1,171 @@
+.table-reactions {
+  position: absolute;
+  top: 9px;
+  right: max(6px, 3cqw);
+  font: 700 .875rem/1.2 var(--font-display), system-ui, sans-serif;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.table-reactions button {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  touch-action: manipulation;
+  user-select: none;
+}
+.table-reactions button:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+.table-reactions .sticker-trigger {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(var(--surface), var(--background));
+  box-shadow: inset 0 0 0 2px var(--gold), 0 3px var(--background);
+  border-radius: 16px;
+}
+.table-reactions[data-pair="true"] .sticker-trigger {
+  background: linear-gradient(oklch(39% .09 315), oklch(24% .06 296));
+}
+.table-reactions .sticker-count {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  width: 20px;
+  line-height: 20px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--background);
+}
+.table-reactions .sticker-slash {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 90%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--foreground);
+  box-shadow: 0 0 0 2px var(--background);
+  rotate: -45deg;
+}
+.table-reactions .sticker-caption {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  pointer-events: none;
+}
+.table-reactions .sticker-caption > span {
+  display: block;
+  width: max-content;
+  max-width: min(33cqw, 165px);
+  padding: 3px 7px;
+  text-align: center;
+  font-size: .8125rem;
+  line-height: 1.15;
+  border-radius: 12px 4px 12px 12px;
+  background: var(--background);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.table-reactions .sticker-caption bdi {
+  display: block;
+  color: var(--gold);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Keep the caption clear of the top seats. At seven or eight seats the
+   lower corners are occupied too, leaving a gap above the local hand. */
+.table-stage:not([data-seats="2"], [data-seats="4"]) > .table-reactions {
+  top: auto;
+  bottom: 2px;
+}
+.table-stage:not([data-seats="2"], [data-seats="4"]) > .table-reactions .sticker-caption {
+  top: auto;
+  bottom: 1px;
+  right: 54px;
+}
+.table-stage:is([data-seats="7"], [data-seats="8"]) > .table-reactions {
+  bottom: 0;
+  right: calc(50% - min(22cqw, 99px));
+}
+.table-stage:is([data-seats="7"], [data-seats="8"]) > .table-reactions .sticker-trigger {
+  width: 44px;
+  height: 44px;
+}
+.table-stage:is([data-seats="7"], [data-seats="8"]) > .table-reactions .sticker-caption > span {
+  max-width: min(29cqw, 150px);
+}
+
+.table-reactions .sticker-picker {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(21rem, 100vw - 24px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--background);
+  color: var(--foreground);
+  border-radius: 24px;
+  padding: 12px;
+  box-shadow: inset 0 0 0 1px var(--gold), 0 12px 32px oklch(10% .04 234 / .55);
+}
+.table-reactions .sticker-picker:popover-open {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.table-reactions .sticker-picker button {
+  padding: 6px 2px;
+  gap: 4px;
+  background: var(--surface);
+}
+.table-reactions .sticker-picker button:disabled { opacity: .55; }
+.table-reactions .sticker-heading, .table-reactions .sticker-mute, .table-reactions .sticker-picker p {
+  grid-column: 1 / -1;
+}
+.table-reactions .sticker-heading, .table-reactions button.sticker-mute {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 8px;
+  font-size: 1rem;
+}
+.table-reactions .sticker-heading strong { display: block; font-size: 1.125rem; }
+.table-reactions .sticker-heading [role="status"], .table-reactions .sticker-mute span {
+  color: var(--gold);
+}
+.table-reactions .sticker-picker button:enabled:active { background: var(--felt-dark); }
+@media (hover: hover) and (pointer: fine) {
+  .table-reactions button:enabled:hover { box-shadow: inset 0 0 0 2px var(--gold); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .table-reactions button { transition: transform 120ms ease-out; }
+  .table-reactions button:enabled:active:not(:focus-visible) { transform: scale(.97); }
+  .table-reactions .sticker-caption > span { animation: sticker-arrive 180ms ease-out; }
+  .table-reactions [data-kind] { animation: sticker-nod 260ms ease-in-out 2; }
+  .table-reactions :is([data-kind=laugh], [data-kind=clap], [data-kind=gg]) {
+    animation: sticker-hop 180ms ease-in-out 3;
+  }
+  .table-reactions :is([data-kind=tease], [data-kind=cheers], [data-kind=thinking]) {
+    animation: sticker-tilt 280ms ease-out 2 alternate;
+  }
+  .table-reactions [data-kind] .sticker-accent {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sticker-spark 230ms ease-in-out 3;
+  }
+  .table-reactions [data-kind=wave] .sticker-accent {
+    transform-origin: bottom;
+    animation: sticker-tilt 160ms ease-in-out 4 alternate;
+  }
+  .table-reactions [data-kind=oops] .sticker-accent { animation: sticker-drip 280ms ease-in-out 2; }
+}
+@keyframes sticker-arrive { from { opacity: 0; transform: translateY(4px); } }
+@keyframes sticker-nod { 50% { transform: translateY(-2px) scale(1.12); } }
+@keyframes sticker-hop { 50% { transform: translateY(-4px) rotate(-7deg); } }
+@keyframes sticker-tilt { from { transform: rotate(-8deg); } to { transform: rotate(16deg); } }
+@keyframes sticker-spark { 50% { transform: scale(1.28); } }
+@keyframes sticker-drip { to { transform: translateY(70%); opacity: 0; } }
