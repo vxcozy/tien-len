@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import type { PlayerRecord } from '@tienlen/shared';
+import { stakes, type PlayerRecord, type Stake } from '@tienlen/shared';
 import type { Room } from './rooms/room.js';
 
 type Result = ReturnType<Room['publicResult']>;
@@ -26,8 +26,32 @@ export class PlayerRecords {
       CREATE TABLE IF NOT EXISTS wallets (
         id TEXT PRIMARY KEY, gold INTEGER NOT NULL CHECK(gold >= 0), claimed TEXT
       );
+      CREATE TABLE IF NOT EXISTS entries (
+        match TEXT NOT NULL, id TEXT NOT NULL, stake INTEGER NOT NULL, PRIMARY KEY(match, id)
+      );
       CREATE TABLE IF NOT EXISTS results (match TEXT PRIMARY KEY);
     `);
+    // Rooms are in memory. On process restart every unsettled table was
+    // interrupted, so refund all its seats before admitting new players.
+    this.transaction(() => {
+      this.db.exec(`
+        UPDATE wallets SET gold = gold + (SELECT sum(stake) FROM entries WHERE entries.id = wallets.id)
+          WHERE id IN (SELECT id FROM entries);
+        DELETE FROM entries;
+      `);
+    });
+  }
+
+  reserve(match: string, ids: string[], stake: Stake) {
+    if (!stake || !stakes.includes(stake)) throw new Error('Invalid stake');
+    this.transaction(() => {
+      for (const id of ids) {
+        this.db.prepare('INSERT OR IGNORE INTO wallets (id, gold) VALUES (?, 300)').run(id);
+        const debit = this.db.prepare('UPDATE wallets SET gold = gold - ? WHERE id = ? AND gold >= ?');
+        if (!debit.run(stake, id, stake).changes) throw new Error('Insufficient gold');
+        this.db.prepare('INSERT INTO entries VALUES (?, ?, ?)').run(match, id, stake);
+      }
+    });
   }
 
   private month() { return this.now().toISOString().slice(0, 7); }
@@ -83,7 +107,20 @@ export class PlayerRecords {
     }
   }
 
-  settle({ matchId, seats, played }: Result) {
+  private rank(seat: Result['seats'][number], month: string, size: number) {
+    const { id, nickname, won, forfeited } = seat;
+    const before = this.read(id, month).season.points;
+    const delta = forfeited ? -12 : won ? 12 * (size - 1) : -6;
+    const points = Math.max(0, before + delta);
+    this.db.prepare(`
+      INSERT INTO seasons (month, id, nickname, points, peak, wins) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT (month, id) DO UPDATE SET nickname = excluded.nickname, points = excluded.points,
+        peak = max(peak, excluded.peak), wins = wins + excluded.wins
+    `).run(month, id, nickname, points, points, +won);
+    return points - before;
+  }
+
+  settle({ matchId, seats, played, stake }: Result) {
     return this.transaction(() => {
       const month = this.month();
       const payouts = new Map<string, number>();
@@ -91,25 +128,28 @@ export class PlayerRecords {
       const fresh = this.db.prepare('INSERT OR IGNORE INTO results (match) VALUES (?)').run(matchId).changes;
       if (fresh) {
         for (const seat of seats) {
-          if (!played && !seat.forfeited) continue;
           const { id, nickname, won, chops, biggest, forfeited } = seat;
-          if (!forfeited) {
-            const bonus = won ? 30 : 10;
-            this.db.prepare(`
-              INSERT INTO wallets (id, gold) VALUES (?, 300 + ?)
-              ON CONFLICT (id) DO UPDATE SET gold = gold + ?
-            `).run(id, bonus, bonus);
-            payouts.set(id, bonus);
+          if (stake) {
+            const payment = this.db.prepare('DELETE FROM entries WHERE match = ? AND id = ? AND stake = ?');
+            if (!payment.run(matchId, id, stake).changes) throw new Error('Missing entry');
+            // A walkover returns the remaining player's entry. Quitting
+            // cannot transfer gold between accounts without playing a hand.
+            const prize = won ? stake * (played ? seats.length : 1) : 0;
+            this.db.prepare('UPDATE wallets SET gold = gold + ? WHERE id = ?').run(prize, id);
+            payouts.set(id, prize - stake);
           }
-          const before = this.read(id, month).season.points;
-          const delta = forfeited ? -12 : won ? 12 * (seats.length - 1) : -6;
-          const points = Math.max(0, before + delta);
-          this.db.prepare(`
-            INSERT INTO seasons (month, id, nickname, points, peak, wins) VALUES (?, ?, ?, ?, ?, ?)
-            ON CONFLICT (month, id) DO UPDATE SET nickname = excluded.nickname, points = excluded.points,
-              peak = max(peak, excluded.peak), wins = wins + excluded.wins
-          `).run(month, id, nickname, points, points, +won);
-          changes.set(id, points - before);
+          if (!played && !forfeited) continue;
+          if (!stake) {
+            changes.set(id, this.rank(seat, month, seats.length));
+            if (!forfeited) {
+              const bonus = won ? 30 : 10;
+              this.db.prepare(`
+                INSERT INTO wallets (id, gold) VALUES (?, 300 + ?)
+                ON CONFLICT (id) DO UPDATE SET gold = gold + ?
+              `).run(id, bonus, bonus);
+              payouts.set(id, bonus);
+            }
+          }
           this.db.prepare('INSERT OR IGNORE INTO players (id, nickname) VALUES (?, ?)').run(id, nickname);
           this.db.prepare(`
             UPDATE players SET nickname = ?, games = games + 1, wins = wins + ?,

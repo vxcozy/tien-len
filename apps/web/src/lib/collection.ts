@@ -105,7 +105,7 @@ export function creditMatch(profile: Collection, game: ClientGameState, stop?: A
   const { matchId, phase, finishOrder, myPlayerId, players } = game;
   // A walkover where nobody emptied their hand is not a played game.
   if (!matchId || phase !== 'gameEnd' || profile.recent.includes(matchId) ||
-      !finishOrder.includes(myPlayerId) || !players.some(player => player.handSize === 0)) return profile;
+      (!game.settings.stake && !finishOrder.includes(myPlayerId)) || !players.some(player => player.handSize === 0)) return profile;
 
   // The last remaining player still holds cards. A forfeited seat does too,
   // but is inactive even though the engine lists it in the final standings.

@@ -1,3 +1,4 @@
+import type { Stake } from '@tienlen/shared';
 import { Room } from './room.js';
 import { generateRoomCode } from './code-generator.js';
 
@@ -16,12 +17,13 @@ export class RoomManager {
     private readonly onRemoval?: OnRemoval,
     private readonly onAutoMove?: (room: Room) => void,
     private readonly onPublicFinish?: ConstructorParameters<typeof Room>[4],
+    private readonly reserve?: (match: string, ids: string[], stake: Stake) => void,
   ) {
     // Cleanup stale rooms every 5 minutes
     this.cleanupInterval = setInterval(() => this.cleanupStaleRooms(), 5 * 60 * 1000);
   }
 
-  createRoom(hostId: string, hostName: string): Room {
+  private makeRoom(hostId: string, hostName: string): Room {
     if (this.rooms.size >= MAX_ROOMS) {
       throw new Error('Maximum room limit reached');
     }
@@ -34,7 +36,12 @@ export class RoomManager {
       if (attempts > 100) throw new Error('Failed to generate unique room code');
     } while (this.rooms.has(code));
 
-    const room = new Room(code, hostId, hostName, this.onAutoMove, this.onPublicFinish);
+    return new Room(code, hostId, hostName, this.onAutoMove, this.onPublicFinish);
+  }
+
+  createRoom(hostId: string, hostName: string): Room {
+    const room = this.makeRoom(hostId, hostName);
+    const code = room.code;
     this.removePlayerFromCurrentRoom(hostId);
     this.rooms.set(code, room);
     this.playerRoomMap.set(hostId, code);
@@ -42,20 +49,31 @@ export class RoomManager {
     return room;
   }
 
-  startPublicTable(players: { id: string; name: string }[]): Room {
+  startPublicTable(players: { id: string; name: string }[], stake: Stake = 0): Room {
     if (players.length < 2 || players.length > 4 || new Set(players.map(p => p.id)).size !== players.length ||
       players.some(p => this.getRoomForPlayer(p.id))) throw new Error('Invalid public table');
     const [first, ...others] = players;
-    const room = this.createRoom(first.id, first.name);
-    room.updateSettings({ maxPlayers: 4, turnTimeoutSeconds: 15, instantWins: {
+    const room = this.makeRoom(first.id, first.name);
+    room.updateSettings({ stake, maxPlayers: 4, turnTimeoutSeconds: 15, instantWins: {
       dragon: false, fourTwos: false, sixPairs: false, fiveConsecutivePairs: false,
       threeConsecutiveTriples: false, twoPlusBombs: false,
     } });
     for (const { id, name } of others) {
-      this.joinRoom(room.code, id, name);
+      room.addPlayer(id, name);
       room.setReady(id, true);
     }
     room.startGame(true);
+    try {
+      if (stake) {
+        if (!this.reserve) throw new Error('No wallet service');
+        this.reserve(room.getGameStateForPlayer(first.id)!.matchId!, room.getPlayerIds(), stake);
+      }
+    } catch (error) {
+      room.destroy();
+      throw error;
+    }
+    this.rooms.set(room.code, room);
+    for (const player of players) this.playerRoomMap.set(player.id, room.code);
     return room;
   }
 

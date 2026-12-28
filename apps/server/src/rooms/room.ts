@@ -245,10 +245,11 @@ export class Room {
     const winner = state.finishOrder[0];
     return {
       matchId: this.game.matchId,
+      ...(this.settings.stake && { stake: this.settings.stake }),
       played: state.hands.get(winner)?.length === 0,
-      seats: state.finishOrder.map((id, index) => ({
-        id, nickname: state.playerNames.get(id)!, won: index === 0,
-        chops: this.chops.get(id) ?? 0, biggest: index === 0 ? this.biggest : 0,
+      seats: state.playerIds.map(id => ({
+        id, nickname: state.playerNames.get(id)!, won: id === winner,
+        chops: this.chops.get(id) ?? 0, biggest: id === winner ? this.biggest : 0,
         forfeited: !state.activePlayers.includes(id) && state.hands.get(id)!.length > 0,
       })),
     };
