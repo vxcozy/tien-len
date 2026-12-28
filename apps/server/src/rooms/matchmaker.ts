@@ -35,7 +35,7 @@ export class Matchmaker {
       if (room && !(room.publicMatch && room.isGameOver())) return reply({ error: 'Leave your current room first.' });
       if (this.tickets.has(id)) return reply({ error: 'Already looking for a table in another tab.' });
       if (typeof data?.name !== 'string' || data.name.length > 20) return reply({ error: 'Check your nickname.' });
-      const name = sanitizeName(data.name);
+      const name = sanitizeName(data.name.trim() || 'Player ' + id.slice(-4));
       if (room) this.rooms.removePlayerFromCurrentRoom(id);
       this.tickets.set(id, { socket, id, name });
       reply({ success: true });

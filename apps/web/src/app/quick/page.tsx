@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { PlayerRecord } from '@tienlen/shared';
+import { RecordPanel } from './record-panel';
 import { Avatar } from '@/components/game/avatar';
 import { Harbor } from '@/components/harbor';
 import { GameScreen } from '@/components/game/game-screen';
@@ -16,7 +18,18 @@ export default function QuickMatch() {
   const store = useMultiplayerStore();
   const { gameState, roomState, waiting, error, isConnected, enterRoomPage } = store;
   const [pending, setPending] = useState(false);
-  const [alias, setAlias] = useState('');
+  const [alias, setAlias] = useState<string>();
+  const [record, setRecord] = useState<PlayerRecord>();
+  const { socket } = store;
+  useEffect(() => {
+    if (!socket || !isConnected || gameState) return;
+    let live = true;
+    socket.timeout(8000).emitWithAck('player_record', {}).then(reply => {
+      if (live) setRecord(reply.record);
+    }).catch(() => { if (live) setRecord(undefined); });
+    return () => { live = false; };
+  }, [socket, isConnected, gameState]);
+  const nickname = alias ?? gameState?.players.find(p => p.id === gameState.myPlayerId)?.name ?? record?.nickname ?? '';
   useEffect(() => enterRoomPage(), [enterRoomPage]);
 
   async function search(cancel = false) {
@@ -25,7 +38,7 @@ export default function QuickMatch() {
     void unlockSound();
     try {
       if (cancel) await store.cancelMatch();
-      else await store.findMatch(alias.trim() || 'Player');
+      else await store.findMatch(nickname.trim());
     } finally {
       setPending(false);
     }
@@ -67,12 +80,13 @@ export default function QuickMatch() {
             <p>Play with 2–4 people online. Each turn lasts 15 seconds.</p>
             <form onSubmit={event => { event.preventDefault(); void search(); }}>
               <label htmlFor="alias">Public nickname <small>(optional)</small></label>
-              <input id="alias" autoComplete="nickname" maxLength={20} value={alias}
+              <input id="alias" autoComplete="nickname" maxLength={20} value={nickname}
                 spellCheck={false} onChange={event => setAlias(event.target.value)} placeholder="Player" />
               <button type="submit" className="btn-primary" disabled={!isConnected || pending}>
                 {pending ? 'Joining…' : !isConnected ? 'Connecting…' : 'Find players'}
               </button>
             </form>
+            {record && <RecordPanel record={record} />}
           </>
         )}
         {error && <p role="alert">⚠ {error}</p>}

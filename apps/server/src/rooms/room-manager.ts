@@ -15,6 +15,7 @@ export class RoomManager {
   constructor(
     private readonly onRemoval?: OnRemoval,
     private readonly onAutoMove?: (room: Room) => void,
+    private readonly onPublicFinish?: ConstructorParameters<typeof Room>[4],
   ) {
     // Cleanup stale rooms every 5 minutes
     this.cleanupInterval = setInterval(() => this.cleanupStaleRooms(), 5 * 60 * 1000);
@@ -33,7 +34,7 @@ export class RoomManager {
       if (attempts > 100) throw new Error('Failed to generate unique room code');
     } while (this.rooms.has(code));
 
-    const room = new Room(code, hostId, hostName, this.onAutoMove);
+    const room = new Room(code, hostId, hostName, this.onAutoMove, this.onPublicFinish);
     this.removePlayerFromCurrentRoom(hostId);
     this.rooms.set(code, room);
     this.playerRoomMap.set(hostId, code);

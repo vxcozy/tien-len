@@ -136,6 +136,11 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
             </p>
           )}
         </header>
+        {room?.publicMatch && (
+          <p className="series-note">{state.publicRecord
+            ? `Public record · ${state.publicRecord.wins} wins in ${state.publicRecord.games} games`
+            : 'Couldn’t save this result.'}</p>
+        )}
         {state.settings.tableForTwo && (
           <KeepNight key={state.matchId} state={state}
             kept={!!profile?.keepsakes.some(card => card.matchId === state.matchId)} />

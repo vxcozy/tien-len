@@ -1,5 +1,29 @@
 .quick { display: grid; gap: 16px; text-align: center; }
 .quick > p, .quick [role=status] p { text-wrap: balance; color: var(--text-muted); }
+.quick > .panel-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  border-radius: 16px;
+  background: var(--menu-inset);
+  font: 800 1.0625rem/1.2 var(--menu-display);
+  color: var(--menu-mint);
+}
+.quick > .panel-trigger:active { color: var(--gold); }
+.quick .menu-content h3 { overflow-wrap: anywhere; font: 800 1.25rem/1.25 var(--menu-display); }
+.quick .menu-content p { margin-block: 1em; text-wrap: pretty; }
+.record-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 12px;
+  text-align: center;
+}
+.record-grid > div { border-radius: 14px; background: var(--menu-inset); padding: 10px 4px; }
+.record-grid dt { font-weight: 600; font-size: .875rem; color: var(--text-muted); }
+.record-grid dd { color: var(--gold); font: 800 1.5rem/1.2 var(--menu-display); font-variant-numeric: tabular-nums; }
 .quick label { text-align: left; }
 .quick :is(h2, a) { font: 800 1.25rem/1.3 var(--menu-display); color: var(--gold); }
 .quick a { display: grid; align-content: center; min-height: 44px; }

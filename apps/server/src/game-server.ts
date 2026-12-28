@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { Server } from 'socket.io';
 import { config } from './config.js';
+import { PlayerRecords } from './player-records.js';
 import { Matchmaker } from './rooms/matchmaker.js';
 import { RoomManager } from './rooms/room-manager.js';
 import { authMiddleware } from './socket/auth-middleware.js';
@@ -38,6 +39,7 @@ export function createGameServer(handleWeb?: http.RequestListener) {
     pingInterval: 10_000,
   });
 
+  const records = new PlayerRecords(process.env.PLAYER_DB ?? 'players.sqlite');
   const roomManager = new RoomManager((room, playerId, reason, wasPlaying) => {
     const channel = playerChannel(playerId);
     io.in(channel).socketsLeave(room.code);
@@ -55,7 +57,7 @@ export function createGameServer(handleWeb?: http.RequestListener) {
   }, room => {
     broadcastGameState(io, room);
     if (room.isGameOver()) io.to(room.code).emit('room_updated', room.getState());
-  });
+  }, room => records.settle(room.publicResult()));
 
   const queue = new Matchmaker(roomManager, room => {
     for (const id of room.getPlayerIds()) io.in(playerChannel(id)).socketsJoin(room.code);
@@ -95,6 +97,15 @@ export function createGameServer(handleWeb?: http.RequestListener) {
     }
 
     // Register event handlers
+    socket.on('player_record', (_, reply) => {
+      if (typeof reply !== 'function') return;
+      if (!gameActionLimiter.consume(socket.id)) return reply({ error: 'Wait a moment and retry.' });
+      try {
+        reply({ record: records.read(userId) });
+      } catch {
+        reply({ error: 'Your record is unavailable. Try reconnecting.' });
+      }
+    });
     queue.register(socket);
     registerRoomHandlers(io, socket, roomManager);
     registerGameHandlers(io, socket, roomManager);
@@ -126,6 +137,7 @@ export function createGameServer(handleWeb?: http.RequestListener) {
     queue.destroy();
     roomManager.destroy();
     io.close();
+    records.close();
   }
 
   return { server, close };
