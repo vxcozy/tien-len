@@ -101,7 +101,7 @@ export function createGameServer(handleWeb?: http.RequestListener) {
       if (typeof reply !== 'function') return;
       if (!gameActionLimiter.consume(socket.id)) return reply({ error: 'Wait a moment and retry.' });
       try {
-        reply({ record: records.read(userId) });
+        reply({ record: records.read(userId), leaders: records.leaderboard(userId) });
       } catch {
         reply({ error: 'Your record is unavailable. Try reconnecting.' });
       }
