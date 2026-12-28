@@ -1,0 +1,14 @@
+# Only send the game server's build inputs to Docker.
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/server/package.json
+!apps/server/tsconfig.json
+!apps/server/src/**
+!packages/engine/package.json
+!packages/engine/src/**
+!packages/shared/package.json
+!packages/shared/src/**
+**/.env*
+**/*.sqlite*

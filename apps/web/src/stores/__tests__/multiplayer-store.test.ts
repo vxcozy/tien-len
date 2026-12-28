@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events';
 import test from 'node:test';
 import type { Socket } from 'socket.io-client';
 import { DEFAULT_GAME_SETTINGS, type ClientGameState, type RoomState } from '@tienlen/shared';
+import { gameServerUrl } from '../../lib/socket';
 import { createMultiplayerStore } from '../multiplayer-store';
 
 const session = { userId: 'me', name: 'Me', token: 'unit-test' };
@@ -43,6 +44,16 @@ function setup() {
   const store = createMultiplayerStore(async () => session, () => socket as unknown as Socket);
   return { socket, state: store.getState, store };
 }
+
+test('a deployed game never sends a guest session to the player’s localhost', () => {
+  const origin = 'https://cards.example';
+  for (const url of [undefined, ' ', 'http://localhost:3001', 'https://127.0.0.1', 'https://[::1]']) {
+    assert.throws(() => gameServerUrl(url, origin), /Multiplayer is unavailable/);
+  }
+  assert.equal(gameServerUrl(' https://game.example ', origin), 'https://game.example');
+  assert.equal(gameServerUrl('/', origin), origin);
+  assert.equal(gameServerUrl(undefined, 'http://localhost:3000'), 'http://localhost:3001');
+});
 
 test('reconnecting a search cancels just the previous socket before retry', async () => {
   const { socket, state } = setup();
