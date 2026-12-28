@@ -27,7 +27,7 @@ export default function QuickMatch() {
     isConnected && !gameState && !waiting ? store.socket : null,
   );
   const insufficient = !!stake && (!record || record.gold < stake);
-  const nickname = alias ?? gameState?.players.find(p => p.id === gameState.myPlayerId)?.name ?? record?.nickname ?? '';
+  const nickname = gameState?.players.find(p => p.id === gameState.myPlayerId)?.name ?? alias ?? record?.nickname ?? '';
   useEffect(() => enterRoomPage(), [enterRoomPage]);
 
   async function search(cancel = false) {
@@ -60,7 +60,9 @@ export default function QuickMatch() {
           <button type="button" aria-label="Back to multiplayer" onClick={() => router.replace('/lobby')}>‹</button>
           <h1>Quick Match</h1>
         </header>
-        {roomState ? (
+        {roomState?.publicMatch ? (
+          <p role="status">Restoring your hand…</p>
+        ) : roomState ? (
           <Link href={'/lobby/' + roomState.code}>Return to your table ›</Link>
         ) : waiting ? (
           <>

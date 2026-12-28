@@ -28,6 +28,9 @@ export default function WaitingRoomPage({ params }: { params: Promise<{ code: st
 
   const room = roomState?.code === code.toUpperCase() ? roomState : null;
   const isHost = room?.hostId === userId;
+  useEffect(() => {
+    if (room?.publicMatch) router.replace('/quick');
+  }, [room?.publicMatch, router]);
 
   function handleLeave() {
     if (!roomState || room) store.leaveRoom();
@@ -55,6 +58,10 @@ export default function WaitingRoomPage({ params }: { params: Promise<{ code: st
     } finally {
       setPending(false);
     }
+  }
+
+  if (room?.publicMatch) {
+    return <p role="status" className="grid h-dvh place-items-center">Returning to Quick Match…</p>;
   }
 
   if (room && gameState) {

@@ -44,6 +44,25 @@ test('paid queues never mix with free or differently priced tickets', t => {
   assert.equal(tables[0].getSettings().stake, 25);
 });
 
+test('a replacement connection can release its old ticket before transport timeout', t => {
+  const { ticket, tables } = setup(t);
+  const old = ticket('a');
+  const other = ticket('b');
+  assert.ok(old.join(100).success);
+  assert.ok(other.join(100).success);
+  const fresh = ticket('a');
+  fresh.socket.emit('quick_cancel', { previousSocketId: other.socket.id }, () => {});
+  assert.ok(fresh.join().error);
+  fresh.socket.emit('quick_cancel', { previousSocketId: old.socket.id }, () => {});
+  assert.ok(fresh.join().success);
+  old.socket.emit('disconnect');
+  ticket('c').join();
+  t.mock.timers.tick(8000);
+  assert.equal(tables.length, 1);
+  assert.deepEqual(tables[0].getPlayerIds(), ['a', 'c']);
+  assert.equal(tables[0].getSettings().stake, 0);
+});
+
 test('tickets are per player, cancellation and disconnect leave no ghost seats', t => {
   const { ticket, rooms, tables } = setup(t);
   const a = ticket('a');
