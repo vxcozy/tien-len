@@ -1,0 +1,58 @@
+.quick { display: grid; gap: 16px; text-align: center; }
+.quick > p, .quick [role=status] p { text-wrap: balance; color: var(--text-muted); }
+.quick > .panel-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  border-radius: 16px;
+  background: var(--menu-inset);
+  font: 800 1.0625rem/1.2 var(--menu-display);
+  color: var(--menu-mint);
+}
+.quick > .panel-trigger:active { color: var(--gold); }
+.quick .menu-content h3 { overflow-wrap: anywhere; font: 800 1.25rem/1.25 var(--menu-display); }
+.quick .menu-content p { margin-block: 1em; text-wrap: pretty; }
+.record-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 12px;
+  text-align: center;
+}
+.record-grid > div { border-radius: 14px; background: var(--menu-inset); padding: 10px 4px; }
+.record-grid dt { font-weight: 600; font-size: .875rem; color: var(--text-muted); }
+.record-grid dd { color: var(--gold); font: 800 1.5rem/1.2 var(--menu-display); font-variant-numeric: tabular-nums; }
+.quick > .panel-trigger small { display: block; font-size: .875rem; }
+.quick > .panel-trigger:has(.medal) { color: var(--gold); min-height: 60px; }
+.leaders { display: grid; gap: 4px; }
+.leaders li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+  padding: 10px 8px;
+  border-radius: 10px;
+  gap: 6px;
+  text-align: left;
+  font-size: .9rem;
+  background: var(--menu-inset);
+  font-variant-numeric: tabular-nums;
+}
+.leaders bdi { overflow-wrap: anywhere; }
+.leaders li[data-me=true], .season-badge, .divisions li[data-active=true] { color: var(--gold); }
+.divisions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; font-weight: 700; }
+.quick label { text-align: left; }
+.quick :is(h2, a) { font: 800 1.25rem/1.3 var(--menu-display); color: var(--gold); }
+.quick a { display: grid; align-content: center; min-height: 44px; }
+.quick-seats { display: flex; justify-content: center; gap: 8px; }
+.quick-seats > span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 52px;
+  background: var(--menu-inset);
+  border-radius: 16px;
+  color: var(--menu-mint);
+  font-size: 2rem;
+}

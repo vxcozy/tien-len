@@ -6,6 +6,7 @@ export type {
   Combination,
   PlayerState,
   PlayStats,
+  PlayerRecord,
   PrivatePlayerState,
   TurnHistoryEntry,
   GameSettings,
@@ -20,6 +21,8 @@ export type { RoomPhase, RoomState, RoomPlayer, RoomInfo } from './types/room';
 export type { ClientToServerEvents, ServerToClientEvents, TableHeart } from './types/socket-events';
 export { REACTIONS, type TableReaction } from './types/socket-events';
 export type { User, AuthPayload } from './types/user';
+
+export { divisions, divisionFor } from './constants/divisions';
 
 // Constants
 export { RANKS, SUITS, RANK_ORDER, SUIT_ORDER, SUIT_SHORT, SEQUENCE_RANKS } from './constants/cards';

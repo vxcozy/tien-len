@@ -98,7 +98,7 @@ test('private hands, full match, reconnection and rematch on the built server', 
   }
 
   const server = spawn(process.execPath, ['../server/dist/index.js'], {
-    env: { ...process.env, NODE_ENV: 'production', PORT: '0' },
+    env: { ...process.env, NODE_ENV: 'production', PLAYER_DB: ':memory:', PORT: '0' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   t.after(() => { server.kill(); });
@@ -114,6 +114,14 @@ test('private hands, full match, reconnection and rematch on the built server', 
   };
 
   assert.equal((await session('  ')).status, 400);
+  const initial = await session('Mai');
+  const cookie = initial.headers.get('set-cookie')!;
+  assert.match(cookie, /HttpOnly/i);
+  const renewed = await fetch(web.origin + '/api/session', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', cookie: cookie.split(';')[0] },
+    body: JSON.stringify({ name: 'Linh' }),
+  });
+  assert.equal((await renewed.json()).userId, (await initial.json()).userId);
   const invalid = connect('invalid');
   await nextEvent(invalid, 'connect_error');
   const players = await Promise.all(['Host', 'Guest'].map(async name => {

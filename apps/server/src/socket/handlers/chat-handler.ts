@@ -38,6 +38,7 @@ export function registerChatHandlers(
 
       const room = roomManager.getRoomForPlayer(userId);
       const player = room?.getPlayer(userId);
+      if (room?.publicMatch) return callback?.({ error: 'Text chat is private to family rooms' });
       if (!room || !player) return callback?.({ error: 'Not in a room' });
 
       const sanitizedMessage = sanitizeString(parsed.data.message, 200);

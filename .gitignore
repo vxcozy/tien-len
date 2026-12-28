@@ -9,3 +9,4 @@ dist/
 .claude/
 tasks/
 .vercel
+players.sqlite*

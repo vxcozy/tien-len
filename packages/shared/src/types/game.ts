@@ -86,8 +86,27 @@ export interface PlayStats {
   straights: number;
 }
 
+/** Public tables only. Returned to the owner, never the other seats. */
+export interface PlayerRecord {
+  season: {
+    month: string;
+    points: number;
+    place?: number;
+    change?: number;
+    pastBest?: number;
+  };
+  nickname: string;
+  games: number;
+  wins: number;
+  streak: number;
+  best: number;
+  chops: number;
+  biggest: number;
+}
+
 /** Game state visible to a specific player (redacted view) */
 export interface ClientGameState {
+  publicRecord?: PlayerRecord;
   /** Completed heart exchanges in this Table for Two hand or series, at results only. */
   pairedHearts?: number;
   dateNight?: {

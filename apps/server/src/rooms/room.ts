@@ -1,5 +1,5 @@
 import { TienLenGame } from '@tienlen/engine';
-import type { GameSettings, ClientGameState, RoomState, RoomPlayer, TableHeart, TableReaction } from '@tienlen/shared';
+import type { PlayerRecord, GameSettings, ClientGameState, RoomState, RoomPlayer, TableHeart, TableReaction } from '@tienlen/shared';
 import {
   DEFAULT_GAME_SETTINGS, HEART_COOLDOWN_MS, HEART_REPLY_MS,
   REACTION_COOLDOWN_MS, REACTIONS, RECONNECT_TIMEOUT_MS,
@@ -14,6 +14,11 @@ export class Room {
   hostId: string;
   readonly createdAt: number;
 
+  private records?: Map<string, PlayerRecord>;
+  private chops = new Map<string, number>();
+  private biggest = 0;
+  private matched = false;
+  get publicMatch() { return this.matched; }
   private players: Map<string, RoomPlayer> = new Map();
   private game: TienLenGame | null = null;
   private settings: GameSettings;
@@ -28,7 +33,8 @@ export class Room {
   private disconnectTimers: Map<string, NodeJS.Timeout> = new Map();
   private turn?: { playerId: string; deadline: number; timer: NodeJS.Timeout };
 
-  constructor(code: string, hostId: string, hostName: string, private readonly onAutoMove?: (room: Room) => void) {
+  constructor(code: string, hostId: string, hostName: string, private readonly onAutoMove?: (room: Room) => void,
+    private readonly onPublicFinish?: (room: Room) => Map<string, PlayerRecord>) {
     this.code = code;
     this.hostId = hostId;
     this.createdAt = Date.now();
@@ -163,9 +169,10 @@ export class Room {
     return true;
   }
 
-  startGame(): void {
+  startGame(publicMatch = false): void {
     if (!this.canStart()) throw new Error('Cannot start game');
 
+    this.matched = publicMatch;
     const seats = this.getPlayerIds();
     const winnerIndex = this.previousWinner ? seats.indexOf(this.previousWinner) : -1;
     // The engine starts a rematch at seat zero. Preserve the circular turn order.
@@ -192,6 +199,7 @@ export class Room {
     const state = this.game.getStateForPlayer(playerId);
     if (this.settings.tableForTwo && state.phase === 'gameEnd') state.pairedHearts = this.pairedHearts;
     if (this.settings.bestOf) state.dateNight = this.dateNightScore();
+    if (this.records) state.publicRecord = this.records.get(playerId);
     if (this.turn) state.turnDeadline = this.turn.deadline;
     return state;
   }
@@ -231,6 +239,21 @@ export class Room {
     return { matchId, playerId, paired };
   }
 
+  publicResult() {
+    if (!this.publicMatch || !this.game || !this.isGameOver()) throw new Error('No public result');
+    const state = this.game.getFullState();
+    const winner = state.finishOrder[0];
+    return {
+      matchId: this.game.matchId,
+      played: state.hands.get(winner)?.length === 0,
+      seats: state.finishOrder.map((id, index) => ({
+        id, nickname: state.playerNames.get(id)!, won: index === 0,
+        chops: this.chops.get(id) ?? 0, biggest: index === 0 ? this.biggest : 0,
+        forfeited: !state.activePlayers.includes(id) && state.hands.get(id)!.length > 0,
+      })),
+    };
+  }
+
   getFinishOrder(): string[] {
     return this.game?.getFinishOrder() ?? [];
   }
@@ -238,7 +261,19 @@ export class Room {
   playCards(playerId: string, cardIds: string[]): void {
     if (!this.game) throw new Error('No game in progress');
     this.checkDeadline(playerId);
+    const before = this.game.getFullState().currentCombination;
+    const alreadyWon = this.game.getFinishOrder().length > 0;
     this.game.playCards(playerId, cardIds);
+    if (this.publicMatch) {
+      const state = this.game.getFullState();
+      if (before?.highCard.rank === '2' && before.type !== state.currentCombination?.type &&
+          (before.type === 'single' || before.type === 'pair')) {
+        this.chops.set(playerId, (this.chops.get(playerId) ?? 0) + before.cards.length);
+      }
+      if (!alreadyWon && state.finishOrder[0] === playerId) {
+        this.biggest = Math.max(0, ...state.activePlayers.map(id => state.hands.get(id)!.length));
+      }
+    }
     this.startTurnClock();
   }
 
@@ -291,6 +326,7 @@ export class Room {
   }
 
   endGame(requesterId: string): void {
+    if (this.publicMatch) throw new Error('Find a new table to play again');
     if (requesterId !== this.hostId) throw new Error('Only the host can request a rematch');
     if (!this.isGameOver()) throw new Error('Game is not over');
     if (this.settings.bestOf && this.players.size === 2) throw new Error('Both players must agree');
@@ -308,6 +344,7 @@ export class Room {
   getState(): RoomState {
     return {
       code: this.code,
+      publicMatch: this.publicMatch,
       rematchOffer: this.rematchOffer,
       hostId: this.hostId,
       players: [...this.players.values()],
@@ -321,6 +358,13 @@ export class Room {
   private startTurnClock(): void {
     clearTimeout(this.turn?.timer);
     this.turn = undefined;
+    if (this.publicMatch && this.isGameOver() && !this.records) {
+      try {
+        this.records = this.onPublicFinish?.(this);
+      } catch (error) {
+        console.error('Public result could not be saved', error);
+      }
+    }
     if (!this.game || !this.isGameInProgress()) return;
     const playerId = this.game.getCurrentPlayerId();
     const duration = this.settings.turnTimeoutSeconds * 1000;

@@ -23,7 +23,7 @@ export default defineConfig({
       command: 'node --import tsx src/index.ts',
       stdout: 'pipe',
       url: socketURL + '/health',
-      env: { PORT: '3401', CORS_ORIGIN: baseURL, JWT_SECRET, NODE_ENV: 'production' },
+      env: { PLAYER_DB: ':memory:', PORT: '3401', CORS_ORIGIN: baseURL, JWT_SECRET, NODE_ENV: 'production' },
     },
     {
       cwd: '../..',

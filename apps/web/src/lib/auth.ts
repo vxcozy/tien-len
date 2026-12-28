@@ -1,6 +1,6 @@
 import { decodeJwt } from 'jose';
 
-type Session = { token: string; userId: string; name: string };
+type Session = { renewable?: boolean; token: string; userId: string; name: string };
 const storageKey = 'tienlen_session';
 
 export async function getOrCreateToken(name?: string): Promise<Session> {
@@ -10,7 +10,7 @@ export async function getOrCreateToken(name?: string): Promise<Session> {
     if (stored) {
       const session: Session = JSON.parse(stored);
       const { exp } = decodeJwt(session.token);
-      if (exp && exp * 1000 > Date.now() && (!requestedName || requestedName === session.name)) {
+      if (session.renewable && exp && exp * 1000 > Date.now() && (!requestedName || requestedName === session.name)) {
         return session;
       }
     }

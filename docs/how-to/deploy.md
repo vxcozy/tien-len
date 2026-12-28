@@ -2,6 +2,12 @@
 
 This guide covers deploying the Tien Len card game application to production environments. The frontend (Next.js) deploys to Vercel, and the server (Socket.io) deploys to Railway or any Docker-compatible platform.
 
+## Player records
+
+Use Node 22.13 or newer for the Socket.IO server. Run one replica so queues, connected players and room timers share one process. Mount a persistent disk and set `PLAYER_DB` to a writable file on it, such as `/data/players.sqlite`. SQLite stores public records there. Without a persistent disk a deployment can erase records. The default path is `players.sqlite` in the working directory.
+
+Keep the same private JWT secret on both services across deployments. A signed, HTTP-only browser cookie renews a guest identity for up to a year. Clearing site data, switching browsers or rotating this key starts a new guest profile. There is no cross-device recovery.
+
 ## Prerequisites
 
 - Vercel CLI installed: `npm i -g vercel`

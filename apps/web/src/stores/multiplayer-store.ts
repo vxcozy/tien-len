@@ -41,7 +41,10 @@ interface MultiplayerStore {
   // Actions - Auth
   connect: (name?: string) => Promise<boolean>;
   disconnect: () => void;
-  enterRoomPage: (code: string) => () => void;
+  waiting: number;
+  findMatch: (name: string) => Promise<void>;
+  cancelMatch: () => Promise<void>;
+  enterRoomPage: (code?: string) => () => void;
 
   // Actions - Room
   createRoom: () => Promise<string | null>;
@@ -77,6 +80,7 @@ const TIMEOUT = 8000;
 
 function emptyRoom() {
   return {
+    waiting: 0,
     roomState: null,
     roomCode: null,
     gameState: null,
@@ -142,7 +146,7 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
         entering = restoring = false;
         clearTimeout(timer);
         if (pendingInvite) timer = setTimeout(failed, TIMEOUT * 2);
-        set({ isConnected: false, selectedCardIds: new Set(), error: 'Connection lost. Reconnecting…' });
+        set({ waiting: 0, isConnected: false, selectedCardIds: new Set(), error: 'Connection lost. Reconnecting…' });
       });
 
       socket.on('connect_error', (err: Error) => {
@@ -156,6 +160,8 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       });
       socket.io.on('reconnect_failed', failed);
 
+      socket.on('quick_waiting', (waiting: number) => set({ waiting }));
+      socket.on('quick_failed', (error: string) => set({ waiting: 0, error }));
       socket.on('room_updated', (room: RoomState) => {
         if (!room.players.some(player => player.id === userId)) return;
         if (get().roomCode && room.code !== get().roomCode) return;
@@ -167,7 +173,7 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
           set({ ...emptyRoom(), isConnected: true, error: null });
         }
         // An ordinary room update can follow the final move. Keep the results.
-        set({ roomState: room, roomCode: room.code });
+        set({ waiting: 0, roomState: room, roomCode: room.code });
       });
       socket.on('room_closed', () => {
         // Switching rooms closes the old one before the new join is acknowledged.
@@ -307,6 +313,20 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       return room.code;
     }
 
+    async function queue(name?: string) {
+      if (entering || !get().isConnected) return;
+      entering = true;
+      const attempt = ++revision;
+      const reply = name === undefined ? await request('quick_cancel') : await request('quick_join', { name });
+      if (attempt !== revision) return;
+      entering = false;
+      if (!reply && !get().roomState && !get().waiting) {
+        // A lost acknowledgement must never leave an invisible queue ticket.
+        get().socket?.emit('quick_cancel', {}, () => {});
+      }
+      if (reply && name === undefined) set({ waiting: 0 });
+    }
+
     return {
       ...emptyRoom(),
       socket: null,
@@ -317,11 +337,13 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
       error: null,
       connect,
       disconnect: () => reset(),
+      findMatch: name => queue(name),
+      cancelMatch: () => queue(),
       enterRoomPage: code => {
         const page = Symbol(code);
         activePage = page;
         void connect().then(ok => {
-          if (ok && activePage === page && get().roomCode !== code.toUpperCase()) {
+          if (ok && code && activePage === page && get().roomCode !== code.toUpperCase()) {
             void get().joinRoom(code);
           }
         });

@@ -12,6 +12,8 @@ export interface RoomPlayer {
 
 /** Room state broadcast to all clients */
 export interface RoomState {
+  /** Only matchmaking can create a public table. */
+  publicMatch?: boolean;
   rematchOffer?: { matchId: string; playerId: string };
   code: string;
   hostId: string;

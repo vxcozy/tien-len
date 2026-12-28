@@ -15,6 +15,7 @@ export class RoomManager {
   constructor(
     private readonly onRemoval?: OnRemoval,
     private readonly onAutoMove?: (room: Room) => void,
+    private readonly onPublicFinish?: ConstructorParameters<typeof Room>[4],
   ) {
     // Cleanup stale rooms every 5 minutes
     this.cleanupInterval = setInterval(() => this.cleanupStaleRooms(), 5 * 60 * 1000);
@@ -33,11 +34,28 @@ export class RoomManager {
       if (attempts > 100) throw new Error('Failed to generate unique room code');
     } while (this.rooms.has(code));
 
-    const room = new Room(code, hostId, hostName, this.onAutoMove);
+    const room = new Room(code, hostId, hostName, this.onAutoMove, this.onPublicFinish);
     this.removePlayerFromCurrentRoom(hostId);
     this.rooms.set(code, room);
     this.playerRoomMap.set(hostId, code);
 
+    return room;
+  }
+
+  startPublicTable(players: { id: string; name: string }[]): Room {
+    if (players.length < 2 || players.length > 4 || new Set(players.map(p => p.id)).size !== players.length ||
+      players.some(p => this.getRoomForPlayer(p.id))) throw new Error('Invalid public table');
+    const [first, ...others] = players;
+    const room = this.createRoom(first.id, first.name);
+    room.updateSettings({ maxPlayers: 4, turnTimeoutSeconds: 15, instantWins: {
+      dragon: false, fourTwos: false, sixPairs: false, fiveConsecutivePairs: false,
+      threeConsecutiveTriples: false, twoPlusBombs: false,
+    } });
+    for (const { id, name } of others) {
+      this.joinRoom(room.code, id, name);
+      room.setReady(id, true);
+    }
+    room.startGame(true);
     return room;
   }
 
@@ -46,6 +64,7 @@ export class RoomManager {
     if (!room) throw new Error('Room not found');
 
     if (room.hasPlayer(playerId)) return room;
+    if (room.publicMatch) throw new Error('Use Quick Match to find a public table');
 
     // A rejected join must leave the player's current seat intact.
     room.addPlayer(playerId, playerName);

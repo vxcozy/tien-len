@@ -56,13 +56,16 @@ export default function LobbyPage() {
           <Avatar name="You" portrait={profile.equipped.portrait} size="lg" mood="leading" />
           <Avatar name="Linh" size="md" mood="happy" />
         </div>
+        <button type="button" className="btn-primary quick-link" disabled={!!pending}
+          onClick={() => router.push('/quick')}>Quick Match</button>
+        <div className="lobby-divider">or play privately</div>
         <fieldset disabled={!!pending}>
           <form onSubmit={event => { event.preventDefault(); void enter('create'); }}>
             <label htmlFor="name">Your name <small>(optional)</small></label>
             <input id="name" name="name" type="text" autoComplete="nickname" spellCheck={false}
               value={name} onChange={event => setName(event.target.value)}
               placeholder="Enter your name" maxLength={20} />
-            <button type="submit" className="btn-primary">
+            <button type="submit" className="btn-utility">
               {pending === 'create' ? 'Creating…' : 'Create Room'}
             </button>
             <button type="button" className="moon-link" onClick={() => void enter('together')}>
