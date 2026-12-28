@@ -260,14 +260,22 @@ export class Room {
   }
 
   playCards(playerId: string, cardIds: string[]): void {
-    if (!this.game) throw new Error('No game in progress');
     this.checkDeadline(playerId);
+    this.applyPlay(playerId, cardIds);
+    this.startTurnClock();
+  }
+
+  // Manual and timed plays both update records before the clock settles a win.
+  private applyPlay(playerId: string, cardIds: string[]): void {
+    if (!this.game) throw new Error('No game in progress');
     const before = this.game.getFullState().currentCombination;
     const alreadyWon = this.game.getFinishOrder().length > 0;
     this.game.playCards(playerId, cardIds);
     if (this.publicMatch) {
       const state = this.game.getFullState();
-      if (before?.highCard.rank === '2' && before.type !== state.currentCombination?.type &&
+      // The engine may already have cleared the trick and returned the lead.
+      const played = state.turnHistory.at(-1)?.combination;
+      if (before?.highCard.rank === '2' && played && before.type !== played.type &&
           (before.type === 'single' || before.type === 'pair')) {
         this.chops.set(playerId, (this.chops.get(playerId) ?? 0) + before.cards.length);
       }
@@ -275,7 +283,6 @@ export class Room {
         this.biggest = Math.max(0, ...state.activePlayers.map(id => state.hands.get(id)!.length));
       }
     }
-    this.startTurnClock();
   }
 
   pass(playerId: string): void {
@@ -390,7 +397,7 @@ export class Room {
     if (!this.players.get(playerId)?.isConnected) return;
     const { currentCombination, myHand } = this.game.getStateForPlayer(playerId);
     if (currentCombination) this.game.pass(playerId);
-    else this.game.playCards(playerId, [myHand[0].id]); // Sorted, including a mandatory 3♠.
+    else this.applyPlay(playerId, [myHand[0].id]); // Sorted, including a mandatory 3♠.
     this.startTurnClock();
     this.onAutoMove?.(this);
   }
