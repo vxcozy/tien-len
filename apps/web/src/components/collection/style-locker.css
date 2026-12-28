@@ -1,0 +1,131 @@
+.style-locker {
+  border-radius: 18px;
+  padding: 8px;
+  background: var(--background);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-muted);
+  font-size: .8125rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.style-locker summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 4px 10px;
+  color: var(--gold);
+  font: 700 1rem/1.2 var(--display);
+  min-height: 48px;
+  cursor: pointer;
+  user-select: none;
+}
+.style-locker summary::-webkit-details-marker { display: none; }
+.style-locker summary::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.style-locker[open] summary::after { rotate: 225deg; }
+.style-locker small {
+  display: block;
+  color: var(--text-muted);
+  font-size: .875rem;
+}
+.style-locker [role="group"] { display: grid; gap: 6px; margin-top: 12px; }
+.style-locker h2 { font: 800 1.125rem/1.2 var(--display); color: var(--foreground); }
+.style-locker p:not(.sr-only) { text-wrap: pretty; padding-bottom: 4px; }
+.style-locker :is(button, summary) { scroll-margin-bottom: 8rem; }
+.style-locker :is(button, summary):focus-visible { outline: 2px solid white; outline-offset: 1px; }
+.style-locker .locker-choice {
+  display: grid;
+  grid-template-columns: min(32%, 96px) 1fr;
+  align-items: center;
+  text-align: start;
+  gap: 0 8px;
+  min-height: 56px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+.style-locker .locker-swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-row: 1 / span 2;
+}
+.style-locker .locker-swatch svg { min-width: 0; height: auto; }
+.style-locker .locker-swatch svg + svg { margin-left: -4px; }
+.style-locker .locker-choice strong {
+  display: block;
+  font: 700 1rem/1.2 var(--display);
+  color: var(--foreground);
+}
+.style-locker .locker-choice span > span { display: block; }
+.style-locker .locker-choice b { color: var(--gold); }
+.style-locker [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--mint);
+  background: var(--inlay);
+}
+.style-locker [aria-pressed="true"] b { color: var(--mint); }
+.style-locker button:active { background: var(--inlay); }
+@media (hover: hover) and (pointer: fine) {
+  .style-locker button:hover { box-shadow: inset 0 0 0 2px var(--gold); }
+}
+@media (min-width: 52rem) {
+  .style-locker .locker-choice { grid-template-columns: 96px 1fr auto; }
+  .style-locker .locker-swatch { grid-row: auto; }
+}
+
+.locker-victory {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  max-width: 40rem;
+  margin-inline: auto;
+  pointer-events: none;
+  overflow: clip;
+}
+.locker-victory > div { position: absolute; inset: 0; }
+.locker-victory > div + div { transform: scaleX(-1); }
+.locker-victory span {
+  position: absolute;
+  left: 1%;
+  top: 13%;
+  width: clamp(30px, 9vw, 62px);
+}
+.locker-victory span:nth-child(2) { display: none; left: 7%; top: 5%; width: clamp(23px, 6vw, 42px); }
+.locker-victory span:nth-child(3) { display: none; left: 4%; top: 23%; width: clamp(27px, 7vw, 50px); }
+.locker-victory svg { width: 100%; height: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .locker-victory[data-effect="lanterns"] { --flight: locker-lantern; }
+  .locker-victory[data-effect="lotus"] { --flight: locker-bloom; }
+  .locker-victory[data-effect="koi"] { --flight: locker-leap; }
+  .locker-victory span:nth-child(n) {
+    display: block;
+    animation: var(--flight) 2.4s cubic-bezier(.22,.7,.35,1) both;
+  }
+  .locker-victory span:nth-child(2) { animation-delay: 220ms; }
+  .locker-victory span:nth-child(3) { animation-delay: 460ms; }
+}
+@keyframes locker-lantern {
+  from { opacity: 0; transform: translate(35%, 30dvh) rotate(-12deg); }
+  22%, 76% { opacity: 1; }
+  60% { transform: translate(-8%, 0) rotate(8deg); }
+  to { opacity: 0; transform: translate(12%, -16dvh) rotate(-5deg); }
+}
+@keyframes locker-bloom {
+  from { opacity: 0; transform: translateY(40%) scale(.8) rotate(-40deg); }
+  23% { opacity: 1; transform: scale(1.15); }
+  63% { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: translate(35%, 11dvh) rotate(40deg); }
+}
+@keyframes locker-leap {
+  from { opacity: 0; transform: translate(-110%, 28dvh) rotate(-30deg); }
+  18%, 70% { opacity: 1; }
+  50% { transform: translate(20%, -10%) rotate(55deg); }
+  to { opacity: 0; transform: translate(120%, 20dvh) rotate(155deg); }
+}

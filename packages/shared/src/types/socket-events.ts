@@ -8,7 +8,12 @@ export interface TableHeart {
   paired: boolean;
 }
 
-export const REACTIONS = ['laugh', 'tease', 'clap'] as const;
+export const REACTIONS = [
+  'laugh', 'tease', 'clap',
+  'wave', 'wow', 'nice',
+  'oops', 'thanks', 'thinking',
+  'fire', 'cheers', 'gg',
+] as const;
 export interface TableReaction {
   matchId: string;
   playerId: string;

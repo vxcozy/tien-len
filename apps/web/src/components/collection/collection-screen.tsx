@@ -9,6 +9,7 @@ import {
 } from '../../lib/collection';
 import { Avatar } from '../game/avatar';
 import { CardBack } from './card-back';
+import { StyleLocker } from './style-locker';
 import { TableArt } from './table-art';
 
 type Props = {
@@ -133,6 +134,7 @@ export function CollectionScreen({ initialCategory = 'theme', profile, onEquip, 
         <span aria-hidden="true">♥</span> Keepsakes
         <small>{profile.keepsakes.length ? `${profile.keepsakes.length} saved` : 'Table for Two'} ›</small>
       </Link>
+      <StyleLocker />
       <Progress profile={profile} />
       <Sample look={preview} />
 

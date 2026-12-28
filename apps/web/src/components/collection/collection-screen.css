@@ -229,17 +229,19 @@
     grid-template-areas:
       "title title"
       "album categories"
+      "locker items"
       "progress items"
       "preview items"
       "note items"
       "equip items"
       ". items";
-    grid-template-rows: repeat(6, auto) 1fr;
+    grid-template-rows: repeat(7, auto) 1fr;
     align-items: start;
     column-gap: 28px;
   }
   .collection-screen header { grid-area: title; }
   .album-link { grid-area: album; }
+  .style-locker { grid-area: locker; }
   .collection-progress { grid-area: progress; }
   .collection-screen > .theme-sample { grid-area: preview; }
   .collection-categories { grid-area: categories; }

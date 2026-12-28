@@ -44,6 +44,24 @@ function setup() {
   return { socket, state: store.getState, store };
 }
 
+test('reconnecting a search cancels just the previous socket before retry', async () => {
+  const { socket, state } = setup();
+  const cancels: object[] = [];
+  socket.on('quick_cancel', data => cancels.push(data));
+  Object.assign(socket, { id: 'before' });
+  await state().connect();
+  await state().findMatch('Mai', 25);
+  socket.emit('quick_waiting', 1);
+  socket.disconnect();
+  socket.emit('disconnect');
+  assert.equal(state().waiting, 0);
+  Object.assign(socket, { id: 'after' });
+  socket.connect();
+  assert.deepEqual(cancels, [{ previousSocketId: 'before' }]);
+  await state().findMatch('Mai');
+  assert.deepEqual(socket.sent.at(-1), ['quick_join', { name: 'Mai', stake: 0 }]);
+});
+
 test('an invitation keeps the session and sends an edited name only with the join', async () => {
   const socket = new TestSocket();
   const logins: Array<string | undefined> = [];

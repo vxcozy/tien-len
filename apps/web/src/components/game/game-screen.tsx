@@ -161,10 +161,11 @@ export function GameScreen({ state, actions, code, room, solo, connected = true,
             <DateScore key={state.matchId} date={state.dateNight} me={state.myPlayerId} partner={partner} />
           )}
           {partner && state.matchId && connected && (
-            <>
-              <TableHearts key={state.matchId} matchId={state.matchId} me={state.myPlayerId} partner={partner} />
-              <TableReactions key={'reactions-' + state.matchId} matchId={state.matchId} me={state.myPlayerId} partner={partner} />
-            </>
+            <TableHearts key={state.matchId} matchId={state.matchId} me={state.myPlayerId} partner={partner} />
+          )}
+          {code && state.matchId && connected && !ended && (
+            <TableReactions key={'reactions-' + state.matchId} matchId={state.matchId} me={state.myPlayerId}
+              players={state.players} partner={partner} />
           )}
         </PokerTable>
         <section aria-label="Your hand" className="hand-dock">

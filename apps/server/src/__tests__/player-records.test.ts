@@ -66,6 +66,43 @@ test('the ladder is public, hides IDs, clamps losses, and keeps badges after UTC
   assert.equal(records.read('a').wins, 1);
 });
 
+test('a timed final card records the opposing hand size before settlement', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const records = new PlayerRecords(':memory:');
+  const rooms = new RoomManager(undefined, undefined, room => records.settle(room.publicResult()));
+  t.after(() => { rooms.destroy(); records.close(); });
+  const room = rooms.startPublicTable(seats.map(s => ({ id: s.id, name: s.nickname })));
+  const state = room.getGameStateForPlayer('a')!;
+  const leader = state.players[state.currentPlayerIndex].id;
+  const rival = leader === 'a' ? 'b' : 'a';
+  for (const card of room.getGameStateForPlayer(leader)!.myHand.slice(0, -1)) {
+    room.playCards(leader, [card.id]);
+    room.pass(rival);
+  }
+  t.mock.timers.tick(15_000);
+  assert.equal(records.read(leader).wins, 1);
+  assert.equal(records.read(leader).biggest, 13);
+});
+
+test('a higher two that clears the trick after a finish is not a chop', t => {
+  // Leave the deck in suit order, one full suit per seat.
+  t.mock.method(Math, 'random', () => 0.999);
+  const records = new PlayerRecords(':memory:');
+  const rooms = new RoomManager(undefined, undefined, room => records.settle(room.publicResult()));
+  t.after(() => { rooms.destroy(); records.close(); });
+  const room = rooms.startPublicTable(['a', 'b', 'c'].map(id => ({ id, name: id })));
+  for (const card of room.getGameStateForPlayer('a')!.myHand) {
+    room.playCards('a', [card.id]);
+    room.pass('b');
+    if (card.id !== '2s') room.pass('c');
+  }
+  room.playCards('c', ['2d']);
+  assert.equal(room.getGameStateForPlayer('c')?.currentCombination, null);
+  rooms.removePlayerFromCurrentRoom('b');
+  assert.equal(records.read('c').games, 1);
+  assert.equal(records.read('c').chops, 0);
+});
+
 test('only private snapshots show personal results, walkovers never earn wins', t => {
   const records = new PlayerRecords(':memory:');
   const rooms = new RoomManager(undefined, undefined, room => records.settle(room.publicResult()));

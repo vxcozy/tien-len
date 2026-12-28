@@ -20,16 +20,18 @@ export class Matchmaker {
 
   register(socket: Socket) {
     const id = socket.data.userId as string;
-    const cancel = () => {
+    const cancel = (previousSocketId?: string) => {
       const ticket = this.tickets.get(id);
-      if (ticket?.socket !== socket) return;
+      if (!ticket || (ticket.socket !== socket && ticket.socket.id !== previousSocketId)) return;
       this.tickets.delete(id);
       this.update(ticket.stake);
     };
-    socket.on('disconnect', cancel);
-    socket.on('quick_cancel', (_, reply) => {
+    socket.on('disconnect', () => cancel());
+    socket.on('quick_cancel', (data, reply) => {
       if (typeof reply !== 'function') return;
-      cancel();
+      // A reconnect can beat the old transport's disconnect notification.
+      // Only release this guest's ticket on the exact previous connection.
+      cancel(data?.previousSocketId);
       reply({ success: true });
     });
     socket.on('quick_join', (data, reply) => {

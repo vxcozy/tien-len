@@ -122,8 +122,15 @@ export function createMultiplayerStore(authenticate = getOrCreateToken, openSock
     }
 
     function bind(socket: Socket, userId: string) {
+      let previousSocketId: string | undefined;
       socket.on('connect', () => {
         const { roomCode, gameState } = get();
+        if (previousSocketId && !roomCode) {
+          // Search stops locally on transport loss. Release the same tab's
+          // old ticket before the player can search at a different table.
+          socket.emit('quick_cancel', { previousSocketId }, () => {});
+        }
+        previousSocketId = socket.id;
         clearTimeout(timer);
         finishConnect?.(true);
         if (roomCode && gameState) {
