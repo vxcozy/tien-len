@@ -89,6 +89,7 @@ export default function HomePage() {
               </details>
               <details>
                 <summary>Opening, playing and passing</summary>
+                <p>Play moves counterclockwise. The player to your right goes after you.</p>
                 <p>If you hold the 3♠, include it in the first play. Follow the turn indicator if it wasn’t dealt.</p>
                 <p>Beat a single, pair, triple or straight with a higher play of the same type and length. Straights need at least three consecutive ranks and can’t include a 2.</p>
                 <p>Pass to sit out until the table clears. When everyone else passes, the last player to play leads again.</p>
