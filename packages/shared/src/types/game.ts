@@ -88,6 +88,9 @@ export interface PlayStats {
 
 /** Public tables only. Returned to the owner, never the other seats. */
 export interface PlayerRecord {
+  gold: number;
+  canClaim: boolean;
+  goldChange?: number;
   season: {
     month: string;
     points: number;

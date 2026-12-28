@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { PlayerRecord } from '@tienlen/shared';
-import { SeasonPanel, type Leader } from './season-panel';
+import { usePublicRecord } from './use-public-record';
+import { SeasonPanel } from './season-panel';
 import { RecordPanel } from './record-panel';
 import { Avatar } from '@/components/game/avatar';
 import { Harbor } from '@/components/harbor';
@@ -20,20 +20,9 @@ export default function QuickMatch() {
   const { gameState, roomState, waiting, error, isConnected, enterRoomPage } = store;
   const [pending, setPending] = useState(false);
   const [alias, setAlias] = useState<string>();
-  const [record, setRecord] = useState<PlayerRecord>();
-  const [leaders, setLeaders] = useState<Leader[]>([]);
-  const { socket } = store;
-  useEffect(() => {
-    if (!socket || !isConnected || gameState) return;
-    let live = true;
-    socket.timeout(8000).emitWithAck('player_record', {}).then(reply => {
-      if (live) {
-        setRecord(reply.record);
-        setLeaders(reply.leaders ?? []);
-      }
-    }).catch(() => { if (live) setRecord(undefined); });
-    return () => { live = false; };
-  }, [socket, isConnected, gameState]);
+  const { record, leaders, claiming, claim, issue, refresh } = usePublicRecord(
+    isConnected && !gameState && !waiting ? store.socket : null,
+  );
   const nickname = alias ?? gameState?.players.find(p => p.id === gameState.myPlayerId)?.name ?? record?.nickname ?? '';
   useEffect(() => enterRoomPage(), [enterRoomPage]);
 
@@ -92,6 +81,12 @@ export default function QuickMatch() {
                 {pending ? 'Joining…' : !isConnected ? 'Connecting…' : 'Find players'}
               </button>
             </form>
+            {record && <div className="quick-wallet">
+              <strong aria-live="polite">{record.gold.toLocaleString()} gold</strong>
+              <button className="btn-utility" type="button" disabled={!record.canClaim || claiming || !isConnected}
+                onClick={claim}>{claiming ? 'Claiming…' : record.canClaim ? 'Claim 100 gold' : '✓ Claimed today'}</button>
+            </div>}
+            {issue && <div role="alert">⚠ {issue} <button type="button" className="btn-utility" onClick={refresh}>Retry</button></div>}
             {record && <RecordPanel record={record} />}
           </>
         )}

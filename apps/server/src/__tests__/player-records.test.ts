@@ -10,6 +10,25 @@ const seats = ['a', 'b'].map((id, i) => ({
   id, nickname: 'Player ' + id, won: i === 0, chops: 1, biggest: i ? 0 : 9, forfeited: false,
 }));
 
+test('daily gold is shared across tabs and a game pays only once', t => {
+  let date = new Date('2026-12-01T23:59:59Z');
+  const records = new PlayerRecords(':memory:', () => date);
+  t.after(() => records.close());
+  assert.equal(records.read('a').gold, 300);
+  assert.equal(records.claim('a').gold, 400);
+  assert.equal(records.claim('a').gold, 400);
+  assert.equal(records.read('a').canClaim, false);
+  const game = { matchId: 'gold', played: true, seats };
+  assert.equal(records.settle(game).get('a')?.goldChange, 30);
+  records.settle(game);
+  assert.equal(records.read('a').gold, 430);
+  assert.equal(records.read('b').gold, 310);
+  date = new Date('2026-12-02T00:00:00Z');
+  assert.ok(records.read('a').canClaim);
+  assert.equal(records.claim('a').gold, 530);
+  assert.equal(records.claim('b').gold, 410);
+});
+
 test('public records persist, pay once and keep best streak through losses', t => {
   const dir = mkdtempSync(join(tmpdir(), 'records-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
