@@ -17,6 +17,17 @@ test('a 13-card hand keeps both rotated corners inside a phone with 16px side pa
 });
 
 
+test('the next seat is to your right and play winds counterclockwise for every table size', () => {
+  assert.deepEqual(OPPONENT_SEATS[2], [{ x: 50, y: 0 }]);
+  for (let players = 3; players <= 8; players++) {
+    const seats = OPPONENT_SEATS[players];
+    assert.ok(seats[0].x > 50 && seats.at(-1)!.x < 50);
+    // Measure from straight down, with screen Y increasing towards the hand.
+    const angles = seats.map(({ x, y }) => (Math.atan2(x - 50, y - 50) + 2 * Math.PI) % (2 * Math.PI));
+    assert.ok(angles.every((angle, i) => !i || angle > angles[i - 1]));
+  }
+});
+
 test('opponent names, counts and pass labels fit on the smallest table', () => {
   const width = 320;
   const height = 292;
