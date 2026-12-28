@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { Server } from 'socket.io';
 import { config } from './config.js';
+import { Matchmaker } from './rooms/matchmaker.js';
 import { RoomManager } from './rooms/room-manager.js';
 import { authMiddleware } from './socket/auth-middleware.js';
 import { registerRoomHandlers } from './socket/handlers/room-handler.js';
@@ -56,6 +57,12 @@ export function createGameServer(handleWeb?: http.RequestListener) {
     if (room.isGameOver()) io.to(room.code).emit('room_updated', room.getState());
   });
 
+  const queue = new Matchmaker(roomManager, room => {
+    for (const id of room.getPlayerIds()) io.in(playerChannel(id)).socketsJoin(room.code);
+    io.to(room.code).emit('room_updated', room.getState());
+    broadcastGameState(io, room, 'game_started');
+  });
+
   // Authentication middleware
   io.use(authMiddleware);
 
@@ -88,6 +95,7 @@ export function createGameServer(handleWeb?: http.RequestListener) {
     }
 
     // Register event handlers
+    queue.register(socket);
     registerRoomHandlers(io, socket, roomManager);
     registerGameHandlers(io, socket, roomManager);
     registerChatHandlers(io, socket, roomManager);
@@ -115,6 +123,7 @@ export function createGameServer(handleWeb?: http.RequestListener) {
   });
 
   function close() {
+    queue.destroy();
     roomManager.destroy();
     io.close();
   }

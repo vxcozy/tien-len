@@ -41,11 +41,29 @@ export class RoomManager {
     return room;
   }
 
+  startPublicTable(players: { id: string; name: string }[]): Room {
+    if (players.length < 2 || players.length > 4 || new Set(players.map(p => p.id)).size !== players.length ||
+      players.some(p => this.getRoomForPlayer(p.id))) throw new Error('Invalid public table');
+    const [first, ...others] = players;
+    const room = this.createRoom(first.id, first.name);
+    room.updateSettings({ maxPlayers: 4, turnTimeoutSeconds: 15, instantWins: {
+      dragon: false, fourTwos: false, sixPairs: false, fiveConsecutivePairs: false,
+      threeConsecutiveTriples: false, twoPlusBombs: false,
+    } });
+    for (const { id, name } of others) {
+      this.joinRoom(room.code, id, name);
+      room.setReady(id, true);
+    }
+    room.startGame(true);
+    return room;
+  }
+
   joinRoom(code: string, playerId: string, playerName: string): Room {
     const room = this.rooms.get(code.toUpperCase());
     if (!room) throw new Error('Room not found');
 
     if (room.hasPlayer(playerId)) return room;
+    if (room.publicMatch) throw new Error('Use Quick Match to find a public table');
 
     // A rejected join must leave the player's current seat intact.
     room.addPlayer(playerId, playerName);

@@ -133,7 +133,7 @@ export function GameScreen({ state, actions, code, room, solo, connected = true,
           ) : (
             <h1 className="player-badge font-brush text-lg font-extrabold text-gold max-[480px]:text-sm">
               <Avatar name="You" size="sm" portrait={portrait} mood={mood} />
-              <span>{code || 'Tiến Lên'}</span>
+              <span>{room?.publicMatch ? 'Public' : code || 'Tiến Lên'}</span>
             </h1>
           )}
           <TurnIndicator playerName={current.name} isMyTurn={myTurn} />

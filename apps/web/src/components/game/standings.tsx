@@ -187,7 +187,7 @@ export function Standings({ state, code, room, solo, connected, alert, onReplay,
         ) : onReplay ? (
           <button type="button" className="btn-primary" disabled={!connected}
             onClick={() => { unlockSound(); onReplay(); }}>
-            {solo ? rematch : 'Play Again'}
+            {room?.publicMatch ? 'Find another table' : solo ? rematch : 'Play Again'}
           </button>
         ) : (
           <p role="status">Waiting for the host to start a rematch.</p>

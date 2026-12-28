@@ -21,6 +21,7 @@
 .lobby-crew svg:first-child { rotate: -9deg; }
 .lobby-crew svg:nth-child(2) { z-index: 1; margin-inline: -5px; }
 .lobby-crew svg:last-child { rotate: 9deg; }
+.lobby-entry .quick-link { font-size: 1.25rem; width: 100%; }
 .lobby-entry fieldset { min-width: 0; }
 .lobby-entry form { display: grid; grid-template-columns: minmax(0, 1fr); }
 .lobby-entry label { font-size: .9375rem; font-weight: 700; margin-bottom: 6px; }

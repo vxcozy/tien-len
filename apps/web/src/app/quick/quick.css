@@ -1,0 +1,16 @@
+.quick { display: grid; gap: 16px; text-align: center; }
+.quick > p, .quick [role=status] p { text-wrap: balance; color: var(--text-muted); }
+.quick label { text-align: left; }
+.quick :is(h2, a) { font: 800 1.25rem/1.3 var(--menu-display); color: var(--gold); }
+.quick a { display: grid; align-content: center; min-height: 44px; }
+.quick-seats { display: flex; justify-content: center; gap: 8px; }
+.quick-seats > span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 52px;
+  background: var(--menu-inset);
+  border-radius: 16px;
+  color: var(--menu-mint);
+  font-size: 2rem;
+}

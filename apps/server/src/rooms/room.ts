@@ -14,6 +14,8 @@ export class Room {
   hostId: string;
   readonly createdAt: number;
 
+  private matched = false;
+  get publicMatch() { return this.matched; }
   private players: Map<string, RoomPlayer> = new Map();
   private game: TienLenGame | null = null;
   private settings: GameSettings;
@@ -163,9 +165,10 @@ export class Room {
     return true;
   }
 
-  startGame(): void {
+  startGame(publicMatch = false): void {
     if (!this.canStart()) throw new Error('Cannot start game');
 
+    this.matched = publicMatch;
     const seats = this.getPlayerIds();
     const winnerIndex = this.previousWinner ? seats.indexOf(this.previousWinner) : -1;
     // The engine starts a rematch at seat zero. Preserve the circular turn order.
@@ -291,6 +294,7 @@ export class Room {
   }
 
   endGame(requesterId: string): void {
+    if (this.publicMatch) throw new Error('Find a new table to play again');
     if (requesterId !== this.hostId) throw new Error('Only the host can request a rematch');
     if (!this.isGameOver()) throw new Error('Game is not over');
     if (this.settings.bestOf && this.players.size === 2) throw new Error('Both players must agree');
@@ -308,6 +312,7 @@ export class Room {
   getState(): RoomState {
     return {
       code: this.code,
+      publicMatch: this.publicMatch,
       rematchOffer: this.rematchOffer,
       hostId: this.hostId,
       players: [...this.players.values()],
